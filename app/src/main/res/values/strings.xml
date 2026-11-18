@@ -34,8 +34,6 @@
     <string name="copy">Копия</string>
     <string name="reset">Сбросить</string>
     <string name="show">Показать</string>
-    <string name="yes">Да</string>
-    <string name="no">Нет</string>
     <string name="settings">Настройки</string>
     <string name="notifications">Уведомления</string>
 
@@ -88,8 +86,6 @@
     <string name="widgets_can_add">Можно добавить</string>
     <string name="hide_amounts">Скрыть суммы</string>
     <string name="show_amounts">Показать суммы</string>
-    <string name="move_up">Выше</string>
-    <string name="move_down">Ниже</string>
     <string name="remove">Убрать</string>
     <string name="period_week">Неделя</string>
     <string name="period_month">Месяц</string>

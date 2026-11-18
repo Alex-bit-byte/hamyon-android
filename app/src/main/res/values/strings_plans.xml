@@ -5,8 +5,6 @@
     <string name="plans_goals">Цели</string>
     <string name="plans_debts">Долги</string>
     <string name="plans_loans">Кредиты</string>
-    <string name="plans_tiles">Плитками</string>
-    <string name="plans_list">Списком</string>
     <string name="plans_budgets_now">Бюджеты сейчас</string>
     <string name="plans_budgets_total">Всего по бюджетам</string>
     <string name="plans_allocated">Выделено</string>
@@ -63,7 +61,6 @@
     <string name="budget_forecast_footer">Это оценка, а не план: среднее за три прошлых периода без плановых платежей, на оставшиеся дни. Точная цифра — «Свободно после плановых» выше.</string>
     <string name="budget_records">Записи</string>
     <string name="budget_no_records">В этом периоде трат по бюджету нет</string>
-    <string name="budget_free_after">Свободно %1$s после плановых</string>
 
     <string name="planned_new">Новый платёж</string>
     <string name="planned_edit">Плановый платёж</string>
@@ -114,8 +111,6 @@
     <string name="payment_hint_manual">Запишите платёж, когда он оплачен, или пропустите этот раз.</string>
     <string name="payment_edit">Изменить платёж</string>
     <string name="loan_payment_record">Записать платёж</string>
-    <string name="loan_due_by_schedule">по графику</string>
-    <string name="due_loan_title">Кредит: %1$s</string>
 
     <string name="goal_new">Новая цель</string>
     <string name="goal_edit">Цель</string>
@@ -128,7 +123,6 @@
     <string name="goal_state_active">Активные</string>
     <string name="goal_state_paused">На паузе</string>
     <string name="goal_state_reached">Достигнутые</string>
-    <string name="goal_reached">Достигнута · %1$s</string>
     <string name="goal_monthly">Откладывать %1$s в месяц</string>
     <string name="goal_deposit">Внести</string>
     <string name="goal_withdraw">Снять</string>
@@ -141,7 +135,6 @@
     <string name="goal_empty_title">Целей нет</string>
     <string name="goal_empty_message">Копите на отпуск, ноутбук или подушку безопасности: вносите деньги по частям и следите за прогрессом.</string>
     <string name="goal_add">Создать цель</string>
-    <string name="goal_action">Действие</string>
     <string name="goal_from_account">Со счёта</string>
     <string name="goal_to_account">На счёт</string>
     <string name="goal_dont_move">Не двигать деньги</string>
@@ -154,7 +147,6 @@
 
     <string name="debt_new">Новый долг</string>
     <string name="debt_edit">Долг</string>
-    <string name="debt_direction">Направление</string>
     <string name="debt_lent">Мне должны</string>
     <string name="debt_borrowed">Я должен</string>
     <string name="debt_verb_lent">Дал в долг</string>
@@ -168,7 +160,6 @@
     <string name="debt_due">Срок возврата</string>
     <string name="debt_return_by">Вернуть до</string>
     <string name="debt_repaid">Возвращено</string>
-    <string name="debt_left">Осталось</string>
     <string name="debt_closed">Закрыт</string>
     <string name="debt_forgiven">Прощён</string>
     <string name="debt_return_until">Вернуть до %1$s</string>
@@ -230,7 +221,6 @@
     <string name="loan_delete">Удалить кредит</string>
     <string name="loan_delete_title">Удалить кредит «%1$s»?</string>
     <string name="loan_delete_message">Записи о платежах останутся обычными записями.</string>
-    <string name="loan_paid_off">Погашен</string>
     <string name="loan_installment_row">%1$s · основной долг %2$s, проценты %3$s</string>
     <string name="err_loan_principal">Введите сумму кредита больше нуля.</string>
     <string name="err_loan_term">Введите срок в месяцах.</string>

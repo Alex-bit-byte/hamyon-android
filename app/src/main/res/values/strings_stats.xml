@@ -36,6 +36,4 @@
     <string name="show_more">Показать ещё</string>
     <string name="hide_word">Скрыть</string>
     <string name="plus_locked_hint">По подписке</string>
-    <string name="grid_view">Квадратиками</string>
-    <string name="list_view">Списком</string>
 </resources>

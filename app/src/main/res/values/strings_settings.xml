@@ -12,7 +12,6 @@
     <string name="settings_reminders">Уведомления</string>
     <string name="settings_security">Безопасность</string>
     <string name="settings_data">Данные</string>
-    <string name="settings_sync">Синхронизация Google</string>
     <string name="settings_subscription">Подписка Плюс</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_dev">Для разработки</string>
@@ -143,8 +142,6 @@
     <string name="categories_income">Доходы</string>
     <string name="category_new">Новая категория</string>
     <string name="category_edit">Категория</string>
-    <string name="category_parent">Родитель</string>
-    <string name="category_no_parent">Верхний уровень</string>
     <string name="category_hide">Скрыть из выбора и графиков</string>
     <string name="category_icon">Значок</string>
     <string name="category_delete">Удалить категорию</string>
@@ -210,6 +207,5 @@
     <string name="about_ads_value">нет</string>
     <string name="about_footer">Приложение ведёт учёт личных финансов без банков и рекламы. Резервную копию можно сохранить в Настройки → Данные.</string>
     <string name="widgets_title">Главная</string>
-    <string name="widgets_reorder_hint">Удерживайте строку и перетащите, чтобы поменять порядок.</string>
     <string name="stats_rotate">Повернуть экран</string>
 </resources>

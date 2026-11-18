@@ -22,8 +22,6 @@
     <string name="filter_categories">Категории</string>
     <string name="filter_labels">Метки</string>
     <string name="weekdays_short">Пн,Вт,Ср,Чт,Пт,Сб,Вс</string>
-    <string name="calendar_day_income">пришло %1$s</string>
-    <string name="calendar_day_expense">ушло %1$s</string>
 
     <!-- Форма записи -->
     <string name="record_new">Новая запись</string>
@@ -48,10 +46,8 @@
     <string name="payment_method">Способ оплаты</string>
     <string name="status">Статус</string>
     <string name="photos">Фото</string>
-    <string name="photos_add">Добавить фото</string>
     <string name="photos_camera">Снять</string>
     <string name="photos_gallery">Из галереи</string>
-    <string name="photos_full">Для записи можно добавить до %1$d фото.</string>
     <string name="save_and_copy">Сохранить и создать копию</string>
     <string name="delete_record">Удалить запись</string>
     <string name="check_record">Проверьте запись</string>
@@ -62,7 +58,6 @@
     <string name="err_transfer_target">Выберите счёт, на который переводятся деньги. Он должен отличаться от первого.</string>
     <string name="all_categories">Все категории</string>
     <string name="whole_category">Вся категория</string>
-    <string name="subscription_only">%1$s, по подписке</string>
     <string name="labels_footer">К записи можно добавить до %1$d меток.</string>
     <string name="labels_empty">Меток пока нет. Создайте первую ниже.</string>
     <string name="new_label">Новая метка</string>

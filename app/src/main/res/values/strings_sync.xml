@@ -12,7 +12,6 @@
     <string name="sync_sign_out_delete_message">Файл синхронизации исчезнет с вашего Диска, аккаунт будет забыт. Данные на этом устройстве останутся.</string>
     <string name="settings_account">Аккаунт</string>
     <string name="settings_sign_in">Войти через Google</string>
-    <string name="settings_sign_in_detail">Синхронизация</string>
     <string name="sync_account">Аккаунт: %1$s</string>
     <string name="sync_last">Последняя синхронизация: %1$s</string>
     <string name="sync_never">Синхронизации ещё не было</string>

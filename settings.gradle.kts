@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Finance"
 include(":app")
+include(":logic")

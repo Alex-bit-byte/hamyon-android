@@ -101,7 +101,7 @@ fun SubScreen(
 /** Кнопка-значок в шапке экрана: узкая, чтобы значки стояли плотнее. */
 @Composable
 fun ActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
-    IconButton(onClick, modifier.size(width = 38.dp, height = 40.dp), enabled = enabled) { content() }
+    IconButton(onClick, modifier.size(width = 46.dp, height = 40.dp), enabled = enabled) { content() }
 }
 
 /** Подложка под значками шапки: полупрозрачная таблетка с тонкой линией, как на iPhone. Пустая группа не видна. */

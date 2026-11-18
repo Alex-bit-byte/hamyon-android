@@ -2,6 +2,8 @@ package com.azizov.hamyon.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -124,24 +126,67 @@ fun SpendingRing(
     }
 }
 
-/** Столбики прихода и ухода по отрезкам периода. */
+/** Две линии: доходы и расходы по отрезкам периода, плавные (монотонные), с точками и подписями осей, как на iPhone. */
 @Composable
 fun FlowBars(points: List<FlowPoint>, description: String, modifier: Modifier = Modifier) {
     val c = HamyonTheme.colors
+    val fmt = LocalMoneyFormat.current
     val grid = MaterialTheme.colorScheme.outline
+    val label = MaterialTheme.colorScheme.onSurfaceVariant
     if (points.isEmpty()) return
-    val top = points.maxOf { maxOf(it.income, it.expense) }.coerceAtLeast(1L).toFloat()
-    Canvas(modifier.fillMaxWidth().height(150.dp).semantics { contentDescription = description }) {
-        val bottom = size.height
-        drawLine(grid, Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 1.dp.toPx())
-        val slot = size.width / points.size
-        val bar = (slot * 0.34f).coerceAtMost(14.dp.toPx())
-        points.forEachIndexed { i, p ->
-            val cx = slot * (i + 0.5f)
-            val hi = p.income / top * (bottom - 4.dp.toPx())
-            val he = p.expense / top * (bottom - 4.dp.toPx())
-            if (p.income > 0) drawRect(c.income, Offset(cx - bar - 1.dp.toPx(), bottom - hi), Size(bar, hi))
-            if (p.expense > 0) drawRect(c.expense, Offset(cx + 1.dp.toPx(), bottom - he), Size(bar, he))
+    val maxV = points.maxOf { maxOf(it.income, it.expense) }.coerceAtLeast(1L)
+    val byMonth = points.size >= 2 && java.time.Duration.between(points[0].start, points[1].start).toDays() >= 20
+    val xText = { p: FlowPoint -> if (byMonth) com.azizov.hamyon.ui.format.monthShort(p.start) else com.azizov.hamyon.ui.format.shortDayMonth(p.start) }
+    Column(modifier.fillMaxWidth().semantics { contentDescription = description }) {
+        Box(Modifier.fillMaxWidth().height(160.dp)) {
+            Canvas(Modifier.fillMaxSize()) {
+                val top = 8.dp.toPx()
+                val bottom = size.height - 4.dp.toPx()
+                val height = bottom - top
+                val padX = 6.dp.toPx()
+                val width = size.width - padX * 2
+                val stepX = if (points.size > 1) width / (points.size - 1) else 0f
+                fun x(i: Int) = if (points.size > 1) padX + stepX * i else size.width / 2f
+                fun y(v: Long) = bottom - v.toFloat() / maxV * height
+                for (i in 0..2) {
+                    val gy = top + height * i / 2f
+                    drawLine(grid, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1.dp.toPx(), alpha = if (i == 2) 0.9f else 0.4f)
+                }
+                fun series(values: List<Long>, color: Color) {
+                    val xs = values.indices.map { x(it) }
+                    val ys = values.map { y(it) }
+                    if (values.size > 1) {
+                        // Монотонные касательные (Фритч — Карлсон), чтобы линия не выходила за значения.
+                        val n = values.size
+                        val d = FloatArray(n - 1) { (ys[it + 1] - ys[it]) / (xs[it + 1] - xs[it]) }
+                        val m = FloatArray(n)
+                        m[0] = d[0]; m[n - 1] = d[n - 2]
+                        for (k in 1 until n - 1) m[k] = if (d[k - 1] * d[k] <= 0f) 0f else (d[k - 1] + d[k]) / 2f
+                        for (k in 0 until n - 1) {
+                            if (d[k] == 0f) { m[k] = 0f; m[k + 1] = 0f } else {
+                                val a = m[k] / d[k]; val b = m[k + 1] / d[k]
+                                val h = a * a + b * b
+                                if (h > 9f) { val t = 3f / kotlin.math.sqrt(h); m[k] = t * a * d[k]; m[k + 1] = t * b * d[k] }
+                            }
+                        }
+                        val line = Path().apply { moveTo(xs[0], ys[0]) }
+                        for (k in 0 until n - 1) {
+                            val dx = (xs[k + 1] - xs[k]) / 3f
+                            line.cubicTo(xs[k] + dx, ys[k] + m[k] * dx, xs[k + 1] - dx, ys[k + 1] - m[k + 1] * dx, xs[k + 1], ys[k + 1])
+                        }
+                        drawPath(line, color, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    }
+                    if (points.size <= 31) values.indices.forEach { drawCircle(color, if (points.size > 14) 2.dp.toPx() else 3.5.dp.toPx(), Offset(xs[it], ys[it])) }
+                }
+                series(points.map { it.income }, c.income)
+                series(points.map { it.expense }, c.expense)
+            }
+            Text(fmt.compact(maxV), Modifier.align(Alignment.TopStart), color = label, fontSize = 11.sp)
+            Text("0", Modifier.align(Alignment.BottomStart), color = label, fontSize = 11.sp)
+        }
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+            val picks = if (points.size <= 6) points.indices.toList() else listOf(0, points.size / 4, points.size / 2, points.size * 3 / 4, points.size - 1).distinct()
+            picks.forEach { Text(xText(points[it]), color = label, fontSize = 11.sp) }
         }
     }
 }

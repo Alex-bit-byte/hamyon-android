@@ -1,0 +1,761 @@
+import Foundation
+
+// MARK: - Lookups and currencies
+
+extension Book {
+    func account(_ id: UUID?) -> Account? {
+        guard let id else { return nil }
+        return accounts.first { $0.id == id }
+    }
+
+    func category(_ id: UUID?) -> Category? {
+        guard let id else { return nil }
+        return categories.first { $0.id == id }
+    }
+
+    func label(_ id: UUID) -> RecordLabel? { labels.first { $0.id == id } }
+
+    /// Accounts in the user's order; archived ones only when asked.
+    func sortedAccounts(includeArchived: Bool = false) -> [Account] {
+        accounts.filter { includeArchived || !$0.archived }.sorted { ($0.order, $0.name) < ($1.order, $1.name) }
+    }
+
+    func topCategories(_ kind: CategoryKind) -> [Category] {
+        categories.filter { $0.parentID == nil && $0.kind == kind }
+    }
+
+    func children(of id: UUID) -> [Category] {
+        categories.filter { $0.parentID == id }
+    }
+
+    /// The top-level category a record counts under in charts.
+    func rootCategory(_ id: UUID?) -> Category? {
+        guard let category = category(id) else { return nil }
+        return category.parentID.flatMap { self.category($0) } ?? category
+    }
+
+    /// The category itself and all its subcategories, for filters and budgets.
+    func expandCategories(_ ids: [UUID]) -> Set<UUID> {
+        var result = Set(ids)
+        for id in ids { result.formUnion(children(of: id).map(\.id)) }
+        return result
+    }
+
+    /// A tap on a category in a multiple choice (budgets). Any number of categories can be ticked. A tap on a
+    /// parent ticks it together with all its subcategories (or clears them all); a tap on a subcategory ticks just
+    /// that one, and the parent is ticked only while every subcategory is.
+    func toggling(_ id: UUID, in selection: [UUID]) -> [UUID] {
+        guard let category = category(id) else { return selection }
+        var result = selection.filter { self.category($0) != nil }
+        if let parentID = category.parentID {
+            if result.contains(id) { result.removeAll { $0 == id } } else { result.append(id) }
+            let siblings = children(of: parentID).map(\.id)
+            result.removeAll { $0 == parentID }
+            if !siblings.isEmpty, siblings.allSatisfy(result.contains) { result.append(parentID) }
+        } else {
+            let childIDs = children(of: id).map(\.id)
+            if result.contains(id) {
+                result.removeAll { $0 == id || childIDs.contains($0) }
+            } else {
+                result.removeAll(where: childIDs.contains)
+                result.append(id)
+                result.append(contentsOf: childIDs)
+            }
+        }
+        return result
+    }
+
+    /// The categories a budget is about, for its icons: a subcategory is left out when its parent is ticked too.
+    func budgetCategories(_ budget: Budget) -> [Category] {
+        let chosen = budget.categoryIDs.compactMap { category($0) }
+        let ids = Set(chosen.map(\.id))
+        return chosen.filter { $0.parentID.map(ids.contains) != true }
+    }
+
+    /// Whether a category itself is ticked.
+    func isChosen(_ category: Category, in selection: [UUID]) -> Bool {
+        selection.contains(category.id)
+    }
+
+    func rate(_ code: String) -> Decimal {
+        if code == baseCurrency { return 1 }
+        return currencies.first { $0.code == code }?.rate ?? 1
+    }
+
+    /// An amount in one currency converted to another through the base currency, rounded to minor units.
+    func convert(_ amount: Minor, from: String, to: String) -> Minor {
+        guard from != to else { return amount }
+        return Money.minor(Money.decimal(amount) * rate(from) / rate(to))
+    }
+
+    /// An amount in `code` converted to the base currency, rounded to minor units.
+    func toBase(_ amount: Minor, _ code: String) -> Minor {
+        code == baseCurrency ? amount : Money.minor(Money.decimal(amount) * rate(code))
+    }
+
+    func currency(of accountID: UUID?) -> String {
+        account(accountID)?.currency ?? baseCurrency
+    }
+}
+
+// MARK: - Base currency
+
+extension Book {
+    /// Makes another currency the base one. Rates are restated against it, and the amounts kept in the base
+    /// currency (budgets, goals) are converted; records and accounts keep their own currencies.
+    /// Needs a rate for the new base. Returns false when there is none.
+    @discardableResult
+    mutating func changeBaseCurrency(to code: String) -> Bool {
+        guard code != baseCurrency, let newRate = currencies.first(where: { $0.code == code })?.rate, newRate > 0 else { return false }
+        func restate(_ amount: Minor) -> Minor { Money.minor(Money.decimal(amount) / newRate) }
+        for index in currencies.indices {
+            currencies[index].rate = currencies[index].code == code ? 1 : currencies[index].rate / newRate
+        }
+        for index in budgets.indices { budgets[index].amount = restate(budgets[index].amount) }
+        for index in goals.indices {
+            goals[index].target = restate(goals[index].target)
+            goals[index].saved = restate(goals[index].saved)
+            if var deposits = goals[index].deposits {
+                for deposit in deposits.indices { deposits[deposit].amount = restate(deposits[deposit].amount) }
+                goals[index].deposits = deposits
+                // Rounded one by one, the deposits may differ from the total by a diram: the total follows them.
+                goals[index].saved = deposits.reduce(Minor(0)) { $0 + $1.amount }
+            }
+        }
+        // Records keep the worth they had: their rates are restated against the new base.
+        let oldBase = baseCurrency
+        for index in records.indices {
+            let currency = currency(of: records[index].accountID)
+            if currency == code {
+                records[index].rate = nil
+            } else if let rate = records[index].rate {
+                records[index].rate = rate / newRate
+            } else if currency == oldBase {
+                records[index].rate = 1 / newRate
+            }
+        }
+        baseCurrency = code
+        return true
+    }
+}
+
+// MARK: - Balances
+
+extension Book {
+    /// How a record changes one account's balance, in that account's currency.
+    func effect(of record: Record, on accountID: UUID) -> Minor {
+        switch record.type {
+        case .expense: return record.accountID == accountID ? -record.amount : 0
+        case .income: return record.accountID == accountID ? record.amount : 0
+        case .transfer:
+            var change: Minor = 0
+            if record.accountID == accountID { change -= record.amount }
+            if record.toAccountID == accountID { change += record.toAmount ?? record.amount }
+            return change
+        }
+    }
+
+    /// Initial balance plus every record up to `date` (all records when nil).
+    func balance(of accountID: UUID, at date: Date? = nil) -> Minor {
+        guard let account = account(accountID) else { return 0 }
+        return records.reduce(account.initialBalance) { sum, record in
+            if let date, record.date >= date { return sum }
+            return sum + effect(of: record, on: accountID)
+        }
+    }
+
+    /// The account's balance right after each of its records, oldest first, as on a bank statement.
+    func runningBalances(of accountID: UUID) -> [UUID: Minor] {
+        guard let account = account(accountID) else { return [:] }
+        let ordered = records.enumerated()
+            .filter { $0.element.accountID == accountID || $0.element.toAccountID == accountID }
+            .sorted { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }
+        var balance = account.initialBalance
+        var result: [UUID: Minor] = [:]
+        for (_, record) in ordered {
+            balance += effect(of: record, on: accountID)
+            result[record.id] = balance
+        }
+        return result
+    }
+
+    /// Accounts that count in the totals: not archived, not excluded.
+    var statsAccountIDs: Set<UUID> {
+        Set(accounts.filter { !$0.archived && !$0.excludedFromStats }.map(\.id))
+    }
+
+    /// Sum of the counted accounts in the base currency, before `date` (now when nil).
+    func totalBalance(at date: Date? = nil, accounts ids: Set<UUID>? = nil) -> Minor {
+        let ids = ids ?? statsAccountIDs
+        return accounts.filter { ids.contains($0.id) }.reduce(0) { sum, account in
+            sum + toBase(balance(of: account.id, at: date), account.currency)
+        }
+    }
+}
+
+// MARK: - Filters
+
+struct RecordFilter: Equatable {
+    var range: DateRange = .everything
+    /// Empty means all accounts.
+    var accountIDs: Set<UUID> = []
+    /// Empty means all categories. Parents include their subcategories.
+    var categoryIDs: Set<UUID> = []
+    var labelIDs: Set<UUID> = []
+    var types: Set<RecordType> = []
+    var text = ""
+    /// A number in the text also finds records of that amount. A subscription feature; plain text search is free.
+    var searchAmounts = true
+
+    var isNarrowed: Bool {
+        !accountIDs.isEmpty || !categoryIDs.isEmpty || !labelIDs.isEmpty || !types.isEmpty
+    }
+}
+
+extension Book {
+    /// Matching records, newest first.
+    func records(matching filter: RecordFilter) -> [Record] {
+        let categories = expandCategories(Array(filter.categoryIDs))
+        let needle = filter.text.trimmingCharacters(in: .whitespaces).lowercased()
+        // "450" or "1 500,5" also finds records of that exact amount, in any of their currencies.
+        let amountNeedle = filter.searchAmounts ? Money.parse(needle).flatMap { $0 > 0 ? $0 : nil } : nil
+        return records.filter { record in
+            guard filter.range.contains(record.date) else { return false }
+            if !filter.accountIDs.isEmpty,
+               !filter.accountIDs.contains(record.accountID),
+               !(record.toAccountID.map(filter.accountIDs.contains) ?? false) { return false }
+            if !categories.isEmpty, !(record.categoryID.map(categories.contains) ?? false) { return false }
+            if !filter.labelIDs.isEmpty, filter.labelIDs.isDisjoint(with: record.labelIDs) { return false }
+            if !filter.types.isEmpty, !filter.types.contains(record.type) { return false }
+            if !needle.isEmpty {
+                let haystack = [record.note, record.payee, category(record.categoryID)?.name ?? ""]
+                    .joined(separator: " ").lowercased()
+                let amountMatches = amountNeedle.map { [record.amount, record.originalAmount, record.toAmount].contains($0) } ?? false
+                if !haystack.contains(needle) && !amountMatches { return false }
+            }
+            return true
+        }
+        .sorted { $0.date > $1.date }
+    }
+
+    /// Records grouped by day, newest day first.
+    func groupedByDay(_ records: [Record]) -> [(day: Date, records: [Record])] {
+        let groups = Dictionary(grouping: records) { $0.date.startOfDay }
+        return groups.keys.sorted(by: >).map { ($0, groups[$0]!.sorted { $0.date > $1.date }) }
+    }
+
+    /// Signed sum of a set of records in the base currency, transfers left out (they move money, not spend it).
+    func net(_ records: [Record]) -> Minor {
+        records.reduce(0) { sum, record in
+            let value = inBase(record)
+            switch record.type {
+            case .expense: return sum - value
+            case .income: return sum + value
+            case .transfer: return sum
+            }
+        }
+    }
+}
+
+// MARK: - Statistics
+
+struct CategoryShare: Identifiable, Hashable {
+    let category: Category?
+    let amount: Minor
+    let share: Double
+    var id: UUID? { category?.id }
+}
+
+struct FlowPoint: Identifiable, Hashable {
+    let start: Date
+    let income: Minor
+    let expense: Minor
+    var id: Date { start }
+}
+
+struct BalancePoint: Identifiable, Hashable {
+    let date: Date
+    let balance: Minor
+    var id: Date { date }
+}
+
+extension Book {
+    /// Records that count in statistics: in the range, on counted accounts, not transfers.
+    func statRecords(in range: DateRange, accounts ids: Set<UUID>? = nil) -> [Record] {
+        let ids = ids ?? statsAccountIDs
+        return records.filter { $0.type != .transfer && range.contains($0.date) && ids.contains($0.accountID) }
+    }
+
+    func total(_ type: RecordType, in range: DateRange, accounts ids: Set<UUID>? = nil) -> Minor {
+        statRecords(in: range, accounts: ids).filter { $0.type == type }
+            .reduce(0) { $0 + inBase($1) }
+    }
+
+    /// Spending (or income) by top-level category, largest first, shares adding up to 1.
+    func structure(_ type: RecordType, in range: DateRange, accounts ids: Set<UUID>? = nil) -> [CategoryShare] {
+        var sums: [UUID?: Minor] = [:]
+        for record in statRecords(in: range, accounts: ids) where record.type == type {
+            sums[rootCategory(record.categoryID)?.id, default: 0] += inBase(record)
+        }
+        let total = sums.values.reduce(0, +)
+        guard total > 0 else { return [] }
+        return sums.map { CategoryShare(category: category($0.key), amount: $0.value, share: Double($0.value) / Double(total)) }
+            .sorted { $0.amount > $1.amount }
+    }
+
+    /// Income and expense per bucket (day for a week or month, month for a year or everything).
+    func cashFlow(in period: Period, accounts ids: Set<UUID>? = nil) -> [FlowPoint] {
+        let calendar = AppCalendar.current
+        var range = period.range
+        if period.mode == .all {
+            guard let first = records.map(\.date).min() else { return [] }
+            range = DateRange(start: calendar.dateInterval(of: .month, for: first)?.start ?? first, end: .now)
+        }
+        let unit: Calendar.Component = (period.mode == .year || period.mode == .all) ? .month : .day
+        var points: [FlowPoint] = []
+        var cursor = range.start
+        let counted = statRecords(in: range, accounts: ids)
+        while cursor < range.end, points.count < 400 {
+            let next = calendar.date(byAdding: unit, value: 1, to: cursor) ?? range.end
+            let bucket = DateRange(start: cursor, end: next)
+            let inBucket = counted.filter { bucket.contains($0.date) }
+            points.append(FlowPoint(
+                start: cursor,
+                income: inBucket.filter { $0.type == .income }.reduce(0) { $0 + inBase($1) },
+                expense: inBucket.filter { $0.type == .expense }.reduce(0) { $0 + inBase($1) }
+            ))
+            cursor = next
+        }
+        return points
+    }
+
+    /// End-of-day total balance through the period (up to today for the current one).
+    func balanceTrend(in period: Period, accounts ids: Set<UUID>? = nil, now: Date = .now) -> [BalancePoint] {
+        let calendar = AppCalendar.current
+        var range = period.range
+        if period.mode == .all {
+            guard let first = records.map(\.date).min() else { return [] }
+            range = DateRange(start: first.startOfDay, end: now)
+        }
+        let last = min(range.end, calendar.date(byAdding: .day, value: 1, to: now.startOfDay) ?? now)
+        let unit: Calendar.Component = range.days > 120 ? .weekOfYear : .day
+        var points: [BalancePoint] = []
+        var cursor = range.start
+        while cursor < last, points.count < 400 {
+            let next = min(calendar.date(byAdding: unit, value: 1, to: cursor) ?? last, last)
+            points.append(BalancePoint(date: cursor, balance: totalBalance(at: next, accounts: ids)))
+            cursor = next
+        }
+        return points
+    }
+
+    /// Change against the previous period of the same length, as Wallet's help describes it:
+    /// (current − previous) ÷ |previous| × 100. Nil when the previous period is zero.
+    static func change(current: Minor, previous: Minor) -> Double? {
+        guard previous != 0 else { return nil }
+        return Double(current - previous) / Double(abs(previous)) * 100
+    }
+}
+
+// MARK: - Forecast
+
+struct BalanceForecast: Equatable {
+    /// The counted balance today.
+    let now: Minor
+    /// Planned payments still due before the end of the period: incomes minus expenses.
+    let planned: Minor
+    /// Everyday money in and out, from the last 90 days without planned records, for the days that are left.
+    let usual: Minor
+    let daysLeft: Int
+
+    var end: Minor { now + planned + usual }
+}
+
+extension Book {
+    /// Where the counted balance is heading by the end of `range`. Nil when the range is already over.
+    func forecast(to range: DateRange, accounts ids: Set<UUID>? = nil, now: Date = .now) -> BalanceForecast? {
+        guard range.end > now, range.end != .distantFuture else { return nil }
+        let ids = ids ?? statsAccountIDs
+        let calendar = AppCalendar.current
+        let today = now.startOfDay
+        let rest = DateRange(start: max(today, range.start), end: range.end)
+        // Everything not yet recorded or skipped up to the end of the period, overdue payments included:
+        // that money is still going to move.
+        let due = DateRange(start: .distantPast, end: range.end)
+
+        var planned: Minor = 0
+        for payment in self.planned where payment.type != .transfer && ids.contains(payment.accountID) {
+            let value = toBase(payment.amount, currency(of: payment.accountID)) * Minor(occurrences(of: payment, in: due).count)
+            planned += payment.type == .income ? value : -value
+        }
+
+        planned -= loanPayments(in: due, accounts: ids)
+
+        let lookBack = DateRange(start: calendar.date(byAdding: .day, value: -90, to: today) ?? today, end: today)
+        let history = statRecords(in: lookBack, accounts: ids).filter { $0.plannedPaymentID == nil && $0.debtID == nil && $0.loanID == nil }
+        let days = rest.days
+        var usual: Minor = 0
+        if let first = history.map(\.date).min() {
+            let span = max(1, DateRange(start: first.startOfDay, end: today).days)
+            usual = Minor((Double(net(history)) / Double(span) * Double(days)).rounded())
+        }
+        return BalanceForecast(now: totalBalance(at: now, accounts: ids), planned: planned, usual: usual, daysLeft: days)
+    }
+}
+
+// MARK: - Budgets
+
+struct BudgetStatus: Equatable {
+    let range: DateRange
+    let limit: Minor
+    let spent: Minor
+    /// Planned payments still due in the period.
+    let planned: Minor
+    /// The rest of the usual spending, from the average of the last three periods.
+    let usual: Minor
+
+    var remaining: Minor { limit - spent }
+    /// What is left to spend once the planned payments of the period are paid: the plain number, no guessing.
+    var freeAfterPlanned: Minor { limit - spent - planned }
+    var predicted: Minor { spent + planned + usual }
+    var expectedBalance: Minor { limit - predicted }
+    var progress: Double { limit > 0 ? Double(spent) / Double(limit) : 0 }
+}
+
+extension Book {
+    func range(of budget: Budget, at date: Date) -> DateRange {
+        switch budget.period {
+        case .week: return Period(mode: .week, anchor: date).range
+        case .month: return Period(mode: .month, anchor: date).range
+        case .year: return Period(mode: .year, anchor: date).range
+        case .once:
+            let start = (budget.start ?? date).startOfDay
+            let endDay = (budget.end ?? date).startOfDay
+            return DateRange(start: start, end: AppCalendar.current.date(byAdding: .day, value: 1, to: endDay) ?? endDay)
+        }
+    }
+
+    func matches(_ budget: Budget, _ type: RecordType, account: UUID, category: UUID?, labels: [UUID]) -> Bool {
+        guard type == .expense else { return false }
+        if !budget.accountIDs.isEmpty, !budget.accountIDs.contains(account) { return false }
+        if !budget.categoryIDs.isEmpty {
+            guard let category, expandCategories(budget.categoryIDs).contains(category) else { return false }
+        }
+        if !budget.labelIDs.isEmpty, Set(budget.labelIDs).isDisjoint(with: labels) { return false }
+        return true
+    }
+
+    func records(of budget: Budget, in range: DateRange) -> [Record] {
+        records.filter {
+            range.contains($0.date) && matches(budget, $0.type, account: $0.accountID, category: $0.categoryID, labels: $0.labelIDs)
+        }
+        .sorted { $0.date > $1.date }
+    }
+
+    private func spent(_ records: [Record]) -> Minor {
+        records.reduce(0) { $0 + inBase($1) }
+    }
+
+    func status(of budget: Budget, at now: Date = .now) -> BudgetStatus {
+        let range = range(of: budget, at: now)
+        let inPeriod = records(of: budget, in: range)
+        let spentNow = spent(inPeriod)
+
+        // Planned payments that fall in the rest of the period and are not recorded yet.
+        // From the start of the period, so an overdue payment of this period still counts.
+        let rest = DateRange(start: range.start, end: range.end)
+        let plannedDue = planned
+            .filter { matches(budget, $0.type, account: $0.accountID, category: $0.categoryID, labels: $0.labelIDs) }
+            .reduce(Minor(0)) { sum, payment in
+                sum + occurrences(of: payment, in: rest).count.toMinor * toBase(payment.amount, currency(of: payment.accountID))
+            }
+
+        // Usual spending: the average of the last three full periods without planned records,
+        // spread over the part of the period that is left, minus what is already spent the same way.
+        var usual: Minor = 0
+        if budget.period != .once, range.contains(now) {
+            let component: Calendar.Component = budget.period == .week ? .weekOfYear : (budget.period == .month ? .month : .year)
+            let calendar = AppCalendar.current
+            var totals: [Minor] = []
+            for back in 1...3 {
+                guard let anchor = calendar.date(byAdding: component, value: -back, to: now) else { continue }
+                let previous = self.range(of: budget, at: anchor)
+                let past = records(of: budget, in: previous).filter { $0.plannedPaymentID == nil }
+                if !past.isEmpty { totals.append(spent(past)) }
+            }
+            if !totals.isEmpty {
+                let average = totals.reduce(0, +) / Minor(totals.count)
+                let left = Double(DateRange(start: now.startOfDay, end: range.end).days) / Double(range.days)
+                let spentUsual = spent(inPeriod.filter { $0.plannedPaymentID == nil })
+                usual = max(0, min(Minor(Double(average) * left), average - spentUsual))
+            }
+        }
+        return BudgetStatus(range: range, limit: budget.amount, spent: spentNow, planned: plannedDue, usual: usual)
+    }
+}
+
+private extension Int {
+    var toMinor: Minor { Minor(self) }
+}
+
+// MARK: - Planned payments
+
+extension Book {
+    /// Date of occurrence number `index` (0 is the start). Months and years count from the start date,
+    /// so a payment on the 31st lands on the last day of shorter months and returns to the 31st after them.
+    func occurrence(_ index: Int, of payment: PlannedPayment) -> Date? {
+        let calendar = AppCalendar.current
+        let step = max(1, payment.repeatEvery) * index
+        let date: Date?
+        switch payment.repeatUnit {
+        case .none: date = index == 0 ? payment.startDate : nil
+        case .day: date = calendar.date(byAdding: .day, value: step, to: payment.startDate)
+        case .week: date = calendar.date(byAdding: .weekOfYear, value: step, to: payment.startDate)
+        case .month: date = calendar.date(byAdding: .month, value: step, to: payment.startDate)
+        case .year: date = calendar.date(byAdding: .year, value: step, to: payment.startDate)
+        }
+        guard let date else { return nil }
+        if let end = payment.endDate, date.startOfDay > end.startOfDay { return nil }
+        return date
+    }
+
+    /// How many occurrences of `payment` fall before the day of `pivot`: they count as dealt with after its dates change.
+    func occurrencesHandled(of payment: PlannedPayment, before pivot: Date) -> Int {
+        var index = 0
+        while index < 5000, let date = occurrence(index, of: payment), date.startOfDay < pivot.startOfDay { index += 1 }
+        return index
+    }
+
+    /// The next occurrence not yet confirmed or skipped. Nil when the payment has finished.
+    func nextDate(of payment: PlannedPayment) -> Date? {
+        occurrence(payment.handled, of: payment)
+    }
+
+    /// Unhandled occurrences that fall in `range`.
+    func occurrences(of payment: PlannedPayment, in range: DateRange) -> [Date] {
+        var result: [Date] = []
+        var index = payment.handled
+        while let date = occurrence(index, of: payment), date < range.end, result.count < 400 {
+            if date >= range.start { result.append(date) }
+            index += 1
+        }
+        return result
+    }
+
+    /// Payments whose next occurrence is today or earlier.
+    func duePayments(now: Date = .now) -> [PlannedPayment] {
+        let endOfToday = AppCalendar.current.date(byAdding: .day, value: 1, to: now.startOfDay) ?? now
+        return planned.filter { payment in
+            guard let next = nextDate(of: payment) else { return false }
+            return next < endOfToday
+        }
+    }
+
+    /// The record a planned payment makes for its next occurrence.
+    func record(for payment: PlannedPayment, on date: Date) -> Record {
+        // A transfer between currencies arrives converted at the current rate, not as the same number.
+        var arrived: Minor?
+        if payment.type == .transfer, let to = payment.toAccountID {
+            let from = currency(of: payment.accountID), target = currency(of: to)
+            if from != target { arrived = convert(payment.amount, from: from, to: target) }
+        }
+        // The same occurrence confirmed on two devices is one record; a date already used gets a fresh identifier.
+        let derived = plannedRecordID(payment, on: date)
+        let id = records.contains { $0.id == derived } ? UUID() : derived
+        return Record(id: id, type: payment.type, amount: payment.amount, accountID: payment.accountID,
+               toAccountID: payment.type == .transfer ? payment.toAccountID : nil, toAmount: arrived,
+               categoryID: payment.type == .transfer ? nil : payment.categoryID,
+               date: date, note: payment.note.isEmpty ? payment.name : payment.note, payee: payment.payee,
+               labelIDs: payment.labelIDs, paymentType: payment.paymentType, plannedPaymentID: payment.id)
+    }
+
+    /// Records the next occurrence of a payment and moves it on. Confirming before the day comes dates the
+    /// record today (it is being paid now), so it shows at once and not under a future date.
+    mutating func confirm(_ paymentID: UUID, now: Date = .now) {
+        guard let index = planned.firstIndex(where: { $0.id == paymentID }),
+              let date = nextDate(of: planned[index]) else { return }
+        var record = record(for: planned[index], on: date)
+        if record.date > now { record.date = now }
+        records.append(record)
+        planned[index].handled += 1
+    }
+
+    /// The last occurrence that was recorded or skipped, and the record it made (nil for a skip).
+    func lastHandled(of payment: PlannedPayment) -> (date: Date, record: Record?)? {
+        guard payment.handled > 0, let date = occurrence(payment.handled - 1, of: payment) else { return nil }
+        // By its identifier, so a record whose date was edited is still found; older records by their time.
+        let derived = plannedRecordID(payment, on: date)
+        let record = records.first { $0.id == derived }
+            ?? records.first { $0.plannedPaymentID == payment.id && AppCalendar.current.isDate($0.date, equalTo: date, toGranularity: .minute) }
+        return (date, record)
+    }
+
+    /// Takes back the last "Записать" or "Пропустить": the record goes and the payment is due again.
+    mutating func undoLast(_ paymentID: UUID) {
+        guard let index = planned.firstIndex(where: { $0.id == paymentID }),
+              let last = lastHandled(of: planned[index]) else { return }
+        if let record = last.record { records.removeAll { $0.id == record.id } }
+        planned[index].handled -= 1
+    }
+
+    mutating func skip(_ paymentID: UUID) {
+        guard let index = planned.firstIndex(where: { $0.id == paymentID }), nextDate(of: planned[index]) != nil else { return }
+        planned[index].handled += 1
+    }
+
+    /// Confirms every automatic payment that is due. Safe to call any number of times.
+    @discardableResult
+    mutating func runAutoConfirm(now: Date = .now) -> Int {
+        var made = 0
+        for index in planned.indices where planned[index].autoConfirm {
+            while let next = nextDate(of: planned[index]), next <= now, made < 1000 {
+                confirm(planned[index].id)
+                made += 1
+            }
+        }
+        made += runLoanAutoPay(now: now)
+        return made
+    }
+}
+
+// MARK: - Goals
+
+extension Book {
+    /// The record for money that moved between an account and a goal. `moved` is in the base currency:
+    /// positive went into the goal (an expense), negative came out of it (an income). Does nothing without an account.
+    mutating func recordGoalMoney(_ moved: Minor, goal: Goal, accountID: UUID?, now: Date) {
+        guard moved != 0, let accountID, account(accountID) != nil else { return }
+        let kind: CategoryKind = moved > 0 ? .expense : .income
+        let amount = convert(abs(moved), from: baseCurrency, to: currency(of: accountID))
+        guard amount > 0 else { return }
+        records.append(Record(type: moved > 0 ? .expense : .income, amount: amount, accountID: accountID,
+                              categoryID: goalsCategoryID(kind), date: now,
+                              note: (moved > 0 ? "В цель: " : "Из цели: ") + goal.name, goalID: goal.id))
+    }
+
+    static func progress(of goal: Goal) -> Double {
+        goal.target > 0 ? min(1, Double(goal.saved) / Double(goal.target)) : 0
+    }
+
+    /// How much to put aside each month to reach the goal by its date. Nil without a date or when reached.
+    static func monthlyNeeded(for goal: Goal, now: Date = .now) -> Minor? {
+        guard let date = goal.desiredDate, goal.saved < goal.target else { return nil }
+        let months = AppCalendar.current.dateComponents([.month], from: now.startOfDay, to: date.startOfDay).month ?? 0
+        let left = goal.target - goal.saved
+        return months <= 0 ? left : Minor((Double(left) / Double(months)).rounded(.up))
+    }
+}
+
+// MARK: - Debts
+
+extension Book {
+    /// The record type that moves money for the debt itself, and the one that pays it back.
+    static func openingType(_ direction: DebtDirection) -> RecordType { direction == .lent ? .expense : .income }
+    static func repaymentType(_ direction: DebtDirection) -> RecordType { direction == .lent ? .income : .expense }
+
+    func repayments(of debt: Debt) -> [Record] {
+        records.filter { $0.debtID == debt.id && $0.type == Book.repaymentType(debt.direction) }.sorted { $0.date > $1.date }
+    }
+
+    /// What came back, in the debt's currency: a repayment through an account in another currency is converted.
+    func repaid(_ debt: Debt) -> Minor {
+        let target = currency(of: debt.accountID)
+        return repayments(of: debt).reduce(0) { $0 + convert($1.amount, from: currency(of: $1.accountID), to: target) }
+    }
+
+    func remaining(_ debt: Debt) -> Minor {
+        max(0, debt.amount - repaid(debt))
+    }
+}
+
+
+// MARK: - Year overview
+
+/// One month of the overview table, in the base currency.
+struct OverviewMonth: Identifiable {
+    var id: Date { start }
+    let start: Date
+    let income: Minor
+    /// Money that went out on debts: lent, or paid back, plus what is still owed and due in the month.
+    let debts: Minor
+    /// Loan payments made in the month, plus those still due by the schedule.
+    let loans: Minor
+    /// What the budgets set aside for the month.
+    let budget: Minor
+
+    /// What is left of the income after debts, loans and budgets. Nil while the month has no income at all:
+    /// the loan payments and budgets are known, the earnings are not, so a "minus" would only be a guess.
+    var free: Minor? { income > 0 ? income - debts - loans - budget : nil }
+}
+
+extension Book {
+    /// What a budget sets aside for the month: a week budget counts by days, a year budget by twelfths,
+    /// a one-off budget by the share of its dates that fall in the month.
+    func budgetAmount(_ budget: Budget, in month: DateRange) -> Minor {
+        switch budget.period {
+        case .month: return budget.amount
+        case .year: return budget.amount / 12
+        case .week: return Minor((Double(budget.amount) * Double(month.days) / 7).rounded())
+        case .once:
+            // Whole days, the last one included, as in `range(of:at:)`: a one-day budget is one day long.
+            guard budget.start != nil, budget.end != nil else { return 0 }
+            let whole = range(of: budget, at: month.start)
+            let start = whole.start, end = whole.end
+            guard end > start else { return 0 }
+            let from = max(start, month.start), to = min(end, month.end)
+            guard to > from else { return 0 }
+            let total = Double(DateRange(start: start, end: end).days)
+            let inside = Double(DateRange(start: from, end: to).days)
+            return Minor((Double(budget.amount) * inside / total).rounded())
+        }
+    }
+
+    /// Whether a year has anything to show in the overview: income, debts or loan payments. Budgets alone do not count.
+    func hasOverviewData(year: Int, accounts ids: Set<UUID>? = nil, now: Date = .now) -> Bool {
+        overview(year: year, accounts: ids, now: now, extend: false).contains { $0.income > 0 || $0.debts > 0 || $0.loans > 0 }
+    }
+
+    /// The months of a year from January to December. With `extend`, carried on past December while a loan is
+    /// still being paid; the overview screen instead shows the following years one at a time.
+    func overview(year: Int, accounts ids: Set<UUID>? = nil, now: Date = .now, extend: Bool = true) -> [OverviewMonth] {
+        let calendar = AppCalendar.current
+        guard let first = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) else { return [] }
+        var count = 12
+        let currentYear = calendar.component(.year, from: now)
+        let loans = allLoans.filter { ids == nil || ids!.contains($0.accountID) }
+        let schedules = loans.map { ($0, summary(of: $0).schedule.filter { !$0.isPaid }) }
+        if extend, year >= currentYear, let last = schedules.flatMap(\.1).map(\.date).max() {
+            let months = calendar.dateComponents([.month], from: first, to: last).month ?? 0
+            count = max(12, months + 1)
+        }
+        return (0..<count).compactMap { offset -> OverviewMonth? in
+            guard let start = calendar.date(byAdding: .month, value: offset, to: first),
+                  let interval = calendar.dateInterval(of: .month, for: start) else { return nil }
+            let range = DateRange(start: interval.start, end: interval.end)
+            var income: Minor = 0, debts: Minor = 0, loanPaid: Minor = 0
+            for record in statRecords(in: range, accounts: ids) {
+                let amount = inBase(record)
+                switch (record.type, record.debtID != nil, record.loanID != nil) {
+                case (.income, false, false): income += amount
+                case (.expense, true, _): debts += amount
+                case (.expense, false, true): loanPaid += amount
+                default: break
+                }
+            }
+            // A debt you owe, not yet paid back, counts in the month it is due, as a loan payment still to come does;
+            // without a due date, in the month it was taken, and only there.
+            for debt in self.debts where debt.state == .active && debt.direction == .borrowed {
+                let when = debt.dueDate ?? debt.date
+                guard range.contains(when), ids == nil || ids!.contains(debt.accountID) else { continue }
+                debts += toBase(remaining(debt), currency(of: debt.accountID))
+            }
+            for (loan, installments) in schedules {
+                for installment in installments where range.contains(installment.date) {
+                    loanPaid += toBase(installment.payment, currency(of: loan.accountID))
+                }
+            }
+            let budget = budgets.reduce(Minor(0)) { $0 + budgetAmount($1, in: DateRange(start: interval.start, end: interval.end)) }
+            return OverviewMonth(start: interval.start, income: income, debts: debts, loans: loanPaid, budget: budget)
+        }
+    }
+}

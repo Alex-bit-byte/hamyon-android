@@ -1,0 +1,631 @@
+import Foundation
+import Observation
+
+/// Holds the book, saves it to a JSON file after every change, and offers the edits the screens need.
+@Observable
+final class Store {
+    private(set) var book: Book
+    /// Shown once when the saved file could not be read; the broken file is kept beside the new one.
+    var loadProblem: String?
+    /// Told about every saved change, old book first (reminders listen here).
+    @ObservationIgnored var onChange: ((Book, Book) -> Void)?
+
+    /// Set when the saved file exists but must not be touched: it could not be opened, or a newer Hamyon wrote it.
+    /// Nothing is saved while this is set, so the file stays exactly as it is.
+    private(set) var blockedReason: String?
+
+    private let fileURL: URL?
+
+    enum StoreError: LocalizedError {
+        case newerVersion(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .newerVersion: "Эти данные сохранены более новой версией Hamyon. Обновите приложение, чтобы открыть их."
+            }
+        }
+    }
+
+    /// `fileURL` nil keeps everything in memory (previews and tests).
+    init(fileURL: URL? = Store.defaultURL, book: Book? = nil) {
+        self.fileURL = fileURL
+        if let book {
+            self.book = book
+            return
+        }
+        guard let fileURL, FileManager.default.fileExists(atPath: fileURL.path) else {
+            self.book = Book()
+            return
+        }
+        let data: Data
+        do {
+            data = try Data(contentsOf: fileURL)
+        } catch {
+            // The file is there but cannot be read right now: leave it alone rather than start over on top of it.
+            self.book = Book()
+            blockedReason = "Не удалось открыть сохранённые данные: \(error.localizedDescription) Закройте Hamyon и откройте снова."
+            return
+        }
+        do {
+            self.book = try Store.decode(data)
+            if self.book.isSetUp { makeSnapshot(daily: true) }
+        } catch let error as StoreError {
+            self.book = Book()
+            blockedReason = error.localizedDescription
+        } catch {
+            let stamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false))
+                .replacingOccurrences(of: ":", with: "-")
+            let aside = fileURL.deletingLastPathComponent().appendingPathComponent("hamyon.corrupt-\(stamp).json")
+            self.book = Book()
+            do {
+                try FileManager.default.moveItem(at: fileURL, to: aside)
+                loadProblem = "Не удалось прочитать сохранённые данные. Файл отложен как \(aside.lastPathComponent). Последние копии есть в «Настройки → Данные»."
+            } catch {
+                blockedReason = "Не удалось прочитать сохранённые данные, и отложить файл тоже не вышло. Закройте Hamyon и откройте снова."
+            }
+        }
+    }
+
+    static var defaultURL: URL? {
+        guard let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        let directory = folder.appendingPathComponent("Hamyon", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent("hamyon.json")
+    }
+
+    static func encode(_ book: Book) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(book)
+    }
+
+    static func decode(_ data: Data) throws -> Book {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        // A file from a newer build may hold things this one cannot read: say so instead of calling it broken.
+        struct Header: Decodable { var version: Int? }
+        if let version = (try? decoder.decode(Header.self, from: data))?.version, version > Book.currentVersion {
+            throw StoreError.newerVersion(version)
+        }
+        var book = try decoder.decode(Book.self, from: data)
+        book.migrate()
+        return book
+    }
+
+    /// Every change goes through here so it is saved once.
+    /// `tracked: false` skips the change times and the deletion trace (a full wipe leaves one mark instead).
+    func update(tracked: Bool = true, _ change: (inout Book) -> Void) {
+        var copy = book
+        change(&copy)
+        guard copy != book else { return }
+        if tracked { copy.track(changesFrom: book) }
+        let old = book
+        book = copy
+        save()
+        onChange?(old, copy)
+    }
+
+    private func save() {
+        guard let fileURL, blockedReason == nil else { return }
+        do {
+            try Store.encode(book).write(to: fileURL, options: .atomic)
+        } catch {
+            loadProblem = "Не удалось сохранить данные: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: Setup and backup
+
+    func setUp(base: String) {
+        update { $0 = DefaultData.book(base: base) }
+    }
+
+    func backupData() throws -> Data { try Store.encode(book) }
+
+    func restore(from data: Data) throws {
+        let restored = try Store.decode(data)
+        makeSnapshot(daily: false)
+        update { $0 = restored }
+    }
+
+    /// Wipes everything; the app goes back to its first-run setup.
+    func eraseAll() {
+        let photos = book.records.flatMap(\.photoNames)
+        makeSnapshot(daily: false)
+        update(tracked: false) { $0 = Book(); $0.deleted = [.everything(.now)] }
+        PhotoStore.delete(photos)
+    }
+
+    /// Deletes the records dated in the month of `month`. Accounts and everything else stay.
+    @discardableResult
+    func eraseRecords(inMonthOf month: Date) -> Int {
+        let range = AppCalendar.current.dateInterval(of: .month, for: month)
+        guard let range else { return 0 }
+        let before = book.records.count
+        makeSnapshot(daily: false)
+        let photos = book.records.filter { range.contains($0.date) }.flatMap(\.photoNames)
+        update { $0.records.removeAll { range.contains($0.date) } }
+        PhotoStore.delete(photos)
+        return before - book.records.count
+    }
+
+    // MARK: Safety snapshots
+
+    struct Snapshot: Identifiable, Equatable {
+        let url: URL
+        let date: Date
+        let bytes: Int
+        var id: URL { url }
+    }
+
+    /// How many safety copies are kept; the oldest go first.
+    static let snapshotLimit = 10
+
+    private var snapshotsFolder: URL? {
+        fileURL?.deletingLastPathComponent().appendingPathComponent("Snapshots", isDirectory: true)
+    }
+
+    /// The safety copies, newest first.
+    func snapshots() -> [Snapshot] {
+        guard let folder = snapshotsFolder else { return [] }
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey, .fileSizeKey])) ?? []
+        return files.filter { $0.pathExtension == "json" }.map { url in
+            let values = try? url.resourceValues(forKeys: [.creationDateKey, .fileSizeKey])
+            return Snapshot(url: url, date: values?.creationDate ?? .distantPast, bytes: values?.fileSize ?? 0)
+        }
+        .sorted { ($0.date, $0.url.lastPathComponent) > ($1.date, $1.url.lastPathComponent) }
+    }
+
+    /// Copies the saved file aside. `daily` makes at most one copy a day (at launch);
+    /// otherwise a copy is made right now, before something that cannot be undone.
+    @discardableResult
+    func makeSnapshot(daily: Bool, now: Date = .now) -> URL? {
+        guard let fileURL, let folder = snapshotsFolder, blockedReason == nil,
+              let data = try? Data(contentsOf: fileURL) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = daily ? "yyyy-MM-dd" : "yyyy-MM-dd-HHmmss"
+        let target = folder.appendingPathComponent("hamyon-\(formatter.string(from: now)).json")
+        if FileManager.default.fileExists(atPath: target.path) { return daily ? nil : target }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: target, options: .atomic)
+        } catch {
+            return nil
+        }
+        for old in snapshots().dropFirst(Store.snapshotLimit) { try? FileManager.default.removeItem(at: old.url) }
+        return target
+    }
+
+    /// Removes photo files no record uses (left by cancelled forms or by deleted accounts).
+    func sweepPhotos() {
+        guard loadProblem == nil, book.isSetUp else { return }
+        PhotoStore.sweep(keeping: Set(book.records.flatMap(\.photoNames)))
+    }
+
+    /// Removes every photo file and the references to them from records.
+    func deleteAllPhotos() {
+        update { book in
+            for index in book.records.indices { book.records[index].photos = nil }
+        }
+        PhotoStore.delete((try? FileManager.default.contentsOfDirectory(atPath: PhotoStore.directory.path)) ?? [])
+    }
+
+    func runDuePayments(now: Date = .now) {
+        update { $0.runAutoConfirm(now: now) }
+    }
+}
+
+// MARK: - Edits
+
+extension Store {
+    func save(_ account: Account) {
+        update { book in
+            if let index = book.accounts.firstIndex(where: { $0.id == account.id }) {
+                book.accounts[index] = account
+            } else {
+                var new = account
+                new.order = (book.accounts.map(\.order).max() ?? -1) + 1
+                book.accounts.append(new)
+            }
+        }
+    }
+
+    /// Removes an account and everything that only makes sense with it. The last account stays.
+    func delete(account id: UUID) {
+        update { book in
+            guard book.accounts.count > 1 else { return }
+            let name = book.account(id)?.name ?? "счёт"
+            book.accounts.removeAll { $0.id == id }
+            // A transfer to or from another account really moved that account's money:
+            // it stays there as plain income or expense, so that account's balance does not change.
+            for index in book.records.indices where book.records[index].type == .transfer {
+                var record = book.records[index]
+                if record.accountID == id, let other = record.toAccountID, other != id {
+                    record.type = .income
+                    record.amount = record.toAmount ?? record.amount
+                    record.accountID = other
+                    record.rate = nil
+                    if record.note.isEmpty { record.note = "Перевод со счёта «\(name)»" }
+                } else if record.toAccountID == id, record.accountID != id {
+                    record.type = .expense
+                    if record.note.isEmpty { record.note = "Перевод на счёт «\(name)»" }
+                } else {
+                    continue
+                }
+                record.toAccountID = nil
+                record.toAmount = nil
+                book.records[index] = record
+            }
+            book.records.removeAll { $0.accountID == id || $0.toAccountID == id }
+            book.planned.removeAll { $0.accountID == id || $0.toAccountID == id }
+            book.debts.removeAll { $0.accountID == id }
+            book.loans?.removeAll { $0.accountID == id }
+            if book.loans?.isEmpty == true { book.loans = nil }
+            for index in book.budgets.indices { book.budgets[index].accountIDs.removeAll { $0 == id } }
+            for index in book.templates.indices where book.templates[index].accountID == id {
+                book.templates[index].accountID = nil
+            }
+        }
+    }
+
+    func moveAccounts(_ ordered: [UUID]) {
+        update { book in
+            for (position, id) in ordered.enumerated() {
+                if let index = book.accounts.firstIndex(where: { $0.id == id }) { book.accounts[index].order = position }
+            }
+        }
+    }
+
+    func save(_ record: Record) {
+        update { book in
+            var record = record
+            record.labelIDs = Array(record.labelIDs.prefix(Record.maxLabels))
+            if record.type != .transfer { record.toAccountID = nil; record.toAmount = nil }
+            if record.type == .transfer { record.categoryID = nil }
+            if record.type == .transfer || record.originalCurrency == book.currency(of: record.accountID) {
+                record.originalAmount = nil
+                record.originalCurrency = nil
+            }
+            if let index = book.records.firstIndex(where: { $0.id == record.id }) {
+                book.records[index] = record
+            } else {
+                book.records.append(record)
+            }
+        }
+    }
+
+    func delete(record id: UUID) {
+        let photos = book.records.first { $0.id == id }?.photoNames ?? []
+        update { book in
+            let debtID = book.records.first { $0.id == id }?.debtID
+            book.records.removeAll { $0.id == id }
+            // A closed debt whose repayment was deleted is owed again.
+            if let debtID, let index = book.debts.firstIndex(where: { $0.id == debtID }),
+               book.debts[index].state == .closed, book.remaining(book.debts[index]) > 0 {
+                book.debts[index].state = .active
+            }
+        }
+        PhotoStore.delete(photos)
+    }
+
+    /// A copy dated now, as a new record.
+    @discardableResult
+    func duplicate(record id: UUID) -> Record? {
+        guard var copy = book.records.first(where: { $0.id == id }) else { return nil }
+        copy.id = UUID()
+        copy.date = .now
+        copy.plannedPaymentID = nil
+        // The copy gets files of its own, so deleting one record never takes the other's photos.
+        let copies = copy.photoNames.compactMap(PhotoStore.copy)
+        copy.photos = copies.isEmpty ? nil : copies
+        save(copy)
+        return copy
+    }
+
+    func save(_ category: Category) {
+        update { book in
+            if let index = book.categories.firstIndex(where: { $0.id == category.id }) {
+                book.categories[index] = category
+                // Subcategories follow the parent's kind.
+                for child in book.categories.indices where book.categories[child].parentID == category.id {
+                    book.categories[child].kind = category.kind
+                }
+            } else {
+                book.categories.append(category)
+            }
+        }
+    }
+
+    /// Records of a removed subcategory move to its parent; records of a removed top category lose their category.
+    func delete(category id: UUID) {
+        update { book in
+            guard let category = book.category(id) else { return }
+            let removed = Set([id] + book.children(of: id).map(\.id))
+            for index in book.records.indices {
+                guard let current = book.records[index].categoryID, removed.contains(current) else { continue }
+                book.records[index].categoryID = category.parentID
+            }
+            for index in book.planned.indices where book.planned[index].categoryID.map(removed.contains) ?? false {
+                book.planned[index].categoryID = category.parentID
+            }
+            for index in book.templates.indices where book.templates[index].categoryID.map(removed.contains) ?? false {
+                book.templates[index].categoryID = category.parentID
+            }
+            for index in book.budgets.indices { book.budgets[index].categoryIDs.removeAll(where: removed.contains) }
+            book.categories.removeAll { removed.contains($0.id) }
+        }
+    }
+
+    func save(_ label: RecordLabel) {
+        update { book in
+            if let index = book.labels.firstIndex(where: { $0.id == label.id }) { book.labels[index] = label } else { book.labels.append(label) }
+        }
+    }
+
+    func delete(label id: UUID) {
+        update { book in
+            book.labels.removeAll { $0.id == id }
+            for index in book.records.indices { book.records[index].labelIDs.removeAll { $0 == id } }
+            for index in book.planned.indices { book.planned[index].labelIDs.removeAll { $0 == id } }
+            for index in book.templates.indices { book.templates[index].labelIDs.removeAll { $0 == id } }
+            for index in book.budgets.indices { book.budgets[index].labelIDs.removeAll { $0 == id } }
+        }
+    }
+
+    func save(_ template: RecordTemplate) {
+        update { book in
+            if let index = book.templates.firstIndex(where: { $0.id == template.id }) { book.templates[index] = template } else { book.templates.append(template) }
+        }
+    }
+
+    func delete(template id: UUID) {
+        update { $0.templates.removeAll { $0.id == id } }
+    }
+
+    func save(_ budget: Budget) {
+        update { book in
+            if let index = book.budgets.firstIndex(where: { $0.id == budget.id }) { book.budgets[index] = budget } else { book.budgets.append(budget) }
+        }
+    }
+
+    func delete(budget id: UUID) {
+        update { $0.budgets.removeAll { $0.id == id } }
+    }
+
+    func save(_ payment: PlannedPayment) {
+        update { book in
+            if let index = book.planned.firstIndex(where: { $0.id == payment.id }) {
+                var changed = payment
+                // A new start date or rhythm: what was already recorded or skipped stays dealt with,
+                // so past occurrences do not come due (or get recorded) a second time.
+                let old = book.planned[index]
+                if old.startDate != payment.startDate || old.repeatUnit != payment.repeatUnit || old.repeatEvery != payment.repeatEvery {
+                    changed.handled = 0
+                    if old.handled > 0 {
+                        let pivot = book.nextDate(of: old) ?? .now
+                        changed.handled = book.occurrencesHandled(of: changed, before: pivot)
+                    }
+                }
+                book.planned[index] = changed
+            } else {
+                book.planned.append(payment)
+            }
+        }
+    }
+
+    func delete(planned id: UUID) {
+        update { book in
+            book.planned.removeAll { $0.id == id }
+            for index in book.records.indices where book.records[index].plannedPaymentID == id {
+                book.records[index].plannedPaymentID = nil
+            }
+        }
+    }
+
+    func confirm(planned id: UUID) {
+        update { $0.confirm(id) }
+        NoticeInbox.shared.dismiss(target: .payment(id))
+    }
+
+    func undoLast(planned id: UUID) { update { $0.undoLast(id) } }
+
+    func skip(planned id: UUID) {
+        update { $0.skip(id) }
+        NoticeInbox.shared.dismiss(target: .payment(id))
+    }
+
+    func save(_ goal: Goal) {
+        update { book in
+            var goal = goal
+            goal.recordDeposit()
+            // "Reached" means done and taken out; a goal that still holds money is being saved for.
+            if goal.state == .reached, goal.saved > 0 { goal.state = .active }
+            if let index = book.goals.firstIndex(where: { $0.id == goal.id }) { book.goals[index] = goal } else { book.goals.append(goal) }
+        }
+    }
+
+    /// Puts money into a goal (positive) or takes it out (negative). With an account, the money really moves:
+    /// an expense on it for what goes in, an income for what comes back.
+    func addToGoal(_ id: UUID, amount: Minor, accountID: UUID? = nil, now: Date = .now) {
+        update { book in
+            guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
+            let before = book.goals[index].saved
+            book.goals[index].saved = max(0, before + amount)
+            let moved = book.goals[index].saved - before
+            book.goals[index].recordDeposit()
+            // Money put into a finished goal starts it again.
+            if book.goals[index].state == .reached, book.goals[index].saved > 0 { book.goals[index].state = .active }
+            book.recordGoalMoney(moved, goal: book.goals[index], accountID: accountID, now: now)
+        }
+    }
+
+    /// Takes everything out of a goal and marks it reached; with an account, the money goes back to it.
+    func completeGoal(_ id: UUID, accountID: UUID? = nil, now: Date = .now) {
+        update { book in
+            guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
+            let before = book.goals[index].saved
+            book.goals[index].saved = 0
+            book.goals[index].recordDeposit()
+            book.goals[index].state = .reached
+            book.recordGoalMoney(-before, goal: book.goals[index], accountID: accountID, now: now)
+        }
+    }
+
+    /// Starts a reached goal over: the same target, nothing saved yet.
+    func repeatGoal(_ id: UUID, now: Date = .now) {
+        update { book in
+            guard let index = book.goals.firstIndex(where: { $0.id == id }) else { return }
+            book.goals[index].saved = 0
+            book.goals[index].recordDeposit()
+            book.goals[index].state = .active
+            if let date = book.goals[index].desiredDate, date < now { book.goals[index].desiredDate = nil }
+        }
+    }
+
+    func delete(goal id: UUID) {
+        update { book in
+            book.goals.removeAll { $0.id == id }
+            // The money that moved stays as ordinary records.
+            for index in book.records.indices where book.records[index].goalID == id { book.records[index].goalID = nil }
+        }
+    }
+
+    /// Saves a debt and keeps its opening record (the money that left or arrived) in step with it.
+    func save(_ debt: Debt) {
+        update { book in
+            let category = book.debtsCategoryID(debt.direction == .lent ? .expense : .income)
+            let opening = Record(type: Book.openingType(debt.direction), amount: debt.amount, accountID: debt.accountID,
+                                 categoryID: category, date: debt.date,
+                                 note: "\(debt.direction.verb): \(debt.person)", payee: debt.person, debtID: debt.id)
+            if let index = book.debts.firstIndex(where: { $0.id == debt.id }) {
+                let oldType = Book.openingType(book.debts[index].direction)
+                book.debts[index] = debt
+                if let recordIndex = book.records.firstIndex(where: { $0.debtID == debt.id && $0.type == oldType }) {
+                    var record = book.records[recordIndex]
+                    record.type = opening.type
+                    record.amount = debt.amount
+                    record.accountID = debt.accountID
+                    record.date = debt.date
+                    record.payee = debt.person
+                    record.categoryID = record.categoryID ?? category
+                    book.records[recordIndex] = record
+                } else {
+                    book.records.append(opening)
+                }
+            } else {
+                book.debts.append(debt)
+                book.records.append(opening)
+            }
+        }
+    }
+
+    /// A payment back on the debt. Closes it when nothing is left.
+    func addRepayment(to debtID: UUID, amount: Minor, accountID: UUID, date: Date) {
+        update { book in
+            guard let index = book.debts.firstIndex(where: { $0.id == debtID }), amount > 0 else { return }
+            let debt = book.debts[index]
+            let category = book.debtsCategoryID(debt.direction == .lent ? .income : .expense)
+            book.records.append(Record(type: Book.repaymentType(debt.direction), amount: amount, accountID: accountID,
+                                       categoryID: category, date: date,
+                                       note: "Возврат долга: \(debt.person)", payee: debt.person, debtID: debtID))
+            if book.remaining(debt) == 0 { book.debts[index].state = .closed }
+        }
+    }
+
+    func setState(_ state: DebtState, debt id: UUID) {
+        update { book in
+            if let index = book.debts.firstIndex(where: { $0.id == id }) { book.debts[index].state = state }
+        }
+    }
+
+    /// Removes the debt. Its records stay as ordinary records, because the money really moved.
+    func delete(debt id: UUID) {
+        update { book in
+            book.debts.removeAll { $0.id == id }
+            for index in book.records.indices where book.records[index].debtID == id { book.records[index].debtID = nil }
+        }
+    }
+
+    // MARK: Loans
+
+    /// Saves a loan. A new one can also credit its amount to the account as income.
+    func save(_ loan: Loan, creditToAccount: Bool = false) {
+        update { book in
+            var all = book.loans ?? []
+            if let index = all.firstIndex(where: { $0.id == loan.id }) {
+                all[index] = loan
+            } else {
+                all.append(loan)
+                if creditToAccount {
+                    let category = book.debtsCategoryID(.income)
+                    book.records.append(Record(type: .income, amount: loan.principal, accountID: loan.accountID, categoryID: category,
+                                               date: loan.start, note: "Кредит: \(loan.name)", payee: loan.lender, loanID: loan.id))
+                }
+            }
+            book.loans = all
+            book.runLoanAutoPay()
+        }
+    }
+
+    /// Removes a loan; its records stay as ordinary records.
+    func delete(loan id: UUID) {
+        update { book in
+            book.loans?.removeAll { $0.id == id }
+            if book.loans?.isEmpty == true { book.loans = nil }
+            for index in book.records.indices where book.records[index].loanID == id { book.records[index].loanID = nil }
+        }
+    }
+
+    /// Records the next payment of a loan and moves the schedule on.
+    func payNextInstallment(of loanID: UUID) {
+        defer { NoticeInbox.shared.dismiss(target: .loan(loanID)) }
+        update { book in
+            guard var loans = book.loans, let index = loans.firstIndex(where: { $0.id == loanID }),
+                  let next = book.summary(of: loans[index]).nextInstallment else { return }
+            book.records.append(book.paymentRecord(for: loans[index], installment: next))
+            loans[index].handled += 1
+            book.loans = loans
+        }
+    }
+
+    /// Money paid ahead of the schedule: leaves the account now, and the later payments get smaller.
+    func addExtraPayment(to loanID: UUID, amount: Minor, date: Date) {
+        update { book in
+            guard amount > 0, var loans = book.loans, let index = loans.firstIndex(where: { $0.id == loanID }) else { return }
+            loans[index].extras.append(LoanExtraPayment(date: date, amount: amount))
+            let category = book.debtsCategoryID(.expense)
+            book.records.append(Record(type: .expense, amount: amount, accountID: loans[index].accountID, categoryID: category, date: date,
+                                       note: "Досрочный платёж: \(loans[index].name)", payee: loans[index].lender, loanID: loanID))
+            book.loans = loans
+        }
+    }
+
+    func setRate(_ code: String, rate: Decimal) {
+        update { book in
+            guard code != book.baseCurrency, rate > 0 else { return }
+            if let index = book.currencies.firstIndex(where: { $0.code == code }) {
+                book.currencies[index].rate = rate
+            } else {
+                book.currencies.append(Currency(code: code, rate: rate))
+            }
+        }
+    }
+
+    func changeBaseCurrency(to code: String) {
+        update { $0.changeBaseCurrency(to: code) }
+    }
+
+    /// A currency can go only when no account uses it.
+    func delete(currency code: String) {
+        update { book in
+            guard code != book.baseCurrency, !book.accounts.contains(where: { $0.currency == code }) else { return }
+            book.currencies.removeAll { $0.code == code }
+        }
+    }
+
+    func setWidgets(_ widgets: [DashboardWidget]) {
+        update { $0.widgets = widgets }
+    }
+}

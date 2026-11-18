@@ -1,0 +1,259 @@
+import SwiftUI
+
+/// Everything adjustable in one list, behind the gear on the home screen.
+struct SettingsView: View {
+    @Environment(Store.self) private var store
+    @State private var editingWidgets = false
+
+    private var remindersLine: String {
+        let settings = ReminderSettings.shared
+        let on = [settings.payments, settings.debts, settings.budgets, settings.loans].filter { $0 }.count
+        return on == 0 ? "Выключены" : "\(on) из 4"
+    }
+
+    var body: some View {
+        let book = store.book
+        List {
+            Section {
+                row("Общие", "slider.horizontal.3", AppColors.color(1)) { GeneralSettings() }
+                Button { editingWidgets = true } label: { label("Главная", "rectangle.3.group.fill", AppColors.color(2), detail: "Виджеты") }
+                    .buttonStyle(.plain)
+                row("Тема", "paintpalette.fill", AppTheme.shared.shownColor.accent, detail: AppTheme.shared.shownColor.title) { ThemeForm().navigationTitle("Тема").inlineTitle() }
+            }
+            .cardRows()
+            Section {
+                row("Счета", "wallet.bifold.fill", AppColors.color(0), detail: "\(book.accounts.count)") { AccountsManager() }
+                row("Валюты", "dollarsign.arrow.circlepath", AppColors.color(4), detail: book.baseCurrency) { CurrenciesManager() }
+                row("Категории", "square.grid.2x2.fill", AppColors.color(1), detail: "\(book.categories.filter { $0.parentID == nil }.count)") { CategoriesManager() }
+                row("Метки", "tag.fill", AppColors.color(3), detail: book.labels.isEmpty ? nil : "\(book.labels.count)") { LabelsManager() }
+                row("Шаблоны", "doc.on.doc.fill", AppColors.color(6), detail: book.templates.isEmpty ? nil : "\(book.templates.count)") { TemplatesManager() }
+            }
+            .cardRows()
+            Section {
+                row("Уведомления", "bell.badge.fill", AppColors.color(5), detail: remindersLine) { RemindersForm() }
+                row("Безопасность", "lock.fill", AppColors.color(7), detail: AppSettings.shared.requireUnlock ? "Включена" : "Выключена") { SecuritySettings() }
+                row("Данные", "externaldrive.fill", AppColors.color(9)) { DataManager() }
+                row("О приложении", "info.circle.fill", AppColors.color(4)) { AboutView() }
+            }
+            .cardRows()
+            #if DEBUG
+            Section {
+                @Bindable var entitlements = Entitlements.shared
+                Toggle(isOn: $entitlements.isPlus) { label("Hamyon Плюс", "star.fill", AppColors.color(8)) }
+            } header: {
+                Text("Для разработки")
+            } footer: {
+                Text("Переключатель есть только в сборках для проверки. Показывает приложение с подпиской и без неё.")
+            }
+            .cardRows()
+            #endif
+        }
+        .appListStyle()
+        .navigationTitle("Настройки")
+        .inlineTitle()
+        .entryPanel(isPresented: $editingWidgets, height: 600) {
+            WidgetSettings().appAppearance()
+        }
+    }
+
+    private func row<Destination: View>(_ title: String, _ icon: String, _ tint: Color, detail: String? = nil,
+                                        @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink { destination() } label: { label(title, icon, tint, detail: detail) }
+    }
+
+    private func label(_ title: String, _ icon: String, _ tint: Color, detail: String? = nil) -> some View {
+        HStack(spacing: 12) {
+            IconBadge(icon: icon, tint: tint, size: 30)
+            Text(title)
+            Spacer()
+            if let detail { Text(detail).foregroundStyle(.secondary) }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// Amounts and the periods the main screens open with.
+struct GeneralSettings: View {
+    var body: some View {
+        @Bindable var settings = AppSettings.shared
+        Form {
+            Section {
+                Toggle("Копейки в суммах", isOn: $settings.showDecimals)
+            } footer: {
+                Text("Выключите, чтобы суммы показывались целыми: 1 500 вместо 1 500,50. Данные не меняются.")
+            }
+            .cardRows()
+            Section {
+                Picker("Статистика", selection: $settings.statisticsPeriod) {
+                    ForEach(AppSettings.periodChoices) { Text($0.title).tag($0) }
+                }
+                Picker("Записи", selection: $settings.recordsPeriod) {
+                    ForEach(AppSettings.periodChoices) { Text($0.title).tag($0) }
+                }
+            } header: {
+                Text("Период по умолчанию")
+            } footer: {
+                Text("С этим периодом экраны открываются при следующем запуске.")
+            }
+            .cardRows()
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background { AppBackground() }
+        .navigationTitle("Общие")
+        .inlineTitle()
+    }
+}
+
+/// Face ID, Touch ID or the device passcode when the app opens.
+struct SecuritySettings: View {
+    @State private var message: String?
+
+    var body: some View {
+        @Bindable var settings = AppSettings.shared
+        Form {
+            Section {
+                Toggle("Требовать вход при запуске", isOn: Binding(
+                    get: { settings.requireUnlock },
+                    set: { enable in
+                        if enable, AppLock.available() == nil {
+                            message = "На устройстве не настроен код-пароль. Задайте его в настройках системы, чтобы защитить Hamyon."
+                        } else {
+                            settings.requireUnlock = enable
+                        }
+                    }
+                ))
+            } footer: {
+                Text("Hamyon открывается по \(AppLock.available() ?? "коду устройства"), в том числе после возвращения из фона. Отдельный пароль приложения не нужен.")
+            }
+            .cardRows()
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background { AppBackground() }
+        .navigationTitle("Безопасность")
+        .inlineTitle()
+        .alert("Безопасность", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("Понятно", role: .cancel) {}
+        } message: { Text(message ?? "") }
+    }
+}
+
+/// What is coming: the reminders Hamyon will send in the next weeks.
+struct NotificationsView: View {
+    @Environment(Store.self) private var store
+    @Environment(Router.self) private var router
+    private let inbox = NoticeInbox.shared
+
+    private func days(of notices: [Notice]) -> [(day: Date, notices: [Notice])] {
+        let calendar = AppCalendar.current
+        return Dictionary(grouping: notices) { calendar.startOfDay(for: $0.date) }
+            .map { (day: $0.key, notices: $0.value.sorted { $0.date < $1.date }) }
+            .sorted { $0.day > $1.day }
+    }
+
+    private func heading(for day: Date) -> String {
+        let calendar = AppCalendar.current
+        let raw = day.formatted(.dateTime.day().month(.wide).weekday(.wide).locale(Locale(identifier: "ru_RU")))
+        let text = raw.prefix(1).uppercased() + raw.dropFirst()
+        if calendar.isDateInToday(day) { return "Сегодня, " + raw }
+        if calendar.isDateInTomorrow(day) { return "Завтра, " + raw }
+        return text
+    }
+
+    private func icon(for target: NoticeTarget) -> String {
+        switch target {
+        case .payment: return "calendar"
+        case .loan: return "percent"
+        case .debt: return "arrow.left.arrow.right"
+        case .budget: return "gauge.with.dots.needle.33percent"
+        }
+    }
+
+    var body: some View {
+        let notices = inbox.list
+        List {
+            Section {
+                NavigationLink { RemindersForm() } label: { Label("Настроить уведомления", systemImage: "gearshape") }
+            }
+            .cardRows()
+            if notices.isEmpty {
+                Section {
+                    EmptyHint(title: "Пока ничего", message: "Напоминания появятся здесь в назначенный день и время. Смахните влево, чтобы убрать.", icon: "bell")
+                }
+                .cardRows()
+            } else {
+                ForEach(days(of: notices), id: \.day) { group in
+                    Section {
+                        ForEach(group.notices, id: \.id) { notice in
+                            Button { router.open(notice.target) } label: {
+                                HStack(alignment: .top, spacing: 12) {
+                                    Image(systemName: icon(for: notice.target))
+                                        .foregroundStyle(Palette.accent)
+                                        .frame(width: 22)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(notice.title).fontWeight(.semibold).foregroundStyle(.primary)
+                                        Text(notice.body).font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                    Spacer(minLength: 8)
+                                    Text(notice.date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "ru_RU"))))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                .padding(.vertical, 2)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) { inbox.dismiss(notice.id) } label: { Label("Удалить", systemImage: "trash") }
+                            }
+                        }
+                    } header: {
+                        Text(heading(for: group.day))
+                    }
+                    .cardRows()
+                }
+            }
+        }
+        .appListStyle()
+        .navigationTitle("Уведомления")
+        .inlineTitle()
+        .onAppear { inbox.sync(store.book) }
+        .toolbar {
+            if !notices.isEmpty {
+                ToolbarItem(placement: .primaryAction) { Button("Очистить") { inbox.dismissAll() } }
+            }
+        }
+    }
+}
+
+/// The bell and the gear at the top of the home screen.
+struct HomeToolbar: ToolbarContent {
+    @Environment(Store.self) private var store
+
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: placement) {
+            NavigationLink { NotificationsView() } label: {
+                Image(systemName: "bell")
+                    .overlay(alignment: .topTrailing) {
+                        if hasSoon {
+                            Circle().fill(.red).frame(width: 9, height: 9).offset(x: 3, y: -2)
+                        }
+                    }
+            }
+            .accessibilityLabel("Уведомления")
+            NavigationLink { SettingsView() } label: { Image(systemName: "gearshape") }
+                .accessibilityLabel("Настройки")
+        }
+    }
+
+    private var placement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarTrailing
+        #else
+        .automatic
+        #endif
+    }
+
+    /// Something has arrived and has not been swiped away.
+    private var hasSoon: Bool { !NoticeInbox.shared.arrived.isEmpty }
+}

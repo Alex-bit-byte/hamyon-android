@@ -1,0 +1,469 @@
+import SwiftUI
+import Charts
+
+enum StatisticsPage: String, CaseIterable, Identifiable {
+    case balance, spending, flow, report
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .balance: "Баланс"
+        case .spending: "Расходы"
+        case .flow: "Обзор"
+        case .report: "Отчёт"
+        }
+    }
+}
+
+/// Balance trend, spending structure, cash flow and a report table, for a period and a set of accounts.
+struct StatisticsView: View {
+    @Environment(Store.self) private var store
+    @State private var page = StatisticsPage.spending
+    @State private var period = Period(mode: AppSettings.shared.statisticsPeriod)
+    /// Empty means the usual set: every account that counts in statistics.
+    @State private var accountIDs: Set<UUID> = []
+    @State private var showIncome = false
+    @State private var openedCategory: CategoryShare?
+    private let settings = AppSettings.shared
+
+    private var book: Book { store.book }
+    private var ids: Set<UUID>? { accountIDs.isEmpty ? nil : accountIDs }
+
+    private var pagePicker: some View {
+        Picker("Раздел", selection: $page) {
+            ForEach(StatisticsPage.allCases) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                pagePicker
+                if page != .flow { PeriodBar(period: $period) }
+                switch page {
+                case .balance: balancePage
+                case .spending: spendingPage
+                case .flow: YearOverview(accountIDs: ids).plusLocked(.overview, height: 460)
+                case .report: reportPage
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 1000)
+            .frame(maxWidth: .infinity)
+        }
+        .background { AppBackground() }
+        .navigationTitle("Статистика")
+        .inlineTitle()
+        .toolbar {
+            ToolbarItemGroup(placement: .automatic) {
+                if page == .spending {
+                    Button { settings.spendingAsGrid.toggle() } label: {
+                        Image(systemName: settings.spendingAsGrid ? "list.bullet" : "square.grid.2x2")
+                    }
+                    .accessibilityLabel(settings.spendingAsGrid ? "Показать списком" : "Показать квадратиками")
+                }
+                #if os(iOS)
+                if page == .flow, ScreenTurn.isPhone {
+                    Button { ScreenTurn.turn() } label: { Image(systemName: "rotate.right") }
+                        .accessibilityLabel("Повернуть экран")
+                }
+                #endif
+                accountMenu
+            }
+        }
+        #if os(iOS)
+        // Leaving the overview puts the screen upright again if it was turned for it.
+        .onChange(of: page) { old, _ in if old == .flow { ScreenTurn.portrait() } }
+        #endif
+        .navigationDestination(item: $openedCategory) { share in
+            CategoryRecordsView(categoryID: share.category?.id, range: period.range, accountIDs: ids)
+        }
+    }
+
+    private var accountMenu: some View {
+        Menu {
+            Button {
+                accountIDs = []
+            } label: {
+                Label("Все счета статистики", systemImage: accountIDs.isEmpty ? "checkmark" : "")
+            }
+            Divider()
+            ForEach(book.sortedAccounts(includeArchived: true)) { account in
+                Button {
+                    if accountIDs.isEmpty { accountIDs = [account.id] } else { accountIDs.formSymmetricDifference([account.id]) }
+                } label: {
+                    Label(account.name, systemImage: accountIDs.contains(account.id) ? "checkmark" : "")
+                }
+            }
+        } label: {
+            Label("Счета", systemImage: accountIDs.isEmpty ? "wallet.bifold" : "wallet.bifold.fill")
+        }
+    }
+
+    // MARK: Pages
+
+    private var balancePage: some View {
+        let points = book.balanceTrend(in: period, accounts: ids)
+        let start = book.totalBalance(at: period.mode == .all ? .distantPast : period.range.start, accounts: ids)
+        let end = book.totalBalance(at: min(period.range.end, .now), accounts: ids)
+        return VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    HeroAmount(caption: "Баланс на конец периода", amount: end, currency: book.baseCurrency)
+                    ChangeBadge(current: end, previous: start)
+                }
+                if points.count > 1 {
+                    BalanceChart(points: points).frame(height: 240)
+                } else {
+                    EmptyHint(title: "Мало данных", message: "График появится, когда наберётся несколько дней записей.", icon: "chart.line.uptrend.xyaxis")
+                }
+            }
+            .card()
+            if let forecast = book.forecast(to: period.range, accounts: ids) {
+                ForecastCard(forecast: forecast, currency: book.baseCurrency)
+            }
+            VStack(spacing: 10) {
+                AmountLine(title: "В начале периода", amount: Money.double(start))
+                AmountLine(title: "Изменение", amount: Money.double(end - start), tint: end >= start ? Palette.income : Palette.expense)
+            }
+            .card()
+        }
+    }
+
+    private var spendingPage: some View {
+        let type: RecordType = showIncome ? .income : .expense
+        let shares = book.structure(type, in: period.range, accounts: ids)
+        let total = book.total(type, in: period.range, accounts: ids)
+        let previous = book.total(type, in: period.previous.range, accounts: ids)
+        return VStack(alignment: .leading, spacing: 16) {
+            Picker("Что показать", selection: $showIncome) {
+                Text("Расходы").tag(false)
+                Text("Доходы").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .firstTextBaseline) {
+                    HeroAmount(caption: showIncome ? "Пришло за период" : "Потрачено за период", amount: total, currency: book.baseCurrency)
+                    if period.mode != .all { ChangeBadge(current: total, previous: previous, growthIsGood: showIncome) }
+                }
+                if shares.isEmpty {
+                    EmptyHint(title: showIncome ? "Доходов нет" : "Трат нет", message: "За выбранный период записей нет.", icon: "chart.pie")
+                } else {
+                    SpendingDonut(shares: shares, currency: book.baseCurrency, limit: 0)
+                        .frame(maxWidth: .infinity)
+                        .plusLocked(.charts, height: 360)
+                }
+            }
+            .card()
+            if !shares.isEmpty, settings.spendingAsGrid {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) {
+                    ForEach(shares) { share in
+                        Button { openedCategory = share } label: {
+                            VStack(spacing: 8) {
+                                IconBadge(icon: share.category?.icon ?? "questionmark",
+                                          tint: share.category.map { AppColors.color($0.color) } ?? .gray, size: 44)
+                                Text(share.category?.name ?? "Без категории")
+                                    .font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.center)
+                                    .frame(height: 34, alignment: .top)
+                                Text(Money.format(share.amount, book.baseCurrency))
+                                    .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                                Text("\(Int((share.share * 100).rounded())) %")
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .padding(.horizontal, 6)
+                            .background(Color.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.cardStroke) }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            } else if !shares.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(shares) { share in
+                        Button { openedCategory = share } label: {
+                            HStack(spacing: 12) {
+                                IconBadge(icon: share.category?.icon ?? "questionmark", tint: share.category.map { AppColors.color($0.color) } ?? .gray)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(share.category?.name ?? "Без категории").lineLimit(1)
+                                        Spacer()
+                                        Text(Money.format(share.amount, book.baseCurrency)).fontWeight(.semibold).monospacedDigit()
+                                    }
+                                    ProgressBar(value: share.share, warnAt: 2, tint: share.category.map { AppColors.color($0.color) } ?? .gray)
+                                }
+                                Text("\(Int((share.share * 100).rounded())) %")
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary).frame(width: 40, alignment: .trailing)
+                                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                            }
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if share.id != shares.last?.id { Divider() }
+                    }
+                }
+                .card()
+            }
+        }
+    }
+
+    private var reportPage: some View {
+        let current = period.range
+        let previous = period.previous.range
+        let incomeRows = reportRows(.income, current: current, previous: previous)
+        let expenseRows = reportRows(.expense, current: current, previous: previous)
+        return VStack(alignment: .leading, spacing: 16) {
+            IncomeExpenseChart(points: book.cashFlow(in: period, accounts: ids), mode: period.mode)
+                .plusLocked(.charts, height: 380)
+            reportTable(title: "Доходы", rows: incomeRows, type: .income)
+            reportTable(title: "Расходы", rows: expenseRows, type: .expense)
+            if period.mode != .all {
+                Text("Проценты сравнивают с таким же периодом раньше: (сейчас − тогда) ÷ тогда.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private struct ReportRow: Identifiable {
+        let category: Category?
+        let current: Minor
+        let previous: Minor
+        var id: UUID? { category?.id }
+    }
+
+    private func reportRows(_ type: RecordType, current: DateRange, previous: DateRange) -> [ReportRow] {
+        let now = book.structure(type, in: current, accounts: ids)
+        let before = book.structure(type, in: previous, accounts: ids)
+        var keys: [UUID?] = now.map { $0.category?.id }
+        for share in before where !keys.contains(share.category?.id) { keys.append(share.category?.id) }
+        return keys.map { key in
+            ReportRow(category: book.category(key),
+                      current: now.first { $0.category?.id == key }?.amount ?? 0,
+                      previous: before.first { $0.category?.id == key }?.amount ?? 0)
+        }
+    }
+
+    private func reportTable(title: String, rows: [ReportRow], type: RecordType) -> some View {
+        let total = rows.reduce(Minor(0)) { $0 + $1.current }
+        let previousTotal = rows.reduce(Minor(0)) { $0 + $1.previous }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(title).headingFont()
+                Spacer()
+                if period.mode != .all { ChangeBadge(current: total, previous: previousTotal, growthIsGood: type == .income) }
+                MoneyText(amount: total, currency: book.baseCurrency, type: type)
+            }
+            if rows.isEmpty {
+                Text("Нет записей").foregroundStyle(.secondary)
+            }
+            ForEach(rows) { row in
+                HStack(spacing: 10) {
+                    IconBadge(icon: row.category?.icon ?? "questionmark", tint: row.category.map { AppColors.color($0.color) } ?? .gray, size: 28)
+                    Text(row.category?.name ?? "Без категории").lineLimit(1)
+                    Spacer()
+                    if period.mode != .all { ChangeBadge(current: row.current, previous: row.previous, growthIsGood: type == .income) }
+                    Text(Money.format(row.current, book.baseCurrency)).monospacedDigit().frame(minWidth: 90, alignment: .trailing)
+                }
+                .font(.subheadline)
+            }
+        }
+        .card()
+    }
+}
+
+/// Income and expenses as two lines over the period, one point a day (or a month, for a year), with axes.
+private struct IncomeExpenseChart: View {
+    let points: [FlowPoint]
+    let mode: PeriodMode
+    @Environment(Store.self) private var store
+
+    private var byMonth: Bool { mode == .year || mode == .all }
+    private var hasData: Bool { points.contains { $0.income > 0 || $0.expense > 0 } }
+
+    var body: some View {
+        let income = points.reduce(Minor(0)) { $0 + $1.income }
+        let expense = points.reduce(Minor(0)) { $0 + $1.expense }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Доходы и расходы").headingFont()
+                Spacer()
+                legend("Доходы", Palette.income)
+                legend("Расходы", Palette.expense)
+            }
+            if hasData {
+                Chart {
+                    // The horizontal axis sits on zero.
+                    RuleMark(y: .value("Ноль", 0))
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .foregroundStyle(.secondary.opacity(0.55))
+                    ForEach(points) { point in
+                        LineMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day),
+                                 y: .value("Сумма", Money.double(point.income)), series: .value("Ряд", "Доходы"))
+                            .foregroundStyle(by: .value("Тип", "Доходы"))
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.monotone)
+                        LineMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day),
+                                 y: .value("Сумма", Money.double(point.expense)), series: .value("Ряд", "Расходы"))
+                            .foregroundStyle(by: .value("Тип", "Расходы"))
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.monotone)
+                        if points.count <= 31 {
+                            PointMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day), y: .value("Сумма", Money.double(point.income)))
+                                .foregroundStyle(Palette.income).symbolSize(points.count > 14 ? 14 : 30)
+                            PointMark(x: .value("Дата", point.start, unit: byMonth ? .month : .day), y: .value("Сумма", Money.double(point.expense)))
+                                .foregroundStyle(Palette.expense).symbolSize(points.count > 14 ? 14 : 30)
+                        }
+                    }
+                }
+                .chartForegroundStyleScale(["Доходы": Palette.income, "Расходы": Palette.expense])
+                .chartLegend(.hidden)
+                .chartYAxis {
+                    AxisMarks(position: .leading) { value in
+                        AxisGridLine()
+                        AxisTick()
+                        AxisValueLabel { if let number = value.as(Double.self) { Text(Money.compact(Minor(number * 100))) } }
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: byMonth ? 6 : 5)) {
+                        AxisGridLine()
+                        AxisTick()
+                        AxisValueLabel(format: axisFormat)
+                    }
+                }
+                // The vertical axis: a line along the left edge of the plot.
+                .chartPlotStyle { plot in
+                    plot.overlay(alignment: .leading) { Rectangle().fill(Color.secondary.opacity(0.55)).frame(width: 1) }
+                }
+                // Wider than the screen: swipe along it instead of squeezing a long period in.
+                .chartScrollableAxes(.horizontal)
+                .chartXVisibleDomain(length: visibleLength)
+                .chartScrollPosition(initialX: initialX)
+                .frame(height: 200)
+                .accessibilityLabel("График доходов и расходов")
+                if scrolls {
+                    Text("Листайте график вправо и влево")
+                        .font(.caption).foregroundStyle(.tertiary)
+                }
+                HStack {
+                    Text("Итого").foregroundStyle(.secondary)
+                    Spacer()
+                    MoneyText(amount: income, currency: store.book.baseCurrency, type: .income)
+                    Text("·").foregroundStyle(.tertiary)
+                    MoneyText(amount: expense, currency: store.book.baseCurrency, type: .expense)
+                }
+                .font(.subheadline)
+            } else {
+                EmptyHint(title: "Пока пусто", message: "График появится, когда за период будут записи.", icon: "chart.bar")
+            }
+        }
+        .card()
+    }
+
+    /// How much of the period shows at once, in seconds: half a year, two weeks, or the whole week.
+    private var visibleLength: TimeInterval {
+        let day: TimeInterval = 86_400
+        if byMonth { return 183 * day }
+        return (mode == .week ? 7 : 15) * day
+    }
+
+    private var scrolls: Bool {
+        guard let first = points.first, let last = points.last else { return false }
+        let unit: TimeInterval = byMonth ? 31 * 86_400 : 86_400
+        return last.start.timeIntervalSince(first.start) + unit > visibleLength + 1
+    }
+
+    /// Opens on the latest stretch up to today (or the end of a past period).
+    private var initialX: Date {
+        guard let first = points.first?.start, let last = points.last?.start else { return .now }
+        let end = min(max(Date.now, first), last)
+        return max(first, end.addingTimeInterval(-visibleLength + (byMonth ? 31 : 1) * 86_400))
+    }
+
+    private var axisFormat: Date.FormatStyle {
+        let style = Date.FormatStyle().locale(Locale(identifier: "ru_RU"))
+        if byMonth { return style.month(.abbreviated) }
+        return mode == .week ? style.weekday(.abbreviated) : style.day()
+    }
+
+    private func legend(_ title: String, _ color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The records behind one slice of the spending chart.
+struct CategoryRecordsView: View {
+    let categoryID: UUID?
+    let range: DateRange
+    let accountIDs: Set<UUID>?
+    @Environment(Store.self) private var store
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        let book = store.book
+        let ids = accountIDs ?? book.statsAccountIDs
+        let records = book.records
+            .filter { record in
+                record.type != .transfer && range.contains(record.date) && ids.contains(record.accountID)
+                    && book.rootCategory(record.categoryID)?.id == categoryID
+            }
+            .sorted { $0.date > $1.date }
+        List {
+            ForEach(book.groupedByDay(records), id: \.day) { day in
+                Section(day.day.dayTitle) {
+                    ForEach(day.records) { record in
+                        Button { router.open(record, in: book) } label: { RecordRow(record: record, book: book) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .cardRows()
+            }
+        }
+        .appListStyle()
+        .navigationTitle(book.category(categoryID)?.name ?? "Без категории")
+        .inlineTitle()
+    }
+}
+
+/// Where the balance is heading by the end of the period, and from what.
+struct ForecastCard: View {
+    let forecast: BalanceForecast
+    let currency: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                HeroAmount(caption: "Прогноз на конец периода", amount: forecast.end, currency: currency)
+                ChangeBadge(current: forecast.end, previous: forecast.now)
+            }
+            VStack(spacing: 8) {
+                line("Сейчас", forecast.now, tint: .primary)
+                line("Плановые платежи", forecast.planned, tint: forecast.planned < 0 ? Palette.expense : Palette.income, signed: true)
+                line("Обычные доходы и траты", forecast.usual, tint: forecast.usual < 0 ? Palette.expense : Palette.income, signed: true)
+            }
+            Text("Осталось дней: \(forecast.daysLeft). Обычные — средний приход и уход за последние 90 дней без плановых платежей и долгов.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func line(_ title: String, _ amount: Minor, tint: Color, signed: Bool = false) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(Money.format(amount, currency, sign: signed)).fontWeight(.semibold).monospacedDigit().foregroundStyle(tint)
+        }
+    }
+}

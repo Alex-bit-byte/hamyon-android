@@ -61,6 +61,8 @@ fun SubScreen(
     sheet: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    // Своя подложка у каждого экрана: он выезжает сразу с фоном, а не прозрачным над предыдущим экраном.
+    AppBackground {
     Scaffold(
         modifier,
         containerColor = Color.Transparent,
@@ -86,4 +88,5 @@ fun SubScreen(
         floatingActionButton = floatingActionButton,
         content = content,
     )
+    }
 }

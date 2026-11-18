@@ -32,7 +32,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "TEST_PLUS", "false")
+        }
         release {
+            // ВРЕМЕННО для проверок на телефоне: в релизной сборке «Плюс» включён. Перед публикацией поставить false.
+            buildConfigField("boolean", "TEST_PLUS", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

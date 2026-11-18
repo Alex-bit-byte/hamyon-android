@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -164,22 +167,19 @@ fun PlanningScreen() {
             userScrollEnabled = true,
         ) {
             item {
-                val perRow = if (settings.planningAsList) 1 else 2
                 val reorder = rememberReorderState(sections) { order -> container.settings.update { it.copy(planningOrder = order.map { s -> s.key }) } }
                 @OptIn(ExperimentalLayoutApi::class)
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val tileWidth = (maxWidth - 12.dp * (perRow - 1)) / perRow
-                FlowRow(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    maxItemsInEachRow = perRow,
-                ) {
-                    reorder.items.forEach { section ->
+                // As on the iPhone: as many columns as fit with tiles at least 160 wide.
+                val perRow = if (settings.planningAsList) 1 else maxOf(1, ((maxWidth.value + 12f) / (160f + 12f)).toInt())
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                  reorder.items.chunked(perRow).forEach { rowItems ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rowItems.forEach { section ->
                         androidx.compose.runtime.key(section) {
                             val (title, subtitle, iconTint) = info(section)
                             Card(
-                                Modifier.width(tileWidth).fillMaxRowHeight().reorderable(reorder, section),
+                                Modifier.weight(1f).fillMaxHeight().reorderable(reorder, section),
                                 onClick = { nav.openRoute("plans/${section.key}") },
                             ) {
                                 if (settings.planningAsList) {
@@ -201,6 +201,9 @@ fun PlanningScreen() {
                             }
                         }
                     }
+                    repeat(perRow - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                  }
                 }
                 }
             }

@@ -83,7 +83,7 @@ fun AppRoot() {
     val container = LocalContainer.current
     val settings by settingsState()
     val loaded by container.settings.settings.collectAsStateWithLifecycle()
-    container.entitlements.isPlus = (com.azizov.hamyon.BuildConfig.DEBUG && settings.debugPlus) || settings.plusPurchased
+    container.entitlements.isPlus = com.azizov.hamyon.BuildConfig.TEST_PLUS || (com.azizov.hamyon.BuildConfig.DEBUG && settings.debugPlus) || settings.plusPurchased
     val color = if (container.entitlements.allows(settings.themeColor)) settings.themeColor else com.azizov.hamyon.logic.Entitlements.FREE_COLOR
     val appearance = if (container.entitlements.allows(settings.appearance)) settings.appearance else AppearanceMode.Dark
 
@@ -233,6 +233,9 @@ private fun isSheet(route: String?): Boolean = route != null && sheetRoutes.any 
 
 private fun isTab(route: String?): Boolean = Destination.entries.any { it.route == route }
 
+private val SheetIn = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val SheetOut = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
 @Composable
 private fun Graph(nav: NavHostController, navigator: Navigator, padding: PaddingValues, isTab: Boolean) {
     val goTab: (String) -> Unit = { target ->
@@ -251,9 +254,9 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
             val to = targetState.destination.route
             val from = initialState.destination.route
             when {
-                isSheet(to) -> slideInVertically(tween(320)) { it }
+                isSheet(to) -> slideInVertically(tween(300, easing = SheetIn)) { it }
                 isTab(to) && isTab(from) -> EnterTransition.None
-                else -> slideInHorizontally(tween(300)) { it }
+                else -> slideInHorizontally(tween(280, easing = SheetIn)) { it }
             }
         },
         exitTransition = {
@@ -262,7 +265,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
             when {
                 isSheet(to) -> ExitTransition.None
                 isTab(to) && isTab(from) -> ExitTransition.None
-                else -> slideOutHorizontally(tween(300)) { -it / 3 }
+                else -> slideOutHorizontally(tween(280, easing = SheetIn)) { -it / 3 }
             }
         },
         popEnterTransition = {
@@ -271,16 +274,16 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
             when {
                 isSheet(from) -> EnterTransition.None
                 isTab(to) && isTab(from) -> EnterTransition.None
-                else -> slideInHorizontally(tween(300)) { -it / 3 }
+                else -> slideInHorizontally(tween(280, easing = SheetIn)) { -it / 3 }
             }
         },
         popExitTransition = {
             val to = targetState.destination.route
             val from = initialState.destination.route
             when {
-                isSheet(from) -> slideOutVertically(tween(300)) { it }
+                isSheet(from) -> slideOutVertically(tween(240, easing = SheetOut)) { it }
                 isTab(to) && isTab(from) -> ExitTransition.None
-                else -> slideOutHorizontally(tween(300)) { it }
+                else -> slideOutHorizontally(tween(240, easing = SheetOut)) { it }
             }
         },
     ) {

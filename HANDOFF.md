@@ -34,6 +34,8 @@
 - Как на iPhone теперь также: своя клавиатура суммы (`ui/components/AmountPad.kt`, системная клавиатура для сумм не нужна), формы выезжают листом снизу с «Отмена» и «Сохранить» (`SubScreen(sheet = true)`, переходы в `AppRoot`), диалоги-листы `AppDialogSheet`, плавающая панель вкладок с отдельной кнопкой «+», значок приложения (новый, с iPhone) как круглый адаптивный значок Android (`res/mipmap-anydpi`, `drawable/ic_launcher_*`), картинка `BrandIcon` на первом экране и в заставке (`Splash.kt`), светлый или тёмный фон окна в `themes.xml`.
 - **Различия, которые остались**: настоящий Liquid Glass (размытие подложки) на Android недоступен, вместо него полупрозрачные панели с тонкой линией; значки Material Symbols похожи на SF Symbols, но не те же.
 
+**ВРЕМЕННО:** в релизной сборке «Плюс» включён флагом `TEST_PLUS` в `app/build.gradle.kts` (для проверок на телефоне). Перед публикацией в Google Play поставить `false`.
+
 ## Решения
 
 - Нативное приложение: Kotlin и Jetpack Compose, Material 3. Flutter, React Native и Kotlin Multiplatform отвергнуты: iPhone-версия готова на SwiftUI.

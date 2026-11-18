@@ -98,7 +98,11 @@ fun HamyonTheme(
     }
     val colors = buildColors(color, dark, black = appearance == AppearanceMode.Black)
     CompositionLocalProvider(LocalHamyonColors provides colors) {
-        MaterialTheme(colorScheme = materialScheme(colors), content = content)
+        val scheme = materialScheme(colors)
+        MaterialTheme(colorScheme = scheme) {
+            // Цвет текста по умолчанию: без него текст вне Surface остаётся чёрным и в тёмной теме не виден.
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onSurface, content = content)
+        }
     }
 }
 

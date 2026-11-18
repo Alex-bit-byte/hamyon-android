@@ -13,7 +13,8 @@
 - Создан пустой проект: Gradle (Kotlin DSL, `gradle/libs.versions.toml`), модуль `app`, `com.azizov.hamyon`, `minSdk` 26, `targetSdk`/`compileSdk` 36, одна `MainActivity` на Compose с edge-to-edge. Собирается (`./gradlew :app:assembleDebug`) и запускается на эмуляторе.
 - Версии: AGP 9.1.0 (Kotlin встроен), Gradle 9.3.1, Kotlin-плагин Compose 2.2.21, Compose BOM 2026.03.01, activity-compose 1.12.4, navigation-compose 2.9.7, core-ktx 1.15.0. Более новые BOM и lifecycle 2.11 требуют `compileSdk` 37, а AGP 9.1.0 поддерживает максимум 36. При переходе на 37 поднять AGP и поставить платформу 37.
 - Эмулятор: AVD `Medium_Phone_API_37.0` (Android 37, arm64, Google Play). Запуск: `emulator -avd Medium_Phone_API_37.0` (папка `$ANDROID_HOME/emulator` не в `PATH` из `env.sh`). Android Studio 2026.2 стоит.
-- Зависимости (пока): core-ktx, activity-compose, Compose (ui, material3, tooling), navigation-compose.
+- Зависимости (пока): core-ktx, activity-compose, Compose (ui, material3, material-icons-core, tooling), navigation-compose. `material-icons-core` нужен ради значков Home, Add, List, DateRange (маленькая, версия из BOM).
+- Этап 2 сделан: тема `ui/theme` (зелёная схема с iPhone; светлая, тёмная и чёрная; `HamyonTheme.money.*` для цветов доходов и расходов), навигация на 4 вкладки и кнопка «+» в `ui/AppRoot.kt`, вкладки в `ui/Destinations.kt`, экраны-заглушки. Проверено на эмуляторе в светлой и тёмной теме. Чёрная тема и выбор цвета (8 схем) пока не подключены к настройкам; кнопка «+» ничего не открывает; TalkBack и масштаб шрифта не проверялись.
 
 ## Решения
 

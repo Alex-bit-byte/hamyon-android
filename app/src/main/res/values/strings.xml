@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Finance</string>
-    <string name="hello">Привет! Пустой проект запущен.</string>
+    <string name="tab_home">Главная</string>
+    <string name="tab_records">Записи</string>
+    <string name="tab_statistics">Статистика</string>
+    <string name="tab_plans">Планы</string>
+    <string name="new_record">Новая запись</string>
 </resources>

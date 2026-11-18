@@ -8,16 +8,29 @@
 - Правила проекта: `AGENTS.md`.
 - Образцы из iPhone-проекта: `reference/` (только чтение, см. `reference/README.md`, взято с коммита `aad5644`).
 
-## Состояние на 18 ноября 2026 (этап 1 выполнен)
+## Состояние на 18 ноября 2026
 
-- Создан пустой проект: Gradle (Kotlin DSL, `gradle/libs.versions.toml`), модуль `app`, `com.azizov.hamyon`, `minSdk` 26, `targetSdk`/`compileSdk` 36, одна `MainActivity` на Compose с edge-to-edge. Собирается (`./gradlew :app:assembleDebug`) и запускается на эмуляторе.
-- Версии: AGP 9.1.0 (Kotlin встроен), Gradle 9.3.1, Kotlin-плагин Compose 2.2.21, Compose BOM 2026.03.01, activity-compose 1.12.4, navigation-compose 2.9.7, core-ktx 1.15.0. Более новые BOM и lifecycle 2.11 требуют `compileSdk` 37, а AGP 9.1.0 поддерживает максимум 36. При переходе на 37 поднять AGP и поставить платформу 37.
-- Эмулятор: AVD `Medium_Phone_API_37.0` (Android 37, arm64, Google Play). Запуск: `emulator -avd Medium_Phone_API_37.0` (папка `$ANDROID_HOME/emulator` не в `PATH` из `env.sh`). Android Studio 2026.2 стоит.
-- Зависимости (пока): core-ktx, activity-compose, Compose (ui, material3, material-icons-core, tooling), navigation-compose. `material-icons-core` нужен ради значков Home, Add, List, DateRange (маленькая, версия из BOM).
-- Этап 2 сделан: тема `ui/theme` (зелёная схема с iPhone; светлая, тёмная и чёрная; `HamyonTheme.money.*` для цветов доходов и расходов), навигация на 4 вкладки и кнопка «+» в `ui/AppRoot.kt`, вкладки в `ui/Destinations.kt`, экраны-заглушки. Проверено на эмуляторе в светлой и тёмной теме. Чёрная тема и выбор цвета (8 схем) пока не подключены к настройкам; кнопка «+» ничего не открывает; TalkBack и масштаб шрифта не проверялись.
-- **Этап 3 (логика) выполнен.** Модуль `:logic` (чистый Kotlin; kotlinx-serialization-json 1.9.0, kotlinx-coroutines-core 1.10.2, тесты kotlin-test + JUnit 4). Файлы в `logic/src/main/kotlin/com/azizov/hamyon/logic/`: `Models.kt`, `Serializers.kt`, `BookJson.kt` (чтение/запись, отказ от более новой версии), `Money.kt`, `Period.kt` (`AppCalendar.current`, периоды), `BookLogic.kt` (балансы, фильтры, статистика, прогноз, бюджеты, плановые платежи, цели, долги, обзор года), `Loans.kt`, `Sync.kt` (производные SHA-256 идентификаторы, `track`, `inBase`, миграции), `DefaultData.kt`, `Store.kt` (файл, атомарная запись, страховочные копии, все правки данных), `Reminders.kt` и `NoticeInbox.kt` (уведомления как данные: вид и поля, текст соберёт экран), `Entitlements.kt` (права, лимиты, `AppLock.stillTrusted`), `CsvExport.kt`.
-- **Тесты: 114 проходят** (`./gradlew :logic:test`), все 114 из iPhone, кроме 6 про фото и 1 про цвета, плюс 3 новых: идентификаторы категорий, записей планового платежа и платежа по кредиту, посчитанные в Kotlin, совпали с файлом за год с iPhone (73 и 12 совпадений). Правила округления и расчёта кредитов (`BigDecimal`, 38 цифр) совпали на тестах iPhone.
-- Особенности порта: изменения книги возвращают новую `Book` (`confirm`, `skip`, `undoLast`, `runAutoConfirm` и др. — функции расширения); `Store.book` — `StateFlow`; ошибки `Store` — коды `StoreIssue`, текст подбирает экран; имена значков в данных — как у iPhone (имена SF Symbols), экран Android сопоставит им свои; фото (`PhotoStore`) и системные уведомления/блокировка — в слое приложения, ещё не сделаны.
+Этапы 1–8 из плана выполнены в коде; приложение собирается, запускается на эмуляторе и читает файл за год с iPhone. Ветка `android`. Проверено: `./gradlew :logic:test` (все тесты проходят), `:app:assembleDebug`, `:app:assembleRelease` (R8, 3,5 МБ, запускается, данные пишутся и читаются). **Не проверено:** телефон, Android 8/10/13/14 (только эмулятор Android 37), TalkBack, крупный шрифт, планшет, вход через Google и Google Play Billing (нужны аккаунты, см. ниже), уведомления по времени (WorkManager, не ждали 15 минут).
+
+### Устройство проекта
+- `logic/` — чистый Kotlin (без Android): модели, деньги, периоды, расчёты, `Store` (файл, копии, правки), напоминания как данные, права, слияние `mergeBooks`. Тесты `logic/src/test`: 114 с iPhone (кроме фото и цветов) плюс совместимость идентификаторов с файлом iPhone и 6 тестов слияния.
+- `app/` — Compose. `data/` (настройки DataStore, контейнер, фото), `system/` (уведомления и WorkManager, биометрия, Google Play Billing, синхронизация с Google Диском), `ui/` (`AppRoot` с навигацией, `theme/`, `components/`, `format/`, `screens/`).
+- Стартовое место: `MainActivity` → `AppRoot` (тема из настроек, проверка файла, первый запуск, вкладки). Все правки данных идут через `Store`; экраны читают `Store.book` (StateFlow).
+- Строки интерфейса в `app/src/main/res/values/strings*.xml`, по областям. Значки категорий в данных — имена SF Symbols; экран показывает их эмодзи (`ui/format/Icons.kt`).
+- Зависимости: Compose (BOM 2026.03.01), navigation-compose 2.9.7, lifecycle 2.9.4, datastore-preferences 1.1.7, biometric 1.1.0, work-runtime 2.11.2, billing-ktx 8.3.0, play-services-auth 21.4.0 (доступ к Google Диску), kotlinx-serialization-json 1.9.0, kotlinx-coroutines 1.10.2, material-icons-core.
+
+### Что нужно сделать вам (из кода не сделать)
+1. **Вход через Google и Диск.** В Google Cloud Console создать проект, включить Google Drive API, настроить экран согласия (область `https://www.googleapis.com/auth/drive.appdata`) и создать OAuth-клиент типа Android: пакет `com.azizov.hamyon` и SHA-1 ключа (отладочный: `keytool -list -v -keystore ~/.android/debug.keystore -storepass android`; для релиза — ключ Play App Signing). Секретов в код вносить не нужно. Без этого кнопка «Войти через Google» вернёт ошибку. Сначала проверка на своём аккаунте в режиме тестирования, потом проверка Google.
+2. **Подписка.** В Play Console создать подписку `hamyon_plus` с базовыми планами (месяц, год) и ценами; загрузить сборку во внутреннее тестирование. Тестеры подписки добавляются в License testing.
+3. **Релизный ключ.** Создать ключ подписи и файл `keystore.properties` в корне (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`); он в `.gitignore`. Без него `assembleRelease` даёт неподписанный APK.
+4. Название, иконка (сейчас иконка с iPhone в обычных PNG, без адаптивного слоя), политика конфиденциальности, форма «Безопасность данных», скриншоты — этап 10 плана.
+
+### Важные решения и особенности
+- Синхронизация: один файл `hamyon.json` в `appDataFolder`, слияние по объектам (`mergeBooks`): позднее `modified` побеждает, удаление побеждает более раннюю правку, «Стереть всё» уничтожает старше отметки. Перед слиянием делается страховочная копия. Запись на Диск через 8 секунд после последнего изменения, плюс при запуске.
+- Подписка: объект прав `Entitlements`; в debug-сборке есть переключатель «Подписка Плюс (проверка)» в Настройках. Состояние покупки хранится в настройках (`plusPurchased`), чтобы работало без сети.
+- Блокировка: BiometricPrompt (слабая биометрия или код устройства), при включении окно закрывается от скриншотов (`FLAG_SECURE`), возврат в течение 15 секунд не просит вход.
+- Уведомления: `ReminderWorker` раз в 15 минут (без точных будильников) кладёт наступившие напоминания в список и показывает уведомление; бюджетные — сразу при изменении.
+- Не перенесено с iPhone: перетаскивание плиток «Планов» (порядок хранится, интерфейса перестановки нет), «потянуть, чтобы добавить», поворот экрана для обзора года (на широком экране показывается таблица), свайпы по строкам (вместо них долгое нажатие на записи и кнопки).
 
 ## Решения
 

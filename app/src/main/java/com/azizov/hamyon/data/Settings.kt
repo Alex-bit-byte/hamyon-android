@@ -43,6 +43,12 @@ data class Settings(
     val debugPlus: Boolean = false,
     /** Подписка куплена в Google Play (последнее известное состояние, чтобы работало и без сети). */
     val plusPurchased: Boolean = false,
+    /** Синхронизация через Google Диск включена. */
+    val syncEnabled: Boolean = false,
+    /** Когда последний раз синхронизировались (миллисекунды); 0 — ни разу. */
+    val lastSyncAt: Long = 0,
+    /** Адрес аккаунта Google, с которым идёт синхронизация. */
+    val syncAccount: String = "",
 )
 
 private object Keys {
@@ -62,6 +68,9 @@ private object Keys {
     val remindLoans = booleanPreferencesKey("remindLoans")
     val plus = booleanPreferencesKey("debugPlus")
     val purchased = booleanPreferencesKey("plusPurchased")
+    val syncEnabled = booleanPreferencesKey("syncEnabled")
+    val lastSync = androidx.datastore.preferences.core.longPreferencesKey("lastSyncAt")
+    val syncAccount = stringPreferencesKey("syncAccount")
 }
 
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
@@ -91,6 +100,9 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 remindLoans = p[Keys.remindLoans] ?: d.remindLoans,
                 debugPlus = p[Keys.plus] ?: d.debugPlus,
                 plusPurchased = p[Keys.purchased] ?: d.plusPurchased,
+                syncEnabled = p[Keys.syncEnabled] ?: d.syncEnabled,
+                lastSyncAt = p[Keys.lastSync] ?: d.lastSyncAt,
+                syncAccount = p[Keys.syncAccount] ?: d.syncAccount,
             )
         }
     }
@@ -128,6 +140,9 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.remindLoans] = next.remindLoans
                 p[Keys.plus] = next.debugPlus
                 p[Keys.purchased] = next.plusPurchased
+                p[Keys.syncEnabled] = next.syncEnabled
+                p[Keys.lastSync] = next.lastSyncAt
+                p[Keys.syncAccount] = next.syncAccount
             }
         }
     }

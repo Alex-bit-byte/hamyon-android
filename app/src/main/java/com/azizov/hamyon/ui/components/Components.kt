@@ -132,8 +132,11 @@ fun EmptyHint(title: String, message: String, icon: String, modifier: Modifier =
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(IconCatalog.emoji(icon), fontSize = 28.sp)
-        Text(title, fontWeight = FontWeight.SemiBold)
-        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(
+            message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }
 

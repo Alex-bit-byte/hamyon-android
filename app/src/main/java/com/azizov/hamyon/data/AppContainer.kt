@@ -13,6 +13,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Всё, что живёт, пока живёт приложение: книга, настройки, уведомления, права. Создаётся один раз в `HamyonApp`. */
 class AppContainer(context: Context) {
@@ -33,6 +35,9 @@ class AppContainer(context: Context) {
     /** Права: решает, что разрешено. Экраны спрашивают у него, а не «куплено ли». */
     val entitlements = Entitlements()
 
+    /** Синхронизация через Google Диск. */
+    val sync = com.azizov.hamyon.system.DriveSync(context, store, settings, scope)
+
     /** Покупка подписки через Google Play. */
     val billing = BillingManager(context) { purchased -> settings.update { it.copy(plusPurchased = purchased) } }
 
@@ -51,6 +56,14 @@ class AppContainer(context: Context) {
                     inbox.add(alerts)
                     alerts.forEach { Notifier.post(context, it) }
                 }
+            }
+        }
+        // Если синхронизация была включена, она продолжается после запуска.
+        scope.launch {
+            val s = settings.settings.first { it != null }!!
+            if (s.syncEnabled) {
+                sync.startWatching()
+                sync.silent()
             }
         }
         Notifier.createChannel(context)

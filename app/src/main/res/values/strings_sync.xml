@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_title">Синхронизация через Google</string>
+    <string name="sync_about">Данные хранятся в скрытой папке приложения на вашем Google Диске. Другие приложения и вы сами в Диске её не видите, своего сервера у приложения нет. Так одни и те же данные доступны на нескольких Android-устройствах. Между iPhone и Android синхронизации нет: переносите данные файлом резервной копии.</string>
+    <string name="sync_enable">Войти через Google и включить</string>
+    <string name="sync_now">Синхронизировать сейчас</string>
+    <string name="sync_disable">Отключить</string>
+    <string name="sync_account">Аккаунт: %1$s</string>
+    <string name="sync_last">Последняя синхронизация: %1$s</string>
+    <string name="sync_never">Синхронизации ещё не было</string>
+    <string name="sync_working">Синхронизируем…</string>
+    <string name="sync_done">Готово</string>
+    <string name="sync_error">Не удалось синхронизировать: %1$s</string>
+    <string name="sync_newer">Данные в облаке записаны более новой версией приложения. Обновите приложение.</string>
+    <string name="sync_not_configured">Если вход не открывается, вход через Google ещё не настроен для этой сборки.</string>
+    <string name="sync_delete_cloud">Удалить копию с Google Диска</string>
+    <string name="sync_delete_cloud_title">Удалить копию с Диска?</string>
+    <string name="sync_delete_cloud_message">Файл синхронизации исчезнет с вашего Диска. Данные на этом устройстве останутся.</string>
+    <string name="sync_merge_note">Если данные изменены на двух устройствах, они сливаются по отдельным записям: побеждает более поздняя правка, а удалённое не возвращается. Перед слиянием приложение сохраняет страховочную копию.</string>
+</resources>

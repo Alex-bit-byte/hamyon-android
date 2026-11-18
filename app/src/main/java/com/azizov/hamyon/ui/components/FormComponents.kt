@@ -53,16 +53,21 @@ fun FormScreen(
     saveLabel: String = stringResource(R.string.save),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SubScreen(
-        title, onBack,
-        actions = { if (onSave != null) TextButton(onClick = onSave) { Text(saveLabel, fontWeight = FontWeight.Bold) } },
-        modifier = Modifier.imePadding(),
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content,
-        )
+    val pad = androidx.compose.runtime.remember { AmountPadState() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalAmountPad provides pad) {
+        SubScreen(
+            title, onBack,
+            actions = { if (onSave != null) TextButton(onClick = onSave) { Text(saveLabel, fontWeight = FontWeight.Bold) } },
+            modifier = Modifier.imePadding(),
+            bottomBar = { AmountKeypad(pad) },
+            sheet = onSave != null,
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                content = content,
+            )
+        }
     }
 }
 
@@ -131,6 +136,40 @@ fun IconChoice(selected: String, tint: Color, onSelect: (String) -> Unit) {
     }
 }
 
+/** Один вариант диалога-листа: опасный — приглушённый красный, главный — зелёный приложения. */
+class DialogChoice(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val destructive: Boolean = true, val action: () -> Unit)
+
+/**
+ * Подтверждение с вариантами, как `appDialog` на iPhone: лист снизу, сообщение на карточке,
+ * каждый вариант — цветная строка, «Отмена» в заголовке.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun AppDialogSheet(title: String, message: String?, choices: List<DialogChoice>, onDismiss: () -> Unit) {
+    val c = HamyonTheme.colors
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.top) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+                Box(Modifier.size(64.dp))
+            }
+            if (!message.isNullOrBlank()) Card(Modifier.fillMaxWidth()) { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            choices.forEach { choice ->
+                Row(
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                        .background(if (choice.destructive) c.expense else c.accentStrong)
+                        .clickable { onDismiss(); choice.action() }.padding(vertical = 14.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (choice.icon != null) { androidx.compose.material3.Icon(choice.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp)); Box(Modifier.size(8.dp)) }
+                    Text(choice.title, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -139,19 +178,7 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     destructive: Boolean = true,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(message) },
-        confirmButton = {
-            TextButton(onClick = { onDismiss(); onConfirm() }) {
-                Text(confirmLabel, color = if (destructive) HamyonTheme.colors.expense else MaterialTheme.colorScheme.primary)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
+) = AppDialogSheet(title, message, listOf(DialogChoice(confirmLabel, null, destructive) { onConfirm() }), onDismiss)
 
 @Composable
 fun MessageDialog(message: String, onDismiss: () -> Unit, title: String? = null) {

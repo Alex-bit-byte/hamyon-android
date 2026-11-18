@@ -98,4 +98,6 @@
     <string name="period_back_to_current">Вернуться к текущему</string>
     <string name="period_previous">Предыдущий период</string>
     <string name="period_next">Следующий период</string>
+    <string name="keypad_next">Далее</string>
+    <string name="keypad_erase">Стереть</string>
 </resources>

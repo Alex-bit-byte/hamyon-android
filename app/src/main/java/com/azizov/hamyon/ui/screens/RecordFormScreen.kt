@@ -284,7 +284,9 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
     val tint = recordTint(draft.type)
 
     fun close() { vm.discard(); onClose() }
+    val pad = remember { com.azizov.hamyon.ui.components.AmountPadState() }
 
+    androidx.compose.runtime.CompositionLocalProvider(com.azizov.hamyon.ui.components.LocalAmountPad provides pad) {
     SubScreen(
         title = stringResource(if (vm.isNew) R.string.record_new else R.string.record_edit),
         onBack = ::close,
@@ -292,6 +294,8 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
             TextButton(onClick = { if (vm.save()) onClose() }) { Text(stringResource(R.string.save), fontWeight = FontWeight.Bold) }
         },
         modifier = Modifier.imePadding(),
+        bottomBar = { com.azizov.hamyon.ui.components.AmountKeypad(pad) },
+        sheet = true,
     ) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -316,7 +320,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedAmountField(
                             value = vm.amountText, onChange = { vm.amountText = Money.sanitize(it) }, tint = tint,
-                            label = stringResource(R.string.amount), modifier = Modifier.weight(1f),
+                            label = stringResource(R.string.amount), modifier = Modifier.weight(1f), autoActivate = vm.isNew,
                         )
                         Text(CurrencyCatalog.symbol(vm.typedCurrency), Modifier.padding(start = 10.dp), fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -406,6 +410,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
             }
         }
     }
+    }
 
     if (pickCategory) {
         CategoryPickerDialog(
@@ -437,7 +442,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
     }
 }
 
-/** Поле суммы: крупное, с цифровой клавиатурой. Ввод чистится: цифры и одна запятая. */
+/** Поле суммы: крупная ячейка, которую набирают на клавиатуре под формой. */
 @Composable
 fun OutlinedAmountField(
     value: String,
@@ -446,15 +451,10 @@ fun OutlinedAmountField(
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String = "0",
+    decimals: Int = 2,
+    autoActivate: Boolean = false,
 ) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, modifier = modifier,
-        label = { Text(label) },
-        placeholder = { Text(placeholder) },
-        singleLine = true,
-        textStyle = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = tint),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    )
+    com.azizov.hamyon.ui.components.AmountCell(value, onChange, tint, modifier, placeholder, label, decimals = decimals, autoActivate = autoActivate)
 }
 
 @Composable

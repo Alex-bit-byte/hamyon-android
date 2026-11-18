@@ -642,7 +642,7 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
         FormSection {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("1 $code =", fontSize = 18.sp)
-                OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 6) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95")
+                OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 6) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95", decimals = 6)
                 Text(CurrencyCatalog.symbol(book.baseCurrency), fontSize = 18.sp)
             }
         }
@@ -945,17 +945,13 @@ fun DataManager(onBack: () -> Unit) {
     }
     if (photoDelete) ConfirmDialog(stringResource(R.string.data_photos_delete_title), stringResource(R.string.data_photos_delete_message), stringResource(R.string.delete), { store.deleteAllPhotos(); photoBytes = 0 }, { photoDelete = false })
     if (resetting) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { resetting = false },
-            title = { Text(stringResource(R.string.data_reset_title)) },
-            text = { Text(stringResource(R.string.data_reset_message)) },
-            confirmButton = {
-                Column {
-                    if (book.records.isNotEmpty()) TextButton(onClick = { resetting = false; pickMonth = true }) { Text(stringResource(R.string.data_reset_month)) }
-                    TextButton(onClick = { resetting = false; eraseAll = true }) { Text(stringResource(R.string.data_reset_all), color = HamyonTheme.colors.expense) }
-                }
+        com.azizov.hamyon.ui.components.AppDialogSheet(
+            stringResource(R.string.data_reset_title), stringResource(R.string.data_reset_message),
+            buildList {
+                if (book.records.isNotEmpty()) add(com.azizov.hamyon.ui.components.DialogChoice(stringResource(R.string.data_reset_month), Glyphs.Calendar, destructive = false) { pickMonth = true })
+                add(com.azizov.hamyon.ui.components.DialogChoice(stringResource(R.string.data_reset_all), Glyphs.Trash) { eraseAll = true })
             },
-            dismissButton = { TextButton(onClick = { resetting = false }) { Text(stringResource(R.string.cancel)) } },
+            onDismiss = { resetting = false },
         )
     }
     if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), stringResource(R.string.data_reset_all_message), stringResource(R.string.data_reset_all), { store.eraseAll(); container.settings.update { it.copy(themeColor = ThemeColor.Green, appearance = AppearanceMode.System) } }, { eraseAll = false })

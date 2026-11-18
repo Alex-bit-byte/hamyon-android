@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Фон значка: тот же светлый градиент, что у картинки значка с iPhone, чтобы край картинки не был виден. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#FFF6F9FE" android:endColor="#FFC8E6F8" />
+</shape>

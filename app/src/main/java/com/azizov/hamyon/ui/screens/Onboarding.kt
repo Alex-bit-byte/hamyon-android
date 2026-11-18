@@ -67,7 +67,7 @@ fun OnboardingScreen() {
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        com.azizov.hamyon.ui.components.HamyonMark(c.accent, Modifier.size(84.dp))
+                        com.azizov.hamyon.ui.components.BrandIcon(84.dp)
                         Text("Finance", fontSize = 34.sp, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.onb_subtitle), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

@@ -21,11 +21,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 
-/** Зелёный фон заставки. Тот же цвет у окна до загрузки (`themes.xml`), чтобы не было вспышки. */
-val LaunchGreen = Color(0xFF4C8561)
+/** Фон заставки: светлый или тёмный, как LaunchBackground на iPhone. Тот же цвет у окна до загрузки (`themes.xml`). */
+val LaunchLight = Color(0xFFEEF4FB)
+val LaunchDark = Color(0xFF131D2A)
 
 /**
- * Заставка, продолжающая экран запуска (просто зелёный): белый кошелёк появляется, чуть вырастает и тает,
+ * Заставка, продолжающая экран запуска (просто светлый или тёмный): значок приложения появляется, чуть вырастает и тает,
  * а фон растворяется, открывая главный экран (reference/ios-design/SplashView.swift).
  */
 @Composable
@@ -43,12 +44,9 @@ fun SplashOverlay(onFinished: () -> Unit) {
         onFinished()
     }
     Box(
-        Modifier.fillMaxSize().alpha(1f - backgroundFade.value).background(LaunchGreen),
+        Modifier.fillMaxSize().alpha(1f - backgroundFade.value).background(if (androidx.compose.foundation.isSystemInDarkTheme()) LaunchDark else LaunchLight),
         contentAlignment = Alignment.Center,
     ) {
-        HamyonMark(
-            Color.White,
-            Modifier.size(110.dp).scale(1f + 0.35f * markGone.value).alpha(markShown.value * (1f - markGone.value)),
-        )
+        BrandIcon(132.dp, Modifier.scale(1f + 0.35f * markGone.value).alpha(markShown.value * (1f - markGone.value)))
     }
 }

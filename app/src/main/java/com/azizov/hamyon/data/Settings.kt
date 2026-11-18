@@ -41,25 +41,58 @@ data class Settings(
     val remindLoans: Boolean = true,
     /** В сборках для проверки: подписка включена переключателем. */
     val debugPlus: Boolean = false,
+    /** Подписка куплена в Google Play (последнее известное состояние, чтобы работало и без сети). */
+    val plusPurchased: Boolean = false,
 )
 
+private object Keys {
+    val decimals = booleanPreferencesKey("showDecimals")
+    val statsPeriod = stringPreferencesKey("statsPeriod")
+    val recordsPeriod = stringPreferencesKey("recordsPeriod")
+    val unlock = booleanPreferencesKey("requireUnlock")
+    val order = stringPreferencesKey("planningOrder")
+    val asList = booleanPreferencesKey("planningAsList")
+    val grid = booleanPreferencesKey("spendingAsGrid")
+    val color = stringPreferencesKey("themeColor")
+    val appearance = stringPreferencesKey("appearance")
+    val hide = booleanPreferencesKey("hideAmounts")
+    val remindPayments = booleanPreferencesKey("remindPayments")
+    val remindDebts = booleanPreferencesKey("remindDebts")
+    val remindBudgets = booleanPreferencesKey("remindBudgets")
+    val remindLoans = booleanPreferencesKey("remindLoans")
+    val plus = booleanPreferencesKey("debugPlus")
+    val purchased = booleanPreferencesKey("plusPurchased")
+}
+
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
-    private object Keys {
-        val decimals = booleanPreferencesKey("showDecimals")
-        val statsPeriod = stringPreferencesKey("statsPeriod")
-        val recordsPeriod = stringPreferencesKey("recordsPeriod")
-        val unlock = booleanPreferencesKey("requireUnlock")
-        val order = stringPreferencesKey("planningOrder")
-        val asList = booleanPreferencesKey("planningAsList")
-        val grid = booleanPreferencesKey("spendingAsGrid")
-        val color = stringPreferencesKey("themeColor")
-        val appearance = stringPreferencesKey("appearance")
-        val hide = booleanPreferencesKey("hideAmounts")
-        val remindPayments = booleanPreferencesKey("remindPayments")
-        val remindDebts = booleanPreferencesKey("remindDebts")
-        val remindBudgets = booleanPreferencesKey("remindBudgets")
-        val remindLoans = booleanPreferencesKey("remindLoans")
-        val plus = booleanPreferencesKey("debugPlus")
+    companion object {
+        /** Читает настройки один раз (для фоновой работы, где репозитория нет). */
+        suspend fun load(context: Context): Settings = read(context.dataStore.data.first())
+
+        private inline fun <reified E : Enum<E>> Preferences.enumOf(key: Preferences.Key<String>, default: E): E =
+            this[key]?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+        private fun read(p: Preferences): Settings {
+            val d = Settings()
+            return Settings(
+                showDecimals = p[Keys.decimals] ?: d.showDecimals,
+                statisticsPeriod = p.enumOf(Keys.statsPeriod, d.statisticsPeriod),
+                recordsPeriod = p.enumOf(Keys.recordsPeriod, d.recordsPeriod),
+                requireUnlock = p[Keys.unlock] ?: d.requireUnlock,
+                planningOrder = p[Keys.order]?.split(",")?.filter { it.isNotEmpty() } ?: d.planningOrder,
+                planningAsList = p[Keys.asList] ?: d.planningAsList,
+                spendingAsGrid = p[Keys.grid] ?: d.spendingAsGrid,
+                themeColor = p.enumOf(Keys.color, d.themeColor),
+                appearance = p.enumOf(Keys.appearance, d.appearance),
+                hideAmounts = p[Keys.hide] ?: d.hideAmounts,
+                remindPayments = p[Keys.remindPayments] ?: d.remindPayments,
+                remindDebts = p[Keys.remindDebts] ?: d.remindDebts,
+                remindBudgets = p[Keys.remindBudgets] ?: d.remindBudgets,
+                remindLoans = p[Keys.remindLoans] ?: d.remindLoans,
+                debugPlus = p[Keys.plus] ?: d.debugPlus,
+                plusPurchased = p[Keys.purchased] ?: d.plusPurchased,
+            )
+        }
     }
 
     private val state = MutableStateFlow<Settings?>(null)
@@ -70,31 +103,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
     val current: Settings get() = state.value ?: Settings()
 
     init {
-        scope.launch { state.value = read(context.dataStore.data.first()) }
-    }
-
-    private inline fun <reified E : Enum<E>> Preferences.enumOf(key: Preferences.Key<String>, default: E): E =
-        this[key]?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
-
-    private fun read(p: Preferences): Settings {
-        val d = Settings()
-        return Settings(
-            showDecimals = p[Keys.decimals] ?: d.showDecimals,
-            statisticsPeriod = p.enumOf(Keys.statsPeriod, d.statisticsPeriod),
-            recordsPeriod = p.enumOf(Keys.recordsPeriod, d.recordsPeriod),
-            requireUnlock = p[Keys.unlock] ?: d.requireUnlock,
-            planningOrder = p[Keys.order]?.split(",")?.filter { it.isNotEmpty() } ?: d.planningOrder,
-            planningAsList = p[Keys.asList] ?: d.planningAsList,
-            spendingAsGrid = p[Keys.grid] ?: d.spendingAsGrid,
-            themeColor = p.enumOf(Keys.color, d.themeColor),
-            appearance = p.enumOf(Keys.appearance, d.appearance),
-            hideAmounts = p[Keys.hide] ?: d.hideAmounts,
-            remindPayments = p[Keys.remindPayments] ?: d.remindPayments,
-            remindDebts = p[Keys.remindDebts] ?: d.remindDebts,
-            remindBudgets = p[Keys.remindBudgets] ?: d.remindBudgets,
-            remindLoans = p[Keys.remindLoans] ?: d.remindLoans,
-            debugPlus = p[Keys.plus] ?: d.debugPlus,
-        )
+        scope.launch { state.value = load(context) }
     }
 
     /** Меняет настройки: сразу в памяти, потом на диск. */
@@ -118,6 +127,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.remindBudgets] = next.remindBudgets
                 p[Keys.remindLoans] = next.remindLoans
                 p[Keys.plus] = next.debugPlus
+                p[Keys.purchased] = next.plusPurchased
             }
         }
     }

@@ -1,22 +1,66 @@
 package com.azizov.hamyon
 
+import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import com.azizov.hamyon.logic.AppLock
+import com.azizov.hamyon.system.Notifier
 import com.azizov.hamyon.ui.AppRoot
 import com.azizov.hamyon.ui.LocalContainer
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
+    /** Когда приложение ушло из переднего плана; короткий возврат не просит вход снова. */
+    private var leftAt: Instant? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as HamyonApp).container
+        handleIntent(intent, container)
         setContent {
             CompositionLocalProvider(LocalContainer provides container) {
                 AppRoot()
             }
         }
+        lifecycleScope.launch {
+            // Настройки читаются с диска не сразу: после этого решаем, закрывать ли приложение сразу.
+            val settings = container.settings.settings.first { it != null }!!
+            if (settings.requireUnlock && savedInstanceState == null) container.locked.value = true
+            container.settings.settings.collect { s ->
+                // Содержимое не попадает в список недавних приложений, пока включена блокировка.
+                if (s?.requireUnlock == true) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent, (application as HamyonApp).container)
+    }
+
+    private fun handleIntent(intent: Intent?, container: com.azizov.hamyon.data.AppContainer) {
+        intent?.getStringExtra(Notifier.EXTRA_TARGET)?.let { container.pendingTarget.value = it }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        leftAt = Instant.now()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val container = (application as HamyonApp).container
+        container.billing.connect()
+        val settings = container.settings.current
+        if (settings.requireUnlock && !AppLock.stillTrusted(leftAt, Instant.now()) && leftAt != null) container.locked.value = true
     }
 }

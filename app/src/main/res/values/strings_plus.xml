@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_title">Плюс</string>
+    <string name="plus_benefit_accounts">Любое число счетов</string>
+    <string name="plus_benefit_subcategories">Выбор подкатегорий в записях</string>
+    <string name="plus_benefit_theme">Все цвета и чёрный режим</string>
+    <string name="plus_benefit_charts">Графики и обзор года</string>
+    <string name="plus_benefit_plans">Больше бюджетов, платежей, целей, долгов и кредитов</string>
+    <string name="plus_benefit_search">Поиск по сумме</string>
+    <string name="plus_benefit_photos">300 МБ для фото</string>
+    <string name="plus_benefit_csv">Выгрузка в CSV</string>
+    <string name="plus_free_note">Уведомления, валюты, страховочные копии и резервная копия данных остаются бесплатными. Если подписка закончится, ничего не удалится: просто нельзя будет добавлять новое сверх лимита.</string>
+    <string name="plus_not_now">Не сейчас</string>
+    <string name="plus_active">Подписка действует. Спасибо!</string>
+    <string name="plus_unavailable">Цены подписки пока не загрузились. Проверьте интернет и попробуйте позже.</string>
+    <string name="plus_subscribe">Оформить: %1$s</string>
+    <string name="plus_plan_month">Месяц</string>
+    <string name="plus_plan_year">Год</string>
+    <string name="plus_debug_enable">Включить Плюс (проверка)</string>
+    <string name="plus_manage">Управлять подпиской в Google Play</string>
+    <string name="plus_restore">Восстановить покупки</string>
+    <string name="feature_accounts">Больше счетов</string>
+    <string name="feature_budgets">Больше бюджетов</string>
+    <string name="feature_payments">Больше плановых платежей</string>
+    <string name="feature_goals">Больше целей</string>
+    <string name="feature_debts">Больше долгов</string>
+    <string name="feature_loans">Больше кредитов</string>
+    <string name="feature_subcategories">Подкатегории</string>
+    <string name="feature_theme">Цвета и чёрный режим</string>
+    <string name="feature_charts">Графики</string>
+    <string name="feature_overview">Обзор года</string>
+    <string name="feature_amount_search">Поиск по сумме</string>
+    <string name="feature_photos">Больше места для фото</string>
+    <string name="feature_csv">Выгрузка в CSV</string>
+    <string name="feature_limit_message">Без подписки можно держать до %1$d. С подпиской — без ограничений.</string>
+    <string name="feature_subcategories_message">Подкатегории можно создавать в настройках, а выбирать их в записях — по подписке. Уже выбранные остаются.</string>
+    <string name="feature_theme_message">Без подписки доступны зелёный цвет и режимы «Система», «Светлый», «Тёмный».</string>
+    <string name="feature_charts_message">Диаграмма расходов и график в отчёте открываются по подписке.</string>
+    <string name="feature_overview_message">Обзор года открывается по подписке.</string>
+    <string name="feature_amount_search_message">Поиск по тексту бесплатный, поиск по сумме — по подписке.</string>
+    <string name="feature_photos_message">Без подписки на фото отведено 20 МБ, с подпиской — 300 МБ.</string>
+    <string name="feature_csv_message">Выгрузка записей в таблицу CSV доступна по подписке.</string>
+</resources>

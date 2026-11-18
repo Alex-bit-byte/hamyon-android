@@ -24,7 +24,7 @@ object IconCatalog {
         "chart.line.uptrend.xyaxis" to "📈", "star.fill" to "⭐", "flag.fill" to "🚩", "music.note" to "🎵",
         "camera.fill" to "📷", "sun.max.fill" to "☀️", "moon.fill" to "🌙", "sparkles" to "✨", "bus" to "🚌",
         "wallet.bifold" to "👛", "banknote" to "💵", "building.columns" to "🏦", "creditcard" to "💳",
-        "creditcard.trianglebadge.exclamationmark" to "💳", "questionmark" to "❔", "flag" to "🚩",
+        "creditcard.trianglebadge.exclamationmark" to "💳", "gauge" to "🎯", "calendar" to "📅", "chart.pie" to "◔", "chart.bar" to "📊", "list.bullet" to "☰", "tray" to "📥", "tag" to "🏷️", "slider.horizontal.3" to "🎚️", "paintpalette" to "🎨", "bell" to "🔔", "lock" to "🔒", "externaldrive" to "💾", "square.and.pencil" to "✏️", "trash" to "🗑️", "checkmark" to "✓", "star" to "⭐", "doc.on.doc" to "📋", "dollarsign" to "＄", "questionmark" to "❔", "flag" to "🚩",
     )
 
     /** Эмодзи по имени значка; для неизвестного — точка. */

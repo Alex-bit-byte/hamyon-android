@@ -1,0 +1,976 @@
+package com.azizov.hamyon.ui.screens
+
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.azizov.hamyon.R
+import com.azizov.hamyon.logic.Account
+import com.azizov.hamyon.logic.AccountKind
+import com.azizov.hamyon.logic.AppearanceMode
+import com.azizov.hamyon.logic.Book
+import com.azizov.hamyon.logic.BookJson
+import com.azizov.hamyon.logic.Category
+import com.azizov.hamyon.logic.CategoryKind
+import com.azizov.hamyon.logic.CsvExport
+import com.azizov.hamyon.logic.Currency
+import com.azizov.hamyon.logic.DashboardWidget
+import com.azizov.hamyon.logic.Entitlements
+import com.azizov.hamyon.logic.Id
+import com.azizov.hamyon.logic.Money
+import com.azizov.hamyon.logic.PeriodMode
+import com.azizov.hamyon.logic.PlusFeature
+import com.azizov.hamyon.logic.Record
+import com.azizov.hamyon.logic.RecordLabel
+import com.azizov.hamyon.logic.RecordTemplate
+import com.azizov.hamyon.logic.RecordType
+import com.azizov.hamyon.logic.Store
+import com.azizov.hamyon.logic.ThemeColor
+import com.azizov.hamyon.logic.account
+import com.azizov.hamyon.logic.balance
+import com.azizov.hamyon.logic.category
+import com.azizov.hamyon.logic.children
+import com.azizov.hamyon.logic.currencyOf
+import com.azizov.hamyon.logic.groupedByDay
+import com.azizov.hamyon.logic.records
+import com.azizov.hamyon.logic.RecordFilter
+import com.azizov.hamyon.logic.runningBalances
+import com.azizov.hamyon.logic.sortedAccounts
+import com.azizov.hamyon.logic.toBase
+import com.azizov.hamyon.logic.topCategories
+import com.azizov.hamyon.logic.Period
+import com.azizov.hamyon.ui.LocalContainer
+import com.azizov.hamyon.ui.LocalNavigator
+import com.azizov.hamyon.ui.bookState
+import com.azizov.hamyon.ui.components.AccountBadge
+import com.azizov.hamyon.ui.components.Card
+import com.azizov.hamyon.ui.components.ColorChoice
+import com.azizov.hamyon.ui.components.ConfirmDialog
+import com.azizov.hamyon.ui.components.DropdownRow
+import com.azizov.hamyon.ui.components.EmptyHint
+import com.azizov.hamyon.ui.components.FooterText
+import com.azizov.hamyon.ui.components.FormScreen
+import com.azizov.hamyon.ui.components.FormSection
+import com.azizov.hamyon.ui.components.HeroAmount
+import com.azizov.hamyon.ui.components.IconBadge
+import com.azizov.hamyon.ui.components.IconChoice
+import com.azizov.hamyon.ui.components.ListRow
+import com.azizov.hamyon.ui.components.MessageDialog
+import com.azizov.hamyon.ui.components.MoneyText
+import com.azizov.hamyon.ui.components.PeriodBar
+import com.azizov.hamyon.ui.components.PickerRow
+import com.azizov.hamyon.ui.components.RecordRow
+import com.azizov.hamyon.ui.components.SubScreen
+import com.azizov.hamyon.ui.components.TextFieldRow
+import com.azizov.hamyon.ui.components.ToggleRow
+import com.azizov.hamyon.ui.components.periodModeTitle
+import com.azizov.hamyon.ui.format.CurrencyCatalog
+import com.azizov.hamyon.ui.format.LocalMoneyFormat
+import com.azizov.hamyon.ui.format.dayTitle
+import com.azizov.hamyon.ui.format.monthTitle
+import com.azizov.hamyon.ui.settingsState
+import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.schemeOf
+import com.azizov.hamyon.ui.theme.tagColor
+import java.io.File
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.UUID
+
+fun NavGraphBuilder.SettingsRoutes(nav: NavHostController) {
+    val back = { nav.popBackStack(); Unit }
+    composable("settings") { SettingsScreen(back) }
+    composable("settings/general") { GeneralSettings(back) }
+    composable("settings/theme") { ThemeSettings(back) }
+    composable("settings/accounts") { AccountsManager(back) }
+    composable("settings/currencies") { CurrenciesManager(back) }
+    composable("settings/categories") { CategoriesManager(back) }
+    composable("settings/labels") { LabelsManager(back) }
+    composable("settings/templates") { TemplatesManager(back) }
+    composable("settings/reminders") { RemindersSettings(back) }
+    composable("settings/security") { SecuritySettings(back) }
+    composable("settings/data") { DataManager(back) }
+    composable("settings/about") { AboutScreen(back) }
+    composable("accountForm?id={id}", listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" })) {
+        AccountForm(it.arguments?.getString("id").orEmpty(), back)
+    }
+    composable("currencyForm/{code}", listOf(navArgument("code") { type = NavType.StringType })) {
+        CurrencyForm(it.arguments?.getString("code").orEmpty(), back)
+    }
+    composable(
+        "categoryForm?id={id}&kind={kind}&parent={parent}",
+        listOf(
+            navArgument("id") { type = NavType.StringType; defaultValue = "" },
+            navArgument("kind") { type = NavType.StringType; defaultValue = "expense" },
+            navArgument("parent") { type = NavType.StringType; defaultValue = "" },
+        ),
+    ) {
+        CategoryForm(it.arguments?.getString("id").orEmpty(), it.arguments?.getString("kind").orEmpty(), it.arguments?.getString("parent").orEmpty(), back)
+    }
+    composable("labelForm/{id}", listOf(navArgument("id") { type = NavType.StringType })) { LabelForm(it.arguments?.getString("id").orEmpty(), back) }
+    composable("templateForm?id={id}", listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" })) {
+        TemplateForm(it.arguments?.getString("id").orEmpty(), back)
+    }
+}
+
+@Composable
+fun colorTitle(color: ThemeColor): String = stringResource(
+    when (color) {
+        ThemeColor.Green -> R.string.color_green
+        ThemeColor.Blue -> R.string.color_blue
+        ThemeColor.Purple -> R.string.color_purple
+        ThemeColor.Pink -> R.string.color_pink
+        ThemeColor.Orange -> R.string.color_orange
+        ThemeColor.Teal -> R.string.color_teal
+        ThemeColor.Red -> R.string.color_red
+        ThemeColor.Yellow -> R.string.color_yellow
+    },
+)
+
+@Composable
+fun appearanceTitle(mode: AppearanceMode): String = stringResource(
+    when (mode) {
+        AppearanceMode.System -> R.string.mode_system
+        AppearanceMode.Light -> R.string.mode_light
+        AppearanceMode.Dark -> R.string.mode_dark
+        AppearanceMode.Black -> R.string.mode_black
+    },
+)
+
+@Composable
+fun accountKindTitle(kind: AccountKind): String = stringResource(
+    when (kind) {
+        AccountKind.Cash -> R.string.kind_cash
+        AccountKind.Current -> R.string.kind_current
+        AccountKind.Card -> R.string.kind_card
+        AccountKind.Savings -> R.string.kind_savings
+        AccountKind.Credit -> R.string.kind_credit
+        AccountKind.Loan -> R.string.kind_loan
+        AccountKind.Investment -> R.string.kind_investment
+        AccountKind.Other -> R.string.kind_other
+    },
+)
+
+// MARK: Список настроек
+
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val nav = LocalNavigator.current
+    val book by bookState()
+    val settings by settingsState()
+    val c = HamyonTheme.colors
+    val remindersOn = listOf(settings.remindPayments, settings.remindDebts, settings.remindBudgets, settings.remindLoans).count { it }
+
+    @Composable
+    fun Item(title: String, icon: String, tint: Color, detail: String? = null, route: String) {
+        ListRow(title, detail = detail, leading = { IconBadge(icon, tint, 32.dp) }, trailing = { Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant) }) { nav.openRoute(route) }
+    }
+    SubScreen(stringResource(R.string.settings), onBack) { padding ->
+        Column(
+            Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            FormSection {
+                Item(stringResource(R.string.settings_general), "slider.horizontal.3", tagColor(1), route = "settings/general")
+                Item(stringResource(R.string.settings_home), "square.grid.2x2.fill", tagColor(2), stringResource(R.string.settings_widgets), "widgets")
+                Item(stringResource(R.string.settings_theme), "paintpalette", c.accent, colorTitle(settings.themeColor), "settings/theme")
+            }
+            FormSection {
+                Item(stringResource(R.string.settings_accounts), "wallet.bifold", tagColor(0), book.accounts.size.toString(), "settings/accounts")
+                Item(stringResource(R.string.settings_currencies), "banknote.fill", tagColor(4), book.baseCurrency, "settings/currencies")
+                Item(stringResource(R.string.settings_categories), "square.grid.2x2.fill", tagColor(1), book.categories.count { it.parentID == null }.toString(), "settings/categories")
+                Item(stringResource(R.string.settings_labels), "tag", tagColor(3), book.labels.size.takeIf { it > 0 }?.toString(), "settings/labels")
+                Item(stringResource(R.string.settings_templates), "doc.on.doc", tagColor(6), book.templates.size.takeIf { it > 0 }?.toString(), "settings/templates")
+            }
+            FormSection {
+                Item(stringResource(R.string.settings_reminders), "bell", tagColor(5), if (remindersOn == 0) stringResource(R.string.reminders_off) else stringResource(R.string.reminders_count, remindersOn), "settings/reminders")
+                Item(stringResource(R.string.settings_security), "lock", tagColor(7), stringResource(if (settings.requireUnlock) R.string.on_state else R.string.off_state), "settings/security")
+                Item(stringResource(R.string.settings_data), "externaldrive", tagColor(9), route = "settings/data")
+                Item(stringResource(R.string.settings_sync), "arrow.left.arrow.right", tagColor(2), route = "settings/sync")
+                Item(stringResource(R.string.settings_subscription), "star.fill", tagColor(8), route = "paywall/none")
+                Item(stringResource(R.string.settings_about), "questionmark", tagColor(4), route = "settings/about")
+            }
+            if (com.azizov.hamyon.BuildConfig.DEBUG) {
+                FormSection(title = stringResource(R.string.settings_dev)) {
+                    ToggleRow(stringResource(R.string.settings_dev_plus), settings.debugPlus, { on -> container.settings.update { it.copy(debugPlus = on) } })
+                }
+                FooterText(stringResource(R.string.settings_dev_footer))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.verticalScrollCompat(): Modifier = this.verticalScroll(rememberScrollState())
+
+// MARK: Общие, тема, безопасность, уведомления
+
+@Composable
+fun GeneralSettings(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val settings by settingsState()
+    val choices = listOf(PeriodMode.Week, PeriodMode.Month, PeriodMode.Year, PeriodMode.All)
+    FormScreen(stringResource(R.string.settings_general), onBack) {
+        FormSection { ToggleRow(stringResource(R.string.general_decimals), settings.showDecimals, { on -> container.settings.update { it.copy(showDecimals = on) } }) }
+        FooterText(stringResource(R.string.general_decimals_footer))
+        FormSection(title = stringResource(R.string.general_default_period)) {
+            DropdownRow(stringResource(R.string.tab_statistics), periodModeTitle(settings.statisticsPeriod), choices.map { it to periodModeTitle(it) }, { m -> container.settings.update { it.copy(statisticsPeriod = m) } })
+            DropdownRow(stringResource(R.string.tab_records), periodModeTitle(settings.recordsPeriod), choices.map { it to periodModeTitle(it) }, { m -> container.settings.update { it.copy(recordsPeriod = m) } })
+        }
+        FooterText(stringResource(R.string.general_default_period_footer))
+    }
+}
+
+@Composable
+fun ThemeSettings(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val nav = LocalNavigator.current
+    val settings by settingsState()
+    val ent = container.entitlements
+    val shown = if (ent.allows(settings.themeColor)) settings.themeColor else Entitlements.FREE_COLOR
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    FormScreen(stringResource(R.string.settings_theme), onBack) {
+        FormSection(title = stringResource(R.string.theme_color)) {
+            ThemeColor.entries.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { option ->
+                        val accent = schemeOf(option).let { if (dark) it.accentDark else it.accentLight }
+                        Column(
+                            Modifier.clickable { if (ent.allows(option)) container.settings.update { it.copy(themeColor = option) } else nav.paywall("Theme") },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(46.dp).clip(CircleShape).background(accent)
+                                    .border(2.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = if (shown == option) 0.6f else 0.15f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                when {
+                                    !ent.allows(option) -> Text("🔒", fontSize = 16.sp)
+                                    shown == option -> Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Text(colorTitle(option), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
+        }
+        FormSection(title = stringResource(R.string.theme_mode)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                AppearanceMode.entries.forEachIndexed { i, mode ->
+                    SegmentedButton(
+                        selected = settings.appearance == mode,
+                        onClick = { if (ent.allows(mode)) container.settings.update { it.copy(appearance = mode) } else nav.paywall("Theme") },
+                        shape = SegmentedButtonDefaults.itemShape(i, AppearanceMode.entries.size),
+                    ) { Text(appearanceTitle(mode) + if (!ent.allows(mode)) " 🔒" else "", fontSize = 12.sp, maxLines = 1) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SecuritySettings(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val context = LocalContext.current
+    val settings by settingsState()
+    var message by remember { mutableStateOf<String?>(null) }
+    FormScreen(stringResource(R.string.settings_security), onBack) {
+        FormSection {
+            ToggleRow(stringResource(R.string.security_require), settings.requireUnlock, { enable ->
+                if (enable && !com.azizov.hamyon.system.deviceHasLock(context)) {
+                    message = context.getString(R.string.security_no_lock)
+                } else container.settings.update { it.copy(requireUnlock = enable) }
+            })
+        }
+        FooterText(stringResource(R.string.security_footer))
+    }
+    message?.let { MessageDialog(it, { message = null }) }
+}
+
+@Composable
+fun RemindersSettings(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val settings by settingsState()
+    val notifications = com.azizov.hamyon.system.rememberNotificationPermission()
+    FormScreen(stringResource(R.string.settings_reminders), onBack) {
+        FormSection {
+            ToggleRow(stringResource(R.string.reminders_payments), settings.remindPayments, { on -> container.settings.update { it.copy(remindPayments = on) }; if (on) notifications.request() })
+            ToggleRow(stringResource(R.string.reminders_debts), settings.remindDebts, { on -> container.settings.update { it.copy(remindDebts = on) }; if (on) notifications.request() })
+            ToggleRow(stringResource(R.string.reminders_loans), settings.remindLoans, { on -> container.settings.update { it.copy(remindLoans = on) }; if (on) notifications.request() })
+            ToggleRow(stringResource(R.string.reminders_budgets), settings.remindBudgets, { on -> container.settings.update { it.copy(remindBudgets = on) }; if (on) notifications.request() })
+        }
+        if (!notifications.granted) {
+            FooterText(stringResource(R.string.notif_permission))
+            TextButton(onClick = { notifications.request() }) { Text(stringResource(R.string.notif_allow)) }
+        }
+    }
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0" }
+    FormScreen(stringResource(R.string.settings_about), onBack) {
+        FormSection {
+            ListRow(stringResource(R.string.about_version), detail = version)
+            ListRow(stringResource(R.string.about_data), detail = stringResource(R.string.about_data_value))
+            ListRow(stringResource(R.string.about_ads), detail = stringResource(R.string.about_ads_value))
+        }
+        FooterText(stringResource(R.string.about_footer))
+    }
+}
+
+// MARK: Главная: виджеты
+
+@Composable
+fun WidgetSettingsScreen(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val book by bookState()
+    var widgets by remember { mutableStateOf(book.widgets) }
+    FormScreen(stringResource(R.string.widgets_title), onBack, onSave = { container.store.setWidgets(widgets); onBack() }, saveLabel = stringResource(R.string.done)) {
+        FormSection(title = stringResource(R.string.widgets_on_home)) {
+            widgets.forEachIndexed { i, widget ->
+                ListRow(
+                    widgetTitle(widget),
+                    leading = { Text(com.azizov.hamyon.ui.format.IconCatalog.emoji(widgetIcon(widget)), fontSize = 18.sp) },
+                    trailing = {
+                        Row {
+                            TextButton(onClick = { if (i > 0) widgets = widgets.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) } }, enabled = i > 0) { Text("↑") }
+                            TextButton(onClick = { if (i < widgets.size - 1) widgets = widgets.toMutableList().also { l -> l.add(i + 1, l.removeAt(i)) } }, enabled = i < widgets.size - 1) { Text("↓") }
+                            TextButton(onClick = { widgets = widgets - widget }) { Text("−", color = HamyonTheme.colors.expense, fontSize = 20.sp) }
+                        }
+                    },
+                )
+            }
+        }
+        val hidden = DashboardWidget.entries.filter { it !in widgets }
+        if (hidden.isNotEmpty()) {
+            FormSection(title = stringResource(R.string.widgets_can_add)) {
+                hidden.forEach { widget ->
+                    ListRow(
+                        widgetTitle(widget), leading = { Text(com.azizov.hamyon.ui.format.IconCatalog.emoji(widgetIcon(widget)), fontSize = 18.sp) },
+                        trailing = { Text("＋", color = HamyonTheme.colors.income, fontSize = 20.sp) },
+                    ) { widgets = widgets + widget }
+                }
+            }
+        }
+    }
+}
+
+// MARK: Счета
+
+@Composable
+fun AccountDetailScreen(id: String, onBack: () -> Unit) {
+    val book by bookState()
+    val nav = LocalNavigator.current
+    val context = LocalContext.current
+    val accountId = remember(id) { runCatching { UUID.fromString(id) }.getOrNull() }
+    val account = book.account(accountId)
+    var period by remember { mutableStateOf(Period(PeriodMode.Month, Instant.now())) }
+    if (account == null || accountId == null) {
+        SubScreen(stringResource(R.string.settings_accounts), onBack) { Box(Modifier.fillMaxSize().padding(it)) { EmptyHint(stringResource(R.string.account_deleted_title), stringResource(R.string.account_deleted_message), "questionmark") } }
+        return
+    }
+    val records = remember(book, period, accountId) { book.records(RecordFilter(range = period.range(), accountIDs = setOf(accountId))) }
+    val days = book.groupedByDay(records)
+    val balances = remember(book, accountId) { book.runningBalances(accountId) }
+    SubScreen(
+        account.name, onBack,
+        actions = { TextButton(onClick = { nav.openRoute("accountForm?id=$id") }) { Text("✎", fontSize = 20.sp) } },
+        floatingActionButton = {
+            androidx.compose.material3.FloatingActionButton(onClick = { nav.openRecord(null, "expense", id) }) { Text("＋", fontSize = 24.sp) }
+        },
+    ) { padding ->
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                Card(Modifier.fillMaxWidth(), onClick = { nav.openRoute("accountForm?id=$id") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AccountBadge(account, 40.dp)
+                        Column {
+                            Text(accountKindTitle(account.kind), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (account.excludedFromStats) Text(stringResource(R.string.not_in_stats), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    HeroAmount(stringResource(R.string.balance), book.balance(accountId), account.currency, Modifier.padding(top = 8.dp))
+                    if (account.currency != book.baseCurrency) {
+                        Text("≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            item { PeriodBar(period, { period = it }) }
+            if (days.isEmpty()) item { Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.no_records_title), stringResource(R.string.no_records_account), "tray") } }
+            days.forEach { group ->
+                item { Text(dayTitle(context, group.day), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item {
+                    Card(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                        group.records.forEach { record -> RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { nav.openRecord(record.id.toString(), null, null) } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AccountsManager(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val nav = LocalNavigator.current
+    val book by bookState()
+    val active = book.sortedAccounts()
+    val archived = book.accounts.filter { it.archived }
+    val fmt = LocalMoneyFormat.current
+    SubScreen(
+        stringResource(R.string.settings_accounts), onBack,
+        actions = {
+            TextButton(onClick = {
+                if (container.entitlements.canAdd(PlusFeature.Accounts, book)) nav.openRoute("accountForm?id=") else nav.paywall("Accounts")
+            }) { Text("＋", fontSize = 22.sp) }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FormSection {
+                active.forEachIndexed { i, account ->
+                    ListRow(
+                        account.name, subtitle = accountKindTitle(account.kind) + if (account.excludedFromStats) " · " + stringResource(R.string.out_of_stats) else "",
+                        leading = { AccountBadge(account, 36.dp) },
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MoneyText(book.balance(account.id), account.currency)
+                                TextButton(onClick = { container.store.moveAccounts(active.map { it.id }.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) }) }, enabled = i > 0) { Text("↑") }
+                                TextButton(onClick = { container.store.moveAccounts(active.map { it.id }.toMutableList().also { l -> l.add(i + 1, l.removeAt(i)) }) }, enabled = i < active.size - 1) { Text("↓") }
+                            }
+                        },
+                    ) { nav.openRoute("accountForm?id=${account.id}") }
+                }
+            }
+            FooterText(stringResource(R.string.accounts_reorder_hint))
+            if (archived.isNotEmpty()) {
+                FormSection(title = stringResource(R.string.accounts_archive)) {
+                    archived.forEach { account ->
+                        ListRow(account.name, subtitle = accountKindTitle(account.kind), leading = { AccountBadge(account, 36.dp) }, detail = fmt.money(book.balance(account.id), account.currency)) { nav.openRoute("accountForm?id=${account.id}") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AccountForm(id: String, onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val book by bookState()
+    val existing = remember(id) { id.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }?.let { container.store.current.account(it) } }
+    var draft by remember { mutableStateOf(existing ?: Account(name = "", currency = book.baseCurrency, color = book.accounts.size)) }
+    val currentBalance = existing?.let { book.balance(it.id) } ?: 0L
+    var balanceText by remember { mutableStateOf(Money.editable(kotlin.math.abs(currentBalance))) }
+    var negative by remember { mutableStateOf(currentBalance < 0) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val usedCurrency = existing != null && book.records.any { it.accountID == draft.id || it.toAccountID == draft.id }
+
+    fun save() {
+        val name = draft.name.trim()
+        if (name.isEmpty()) { problem = R.string.err_account_name; return }
+        val amount = if (balanceText.isBlank()) 0L else Money.parse(balanceText) ?: run { problem = R.string.err_account_balance; return }
+        val entered = if (negative) -amount else amount
+        val account = draft.copy(
+            name = name,
+            // Введённое — остаток сейчас: разница с текущим уходит в начальный баланс.
+            initialBalance = if (existing != null) existing.initialBalance + (entered - book.balance(existing.id)) else entered,
+        )
+        container.store.save(account)
+        onBack()
+    }
+
+    FormScreen(stringResource(if (existing == null) R.string.account_new else R.string.settings_accounts), onBack, onSave = ::save) {
+        FormSection {
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), placeholder = stringResource(R.string.account_name_hint))
+            DropdownRow(stringResource(R.string.account_type), accountKindTitle(draft.kind), AccountKind.entries.map { it to accountKindTitle(it) }, { draft = draft.copy(kind = it) })
+            if (!usedCurrency) {
+                DropdownRow(stringResource(R.string.account_currency), "${draft.currency} · ${CurrencyCatalog.name(draft.currency)}", book.currencies.map { it.code to "${it.code} · ${CurrencyCatalog.name(it.code)}" }, { draft = draft.copy(currency = it) })
+            } else {
+                ListRow(stringResource(R.string.account_currency), detail = draft.currency)
+            }
+        }
+        if (existing == null && book.currencies.size == 1) FooterText(stringResource(R.string.account_currency_footer))
+        FormSection(title = stringResource(if (existing == null) R.string.account_balance_header_new else R.string.account_balance_header_edit)) {
+            OutlinedAmountField(
+                balanceText, { balanceText = Money.sanitize(it) }, if (negative) HamyonTheme.colors.expense else HamyonTheme.colors.income,
+                stringResource(if (existing == null) R.string.account_initial_balance else R.string.account_current_balance), Modifier.padding(vertical = 6.dp),
+            )
+            ToggleRow(stringResource(R.string.account_balance_negative), negative, { negative = it })
+        }
+        if (existing != null) FooterText(stringResource(R.string.account_balance_footer_edit))
+        FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
+        FormSection {
+            ToggleRow(stringResource(R.string.account_exclude), draft.excludedFromStats, { draft = draft.copy(excludedFromStats = it) })
+            if (existing != null) ToggleRow(stringResource(R.string.account_archive), draft.archived, { draft = draft.copy(archived = it) })
+        }
+        FooterText(stringResource(R.string.account_flags_footer))
+        if (existing != null) {
+            FormSection {
+                TextButton(onClick = { confirmDelete = true }, enabled = book.accounts.size > 1, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.account_delete), color = HamyonTheme.colors.expense)
+                }
+            }
+            if (book.accounts.size <= 1) FooterText(stringResource(R.string.account_delete_last))
+        }
+    }
+    problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_account)) }
+    if (confirmDelete && existing != null) {
+        val all = book.records.filter { it.accountID == existing.id || it.toAccountID == existing.id }
+        val transfers = all.count { it.type == RecordType.Transfer && it.toAccountID != null && it.toAccountID != it.accountID }
+        val count = all.size - transfers
+        val parts = buildList {
+            if (count > 0) add(stringResource(R.string.account_delete_records, count))
+            if (transfers > 0) add(stringResource(R.string.account_delete_transfers, transfers))
+        }
+        val message = if (parts.isEmpty()) stringResource(R.string.account_delete_none) else parts.joinToString(" ") + " " + stringResource(R.string.account_delete_irreversible)
+        ConfirmDialog(
+            stringResource(R.string.account_delete_title, existing.name), message, stringResource(R.string.account_delete_confirm),
+            onConfirm = { container.store.deleteAccount(existing.id); onBack(); onBack() }, onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+// MARK: Валюты
+
+@Composable
+fun CurrenciesManager(onBack: () -> Unit) {
+    val nav = LocalNavigator.current
+    val book by bookState()
+    var addMenu by remember { mutableStateOf(false) }
+    SubScreen(stringResource(R.string.settings_currencies), onBack) { padding ->
+        Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FormSection {
+                ListRow("${book.baseCurrency} · ${CurrencyCatalog.name(book.baseCurrency)}", detail = stringResource(R.string.currency_base))
+            }
+            FooterText(stringResource(R.string.currency_base_footer))
+            FormSection(title = stringResource(R.string.currency_others)) {
+                book.currencies.filter { it.code != book.baseCurrency }.forEach { currency ->
+                    ListRow(
+                        "${currency.code} · ${CurrencyCatalog.name(currency.code)}",
+                        detail = "1 = ${rateText(currency.rate)} ${CurrencyCatalog.symbol(book.baseCurrency)}",
+                    ) { nav.openRoute("currencyForm/${currency.code}") }
+                }
+                Box {
+                    ListRow(stringResource(R.string.currency_add), leading = { Text("＋", color = HamyonTheme.colors.accent) }) { addMenu = true }
+                    DropdownMenu(addMenu, { addMenu = false }) {
+                        CurrencyCatalog.all.filter { e -> book.currencies.none { it.code == e.code } }.forEach { entry ->
+                            DropdownMenuItem(text = { Text("${entry.code} · ${entry.name}") }, onClick = { addMenu = false; nav.openRoute("currencyForm/${entry.code}") })
+                        }
+                    }
+                }
+            }
+            FooterText(stringResource(R.string.currency_others_footer))
+        }
+    }
+}
+
+private fun rateText(rate: BigDecimal): String =
+    java.text.DecimalFormat("0.####", java.text.DecimalFormatSymbols(Locale("ru"))).format(rate)
+
+@Composable
+fun CurrencyForm(code: String, onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val book by bookState()
+    var rateText by remember { mutableStateOf(book.currencies.firstOrNull { it.code == code }?.rate?.let { java.text.DecimalFormat("0.######", java.text.DecimalFormatSymbols(Locale("ru"))).format(it) } ?: "") }
+    var problem by remember { mutableStateOf(false) }
+    var confirmBase by remember { mutableStateOf(false) }
+    val typed: BigDecimal? = rateText.replace(',', '.').filter { !it.isWhitespace() }.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+    val used = book.accounts.any { it.currency == code }
+    FormScreen(CurrencyCatalog.name(code), onBack, onSave = {
+        if (typed == null) problem = true else { container.store.setRate(code, typed); onBack() }
+    }) {
+        FormSection {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("1 $code =", fontSize = 18.sp)
+                OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 6) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95")
+                Text(CurrencyCatalog.symbol(book.baseCurrency), fontSize = 18.sp)
+            }
+        }
+        FormSection {
+            TextButton(onClick = { confirmBase = true }, enabled = typed != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.currency_make_base)) }
+        }
+        FooterText(stringResource(R.string.currency_make_base_footer, code))
+        if (book.currencies.any { it.code == code }) {
+            FormSection {
+                TextButton(onClick = { container.store.deleteCurrency(code); onBack() }, enabled = !used, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.currency_delete), color = HamyonTheme.colors.expense)
+                }
+            }
+            if (used) FooterText(stringResource(R.string.currency_in_use))
+        }
+    }
+    if (problem) MessageDialog(stringResource(R.string.err_rate), { problem = false })
+    if (confirmBase && typed != null) {
+        ConfirmDialog(
+            stringResource(R.string.currency_make_base_title, code),
+            stringResource(R.string.currency_make_base_message, code, rateText, CurrencyCatalog.symbol(book.baseCurrency)),
+            stringResource(R.string.currency_make_base),
+            onConfirm = { container.store.setRate(code, typed); container.store.changeBaseCurrency(code); onBack() },
+            onDismiss = { confirmBase = false }, destructive = false,
+        )
+    }
+}
+
+// MARK: Категории, метки, шаблоны
+
+@Composable
+fun CategoriesManager(onBack: () -> Unit) {
+    val nav = LocalNavigator.current
+    val book by bookState()
+    var kind by remember { mutableStateOf(CategoryKind.Expense) }
+    SubScreen(
+        stringResource(R.string.settings_categories), onBack,
+        actions = { TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=") }) { Text("＋", fontSize = 22.sp) } },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(kind == CategoryKind.Expense, { kind = CategoryKind.Expense }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.categories_expense)) }
+                SegmentedButton(kind == CategoryKind.Income, { kind = CategoryKind.Income }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.categories_income)) }
+            }
+            book.topCategories(kind).forEach { category ->
+                FormSection {
+                    ListRow(
+                        category.name, detail = if (category.hidden) "🙈" else null,
+                        leading = { IconBadge(category.icon, tagColor(category.color), 36.dp) },
+                        trailing = { TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=${category.id}") }) { Text("＋ " + stringResource(R.string.category_add_sub), fontSize = 12.sp) } },
+                    ) { nav.openRoute("categoryForm?id=${category.id}&kind=&parent=") }
+                    book.children(category.id).forEach { child ->
+                        ListRow(
+                            child.name, modifier = Modifier.padding(start = 24.dp), detail = if (child.hidden) "🙈" else null,
+                            leading = { IconBadge(child.icon, tagColor(child.color), 30.dp) },
+                        ) { nav.openRoute("categoryForm?id=${child.id}&kind=&parent=") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryForm(id: String, kindArg: String, parentArg: String, onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val book by bookState()
+    val existing = remember(id) { id.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }?.let { container.store.current.category(it) } }
+    val parent = remember(parentArg) { parentArg.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() } }
+    val kind = existing?.kind ?: if (kindArg == "income") CategoryKind.Income else CategoryKind.Expense
+    var draft by remember {
+        mutableStateOf(existing ?: Category(name = "", parentID = parent, kind = book.category(parent)?.kind ?: kind, icon = book.category(parent)?.icon ?: "star.fill", color = book.category(parent)?.color ?: book.categories.size))
+    }
+    var problem by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    FormScreen(stringResource(if (existing == null) R.string.category_new else R.string.category_edit), onBack, onSave = {
+        if (draft.name.isBlank()) problem = true else { container.store.save(draft.copy(name = draft.name.trim())); onBack() }
+    }) {
+        FormSection {
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name))
+            ToggleRow(stringResource(R.string.category_hide), draft.hidden, { draft = draft.copy(hidden = it) })
+        }
+        FormSection(title = stringResource(R.string.category_icon)) { IconChoice(draft.icon, tagColor(draft.color)) { draft = draft.copy(icon = it) } }
+        FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
+        if (existing != null) {
+            FormSection { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.category_delete), color = HamyonTheme.colors.expense) } }
+        }
+    }
+    if (problem) MessageDialog(stringResource(R.string.err_category_name), { problem = false })
+    if (confirmDelete && existing != null) {
+        ConfirmDialog(
+            stringResource(R.string.category_delete_title, existing.name), stringResource(R.string.category_delete_message), stringResource(R.string.delete),
+            onConfirm = { container.store.deleteCategory(existing.id); onBack() }, onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+@Composable
+fun LabelsManager(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val nav = LocalNavigator.current
+    val book by bookState()
+    var newName by remember { mutableStateOf("") }
+    FormScreen(stringResource(R.string.settings_labels), onBack) {
+        FormSection {
+            book.labels.forEach { label ->
+                ListRow(
+                    label.name, subtitle = if (label.archived) stringResource(R.string.accounts_archive) else null,
+                    leading = { Box(Modifier.size(14.dp).clip(CircleShape).background(tagColor(label.color))) },
+                ) { nav.openRoute("labelForm/${label.id}") }
+            }
+        }
+        FormSection(title = stringResource(R.string.new_label)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextFieldRow(newName, { newName = it }, stringResource(R.string.name_hint), Modifier.weight(1f))
+                TextButton(enabled = newName.isNotBlank(), onClick = {
+                    container.store.save(RecordLabel(name = newName.trim(), color = book.labels.size)); newName = ""
+                }) { Text(stringResource(R.string.add)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun LabelForm(id: String, onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val existing = remember(id) { runCatching { UUID.fromString(id) }.getOrNull()?.let { u -> container.store.current.labels.firstOrNull { it.id == u } } }
+    if (existing == null) { onBack(); return }
+    var draft by remember { mutableStateOf(existing) }
+    FormScreen(stringResource(R.string.label_edit), onBack, onSave = { container.store.save(draft.copy(name = draft.name.trim())); onBack() }) {
+        FormSection {
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name))
+            ToggleRow(stringResource(R.string.label_archive), draft.archived, { draft = draft.copy(archived = it) })
+        }
+        FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
+        FormSection { TextButton(onClick = { container.store.deleteLabel(existing.id); onBack() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.label_delete), color = HamyonTheme.colors.expense) } }
+    }
+}
+
+@Composable
+fun TemplatesManager(onBack: () -> Unit) {
+    val nav = LocalNavigator.current
+    val book by bookState()
+    val fmt = LocalMoneyFormat.current
+    SubScreen(stringResource(R.string.settings_templates), onBack, actions = { TextButton(onClick = { nav.openRoute("templateForm?id=") }) { Text("＋", fontSize = 22.sp) } }) { padding ->
+        Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (book.templates.isEmpty()) {
+                Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.template_empty_title), stringResource(R.string.template_empty_message), "doc.on.doc") }
+            } else FormSection {
+                book.templates.forEach { t ->
+                    ListRow(
+                        t.name, subtitle = book.category(t.categoryID)?.name,
+                        detail = if (t.amount > 0) fmt.money(t.amount, book.currencyOf(t.accountID)) else null,
+                    ) { nav.openRoute("templateForm?id=${t.id}") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TemplateForm(id: String, onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val book by bookState()
+    val existing = remember(id) { id.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }?.let { u -> container.store.current.templates.firstOrNull { it.id == u } } }
+    var draft by remember { mutableStateOf(existing ?: RecordTemplate(name = "", accountID = book.sortedAccounts().firstOrNull()?.id)) }
+    var amountText by remember { mutableStateOf(Money.editable(draft.amount)) }
+    var pickCategory by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf(false) }
+    FormScreen(stringResource(if (existing == null) R.string.template_new else R.string.template_edit), onBack, onSave = {
+        if (draft.name.isBlank()) problem = true else {
+            container.store.save(draft.copy(name = draft.name.trim(), amount = Money.parse(amountText) ?: 0)); onBack()
+        }
+    }) {
+        FormSection {
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                RecordType.entries.forEachIndexed { i, t ->
+                    SegmentedButton(draft.type == t, { draft = draft.copy(type = t, categoryID = if (t == RecordType.Transfer) null else draft.categoryID) }, SegmentedButtonDefaults.itemShape(i, 3)) {
+                        Text(com.azizov.hamyon.ui.components.recordTypeTitle(t), fontSize = 13.sp)
+                    }
+                }
+            }
+            OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.amount), Modifier.padding(vertical = 6.dp))
+        }
+        FormSection {
+            DropdownRow(
+                stringResource(if (draft.type == RecordType.Transfer) R.string.from_account else R.string.account),
+                book.account(draft.accountID)?.name ?: stringResource(R.string.choose),
+                book.sortedAccounts().map { it.id to it.name }, { draft = draft.copy(accountID = it) },
+            )
+            if (draft.type == RecordType.Transfer) {
+                DropdownRow(stringResource(R.string.to_account), book.account(draft.toAccountID)?.name ?: stringResource(R.string.choose), book.sortedAccounts().filter { it.id != draft.accountID }.map { it.id to it.name }, { draft = draft.copy(toAccountID = it) })
+            } else {
+                PickerRow(stringResource(R.string.category), book.category(draft.categoryID)?.name ?: stringResource(R.string.choose)) { pickCategory = true }
+            }
+            DropdownRow(stringResource(R.string.payment_method), paymentTypeTitle(draft.paymentType), com.azizov.hamyon.logic.PaymentType.entries.map { it to paymentTypeTitle(it) }, { draft = draft.copy(paymentType = it) })
+            TextFieldRow(draft.payee, { draft = draft.copy(payee = it) }, stringResource(R.string.payee_hint))
+            TextFieldRow(draft.note, { draft = draft.copy(note = it) }, stringResource(R.string.note_hint))
+        }
+        if (existing != null) FormSection { TextButton(onClick = { container.store.deleteTemplate(existing.id); onBack() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.template_delete), color = HamyonTheme.colors.expense) } }
+    }
+    if (pickCategory) CategoryPickerDialog(if (draft.type == RecordType.Income) CategoryKind.Income else CategoryKind.Expense, draft.categoryID, { draft = draft.copy(categoryID = it); pickCategory = false }, { pickCategory = false })
+    if (problem) MessageDialog(stringResource(R.string.err_template_name), { problem = false })
+}
+
+// MARK: Данные
+
+@Composable
+fun DataManager(onBack: () -> Unit) {
+    val container = LocalContainer.current
+    val context = LocalContext.current
+    val book by bookState()
+    val store = container.store
+    val plus = container.entitlements.isPlus
+    val nav = LocalNavigator.current
+    var message by remember { mutableStateOf<String?>(null) }
+    var restoreText by remember { mutableStateOf<String?>(null) }
+    var resetting by remember { mutableStateOf(false) }
+    var eraseAll by remember { mutableStateOf(false) }
+    var pickMonth by remember { mutableStateOf(false) }
+    var monthToErase by remember { mutableStateOf<Instant?>(null) }
+    var photoDelete by remember { mutableStateOf(false) }
+    var snapshots by remember { mutableStateOf(store.snapshots()) }
+    var photoBytes by remember { mutableStateOf(container.photos.totalBytes()) }
+    LaunchedEffect(book) { snapshots = store.snapshots() }
+
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) write(context, uri, store.backupText())?.let { message = context.getString(R.string.data_save_failed, it) } ?: run { message = context.getString(R.string.data_saved) }
+    }
+    val saveCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) write(context, uri, CsvExport.records(store.current))?.let { message = context.getString(R.string.data_save_failed, it) } ?: run { message = context.getString(R.string.data_saved) }
+    }
+    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("empty")
+                BookJson.decodeForStore(text)
+                restoreText = text
+            } catch (e: Exception) {
+                message = context.getString(R.string.data_not_backup, e.message ?: "")
+            }
+        }
+    }
+    val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.systemDefault()).format(Instant.now())
+
+    FormScreen(stringResource(R.string.settings_data), onBack) {
+        FormSection {
+            ListRow(stringResource(R.string.data_records_count), detail = book.records.size.toString())
+            ListRow(stringResource(R.string.data_accounts_count), detail = book.accounts.size.toString())
+            ListRow(stringResource(R.string.data_kept), detail = stringResource(R.string.data_kept_value))
+        }
+        FormSection(title = stringResource(R.string.data_backup)) {
+            ListRow(stringResource(R.string.data_backup_save), leading = { Text("⬇") }) { saveBackup.launch("Finance $stamp.json") }
+            ListRow(stringResource(R.string.data_backup_load), leading = { Text("⬆") }) { load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+        }
+        FooterText(stringResource(R.string.data_backup_footer))
+        if (snapshots.isNotEmpty()) {
+            FormSection(title = stringResource(R.string.data_snapshots)) {
+                snapshots.forEach { snapshot ->
+                    ListRow(
+                        DateTimeFormatter.ofPattern("d MMMM, HH:mm", Locale("ru")).withZone(ZoneId.systemDefault()).format(snapshot.date),
+                        detail = android.text.format.Formatter.formatShortFileSize(context, snapshot.bytes),
+                    ) {
+                        val text = runCatching { snapshot.file.readText() }.getOrNull()
+                        if (text != null && runCatching { BookJson.decodeForStore(text) }.isSuccess) restoreText = text
+                        else message = context.getString(R.string.data_snapshot_unreadable)
+                    }
+                }
+            }
+            FooterText(stringResource(R.string.data_snapshots_footer, Store.SNAPSHOT_LIMIT))
+        }
+        FormSection {
+            ListRow(stringResource(R.string.data_csv), leading = { Text(if (plus) "▦" else "🔒") }) {
+                if (plus) saveCsv.launch("Finance records $stamp.csv") else nav.paywall("Csv")
+            }
+        }
+        FooterText(stringResource(R.string.data_csv_footer))
+        if (photoBytes > 0) {
+            FormSection(title = stringResource(R.string.data_photos)) {
+                ListRow(stringResource(R.string.data_photos_used), detail = stringResource(R.string.data_photos_mb, photoBytes / 1_048_576, container.entitlements.photoLimitBytes / 1_048_576))
+                ListRow(stringResource(R.string.data_photos_delete)) { photoDelete = true }
+            }
+            FooterText(stringResource(R.string.data_photos_footer, Record.MAX_PHOTOS))
+        }
+        FormSection { TextButton(onClick = { resetting = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.data_reset), color = HamyonTheme.colors.expense) } }
+        FooterText(stringResource(R.string.data_reset_footer))
+    }
+
+    message?.let { MessageDialog(it, { message = null }, title = stringResource(R.string.settings_data)) }
+    restoreText?.let { text ->
+        ConfirmDialog(
+            stringResource(R.string.data_restore_title), stringResource(R.string.data_restore_message), stringResource(R.string.data_restore_confirm),
+            onConfirm = { message = try { store.restore(text); context.getString(R.string.data_restore_done) } catch (e: Exception) { context.getString(R.string.data_restore_failed, e.message ?: "") } },
+            onDismiss = { restoreText = null }, destructive = false,
+        )
+    }
+    if (photoDelete) ConfirmDialog(stringResource(R.string.data_photos_delete_title), stringResource(R.string.data_photos_delete_message), stringResource(R.string.delete), { store.deleteAllPhotos(); photoBytes = 0 }, { photoDelete = false })
+    if (resetting) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { resetting = false },
+            title = { Text(stringResource(R.string.data_reset_title)) },
+            text = { Text(stringResource(R.string.data_reset_message)) },
+            confirmButton = {
+                Column {
+                    if (book.records.isNotEmpty()) TextButton(onClick = { resetting = false; pickMonth = true }) { Text(stringResource(R.string.data_reset_month)) }
+                    TextButton(onClick = { resetting = false; eraseAll = true }) { Text(stringResource(R.string.data_reset_all), color = HamyonTheme.colors.expense) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { resetting = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), stringResource(R.string.data_reset_all_message), stringResource(R.string.data_reset_all), { store.eraseAll(); container.settings.update { it.copy(themeColor = ThemeColor.Green, appearance = AppearanceMode.System) } }, { eraseAll = false })
+    if (pickMonth) {
+        val months = book.records.map { com.azizov.hamyon.logic.AppCalendar.current.monthRange(it.date).start }.distinct().sortedDescending()
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pickMonth = false },
+            title = { Text(stringResource(R.string.data_pick_month)) },
+            text = { Column(Modifier.verticalScrollCompat()) { months.forEach { m -> TextButton(onClick = { pickMonth = false; monthToErase = m }) { Text(monthTitle(m)) } } } },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pickMonth = false }) { Text(stringResource(R.string.close)) } },
+        )
+    }
+    monthToErase?.let { month ->
+        ConfirmDialog(
+            stringResource(R.string.data_reset_month_title, monthTitle(month)), stringResource(R.string.data_reset_month_message), stringResource(R.string.data_reset_records),
+            onConfirm = { message = context.getString(R.string.data_erased_count, store.eraseRecords(month)) }, onDismiss = { monthToErase = null },
+        )
+    }
+}
+
+private fun write(context: Context, uri: android.net.Uri, text: String): String? = try {
+    context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(text) }
+    null
+} catch (e: Exception) {
+    e.message ?: "?"
+}

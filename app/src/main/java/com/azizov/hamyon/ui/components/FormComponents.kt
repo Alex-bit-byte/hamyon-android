@@ -1,0 +1,183 @@
+package com.azizov.hamyon.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.azizov.hamyon.R
+import com.azizov.hamyon.ui.format.IconCatalog
+import com.azizov.hamyon.ui.theme.AppColors
+import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.tagColor
+
+/** Экран формы: заголовок, прокручиваемое содержимое и кнопка сохранения сверху. */
+@Composable
+fun FormScreen(
+    title: String,
+    onBack: () -> Unit,
+    onSave: (() -> Unit)? = null,
+    saveLabel: String = stringResource(R.string.save),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SubScreen(
+        title, onBack,
+        actions = { if (onSave != null) TextButton(onClick = onSave) { Text(saveLabel, fontWeight = FontWeight.Bold) } },
+        modifier = Modifier.imePadding(),
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Row(
+        modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }.padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, Modifier.weight(1f))
+        Switch(checked, onChange, enabled = enabled)
+    }
+}
+
+@Composable
+fun FooterText(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier.padding(horizontal = 4.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun TextFieldRow(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null, singleLine: Boolean = true) {
+    OutlinedTextField(
+        value, onChange, modifier.fillMaxWidth().padding(vertical = 4.dp), label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } }, singleLine = singleLine,
+    )
+}
+
+/** Выбор цвета ярлыка: двенадцать кружков. */
+@Composable
+fun ColorChoice(selected: Int, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+        (0 until AppColors.count).chunked(6).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                row.forEach { i ->
+                    val tint = tagColor(i)
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(tint)
+                            .then(if (selected % AppColors.count == i) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                            .clickable { onSelect(i) },
+                        contentAlignment = Alignment.Center,
+                    ) { if (selected % AppColors.count == i) Text("✓", color = Color.White, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+    }
+}
+
+/** Выбор значка из списка. */
+@Composable
+fun IconChoice(selected: String, tint: Color, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+        IconCatalog.choices.chunked(7).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                row.forEach { name ->
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape)
+                            .background(if (name == selected) tint else tint.copy(alpha = 0.14f))
+                            .clickable { onSelect(name) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(IconCatalog.emoji(name), fontSize = 18.sp) }
+                }
+                repeat(7 - row.size) { Box(Modifier.size(40.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun ConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    destructive: Boolean = true,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); onConfirm() }) {
+                Text(confirmLabel, color = if (destructive) HamyonTheme.colors.expense else MaterialTheme.colorScheme.primary)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+fun MessageDialog(message: String, onDismiss: () -> Unit, title: String? = null) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = title?.let { { Text(it) } },
+        text = { Text(message) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
+    )
+}
+
+/** Строка списка с значком слева, названием, подписью и значением справа. */
+@Composable
+fun ListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    detail: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        trailing?.invoke()
+    }
+}

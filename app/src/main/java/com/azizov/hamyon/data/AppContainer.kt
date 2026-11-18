@@ -2,6 +2,10 @@ package com.azizov.hamyon.data
 
 import android.content.Context
 import com.azizov.hamyon.logic.Entitlements
+import com.azizov.hamyon.logic.Reminders
+import com.azizov.hamyon.system.BillingManager
+import com.azizov.hamyon.system.Notifier
+import com.azizov.hamyon.ui.format.MoneyFormat
 import com.azizov.hamyon.logic.NoticeInbox
 import com.azizov.hamyon.logic.NoticeStorage
 import com.azizov.hamyon.logic.Store
@@ -29,6 +33,27 @@ class AppContainer(context: Context) {
     /** Права: решает, что разрешено. Экраны спрашивают у него, а не «куплено ли». */
     val entitlements = Entitlements()
 
-    /** Подписка куплена через Google Play (заполнит этап подписки). */
-    @Volatile var billingPlus: Boolean = false
+    /** Покупка подписки через Google Play. */
+    val billing = BillingManager(context) { purchased -> settings.update { it.copy(plusPurchased = purchased) } }
+
+    /** Куда перейти по нажатию на уведомление (ключ цели), пока экран не обработал. */
+    val pendingTarget = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    /** Заблокировано ли приложение (вход по отпечатку, лицу или коду устройства). */
+    val locked = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    init {
+        // Бюджеты, которые изменение подвело к порогу или за лимит, сообщают о себе сразу.
+        store.onChange = { old, new ->
+            if (settings.current.remindBudgets) {
+                val alerts = Reminders.budgetAlerts(old, new)
+                if (alerts.isNotEmpty()) {
+                    inbox.add(alerts)
+                    alerts.forEach { Notifier.post(context, it) }
+                }
+            }
+        }
+        Notifier.createChannel(context)
+        Notifier.schedule(context)
+    }
 }

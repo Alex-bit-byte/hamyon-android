@@ -51,6 +51,9 @@ import com.azizov.hamyon.ui.screens.WidgetSettingsScreen
 import com.azizov.hamyon.ui.screens.SettingsRoutes
 import com.azizov.hamyon.ui.screens.PlanRoutes
 import com.azizov.hamyon.ui.screens.NotificationsScreen
+import com.azizov.hamyon.ui.screens.LockScreen
+import com.azizov.hamyon.ui.screens.openTarget
+import com.azizov.hamyon.ui.screens.SyncScreen
 import com.azizov.hamyon.ui.screens.PaywallScreen
 import com.azizov.hamyon.ui.theme.HamyonTheme
 
@@ -60,7 +63,7 @@ fun AppRoot() {
     val container = LocalContainer.current
     val settings by settingsState()
     val loaded by container.settings.settings.collectAsStateWithLifecycle()
-    container.entitlements.isPlus = settings.debugPlus || container.billingPlus
+    container.entitlements.isPlus = (com.azizov.hamyon.BuildConfig.DEBUG && settings.debugPlus) || settings.plusPurchased
     val color = if (container.entitlements.allows(settings.themeColor)) settings.themeColor else com.azizov.hamyon.logic.Entitlements.FREE_COLOR
     val appearance = if (container.entitlements.allows(settings.appearance)) settings.appearance else AppearanceMode.Dark
 
@@ -75,7 +78,11 @@ fun AppRoot() {
                 when {
                     blocked != null -> DataBlockedScreen(blocked)
                     !book.isSetUp -> OnboardingScreen()
-                    else -> MainNavigation()
+                    else -> Box(Modifier.fillMaxSize()) {
+                        MainNavigation()
+                        val locked by container.locked.collectAsStateWithLifecycle()
+                        if (locked && settings.requireUnlock) LockScreen { container.locked.value = false }
+                    }
                 }
             }
         }
@@ -93,6 +100,7 @@ private fun MainNavigation() {
     // Плановые платежи с автоматикой записываются при открытии и при возврате в приложение.
     LaunchedEffect(Unit) { container.store.runDuePayments() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { container.store.runDuePayments() }
+    val pending by container.pendingTarget.collectAsStateWithLifecycle()
 
     val navigator = remember(nav) {
         Navigator(
@@ -103,6 +111,12 @@ private fun MainNavigation() {
             back = { nav.popBackStack() },
             paywall = { feature -> nav.navigate("paywall/${feature ?: "none"}") },
         )
+    }
+    LaunchedEffect(pending) {
+        pending?.let { key ->
+            com.azizov.hamyon.logic.NoticeTarget.parse(key)?.let { openTarget(navigator, it) }
+            container.pendingTarget.value = null
+        }
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalNavigator provides navigator) {
         AppBackground {
@@ -194,6 +208,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
         composable("paywall/{feature}", listOf(navArgument("feature") { type = NavType.StringType })) {
             PaywallScreen(it.arguments?.getString("feature").orEmpty(), onBack = { nav.popBackStack() })
         }
+        composable("settings/sync") { SyncScreen(onBack = { nav.popBackStack() }) }
         SettingsRoutes(nav)
         PlanRoutes(nav)
     }

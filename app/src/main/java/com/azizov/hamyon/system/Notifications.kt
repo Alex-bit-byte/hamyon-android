@@ -1,0 +1,156 @@
+package com.azizov.hamyon.system
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.CoroutineWorker
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.azizov.hamyon.HamyonApp
+import com.azizov.hamyon.MainActivity
+import com.azizov.hamyon.R
+import com.azizov.hamyon.data.SettingsRepository
+import com.azizov.hamyon.logic.Book
+import com.azizov.hamyon.logic.BookJson
+import com.azizov.hamyon.logic.Notice
+import com.azizov.hamyon.logic.NoticeKind
+import com.azizov.hamyon.ui.format.MoneyFormat
+import java.io.File
+import java.time.Instant
+import java.util.concurrent.TimeUnit
+
+/** Текст уведомления по его виду и полям, из строковых ресурсов. */
+fun noticeText(context: Context, notice: Notice, format: MoneyFormat = MoneyFormat()): Pair<String, String> {
+    val amount = format.money(notice.amount, notice.currency, masked = false)
+    return when (notice.kind) {
+        NoticeKind.PaymentBefore, NoticeKind.PaymentDay -> {
+            val action = context.getString(if (notice.auto) R.string.notice_auto_payment else R.string.notice_confirm_in_plans)
+            context.getString(if (notice.kind == NoticeKind.PaymentBefore) R.string.notice_payment_before else R.string.notice_payment_day, notice.name) to
+                context.getString(R.string.notice_payment_body, amount, action)
+        }
+        NoticeKind.LoanBefore, NoticeKind.LoanDay -> {
+            val action = context.getString(if (notice.auto) R.string.notice_auto_loan else R.string.notice_confirm_in_plans)
+            context.getString(if (notice.kind == NoticeKind.LoanBefore) R.string.notice_loan_before else R.string.notice_loan_day) to
+                context.getString(R.string.notice_loan_body, notice.name, amount, action)
+        }
+        NoticeKind.DebtBefore, NoticeKind.DebtDay -> {
+            val who = context.getString(if (notice.lent) R.string.notice_debt_lent else R.string.notice_debt_borrowed, notice.name, amount)
+            context.getString(if (notice.kind == NoticeKind.DebtBefore) R.string.notice_debt_before else R.string.notice_debt_day) to who
+        }
+        NoticeKind.BudgetOver -> context.getString(R.string.notice_budget_over, notice.name) to
+            context.getString(R.string.notice_budget_over_body, amount, format.money(notice.limit, notice.currency, masked = false))
+        NoticeKind.BudgetWarn -> context.getString(R.string.notice_budget_warn, notice.name, notice.percent) to
+            context.getString(R.string.notice_budget_warn_body, format.money(notice.limit - notice.amount, notice.currency, masked = false))
+    }
+}
+
+object Notifier {
+    private const val CHANNEL = "reminders"
+    const val EXTRA_TARGET = "target"
+
+    fun createChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        }
+    }
+
+    fun granted(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /** Показывает уведомление сразу, если разрешено. */
+    fun post(context: Context, notice: Notice) {
+        if (!granted(context)) return
+        createChannel(context)
+        val (title, body) = noticeText(context, notice)
+        val open = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_TARGET, notice.targetKey)
+        }
+        val pending = PendingIntent.getActivity(context, notice.id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(title).setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(pending).setAutoCancel(true).build()
+        try {
+            context.getSystemService(NotificationManager::class.java).notify(notice.id.hashCode(), notification)
+        } catch (e: SecurityException) {
+            // Разрешение отозвано между проверкой и показом.
+        }
+    }
+
+    /** Раз в 15 минут проверяет, не пришло ли время напоминаний. Точные будильники не нужны. */
+    fun schedule(context: Context) {
+        val request = PeriodicWorkRequestBuilder<ReminderWorker>(15, TimeUnit.MINUTES).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork("reminders", ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+}
+
+/** Фоновая проверка: напоминания, чьё время настало, попадают в список и показываются как уведомления. */
+class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val context = applicationContext
+        val file = File(context.filesDir, "hamyon.json")
+        if (!file.exists()) return Result.success()
+        val book: Book = try { BookJson.decodeForStore(file.readText()) } catch (e: Exception) { return Result.success() }
+        if (!book.isSetUp) return Result.success()
+        val settings = SettingsRepository.load(context)
+        val container = (context as? HamyonApp)?.container
+        val inbox = container?.inbox ?: com.azizov.hamyon.logic.NoticeInbox(fileStorage(context))
+        val before = inbox.list.map { it.id }.toSet()
+        inbox.sync(book, Instant.now(), settings.remindPayments, settings.remindDebts, settings.remindLoans)
+        val posted = postedIds(context)
+        for (notice in inbox.list) {
+            if (notice.id !in before && notice.id !in posted) Notifier.post(context, notice)
+            posted += notice.id
+        }
+        savePosted(context, posted)
+        return Result.success()
+    }
+
+    private fun fileStorage(context: Context) = object : com.azizov.hamyon.logic.NoticeStorage {
+        private val f = File(context.filesDir, "inbox.json")
+        override fun load(): String? = if (f.exists()) f.readText() else null
+        override fun save(text: String) = f.writeText(text)
+    }
+
+    private fun postedIds(context: Context): MutableSet<String> {
+        val f = File(context.filesDir, "posted.txt")
+        return if (f.exists()) f.readLines().toMutableSet() else mutableSetOf()
+    }
+
+    private fun savePosted(context: Context, ids: Set<String>) {
+        File(context.filesDir, "posted.txt").writeText(ids.toList().takeLast(500).joinToString("\n"))
+    }
+}
+
+/** Разрешение на уведомления (Android 13+). */
+class NotificationPermission(val granted: Boolean, val request: () -> Unit)
+
+@Composable
+fun rememberNotificationPermission(): NotificationPermission {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(Notifier.granted(context)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    return NotificationPermission(granted) {
+        if (Build.VERSION.SDK_INT >= 33 && !granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}

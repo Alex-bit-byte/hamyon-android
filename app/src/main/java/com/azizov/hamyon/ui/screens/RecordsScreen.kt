@@ -135,7 +135,7 @@ fun RecordsScreen() {
             item {
                 OutlinedTextField(
                     vm.search, { vm.search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    placeholder = { Text(stringResource(if (plus) R.string.search_hint_plus else R.string.search_hint_free)) },
+                    placeholder = { Text(stringResource(if (plus) R.string.search_hint_plus else R.string.search_hint_free), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     leadingIcon = { Text("⌕", fontSize = 20.sp) },
                     trailingIcon = { if (vm.search.isNotEmpty()) TextButton(onClick = { vm.search = "" }) { Text("✕") } },
                     shape = RoundedCornerShape(50),

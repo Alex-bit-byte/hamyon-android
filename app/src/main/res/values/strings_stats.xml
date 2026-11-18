@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_balance">Баланс</string>
+    <string name="stats_spending">Расходы</string>
+    <string name="stats_overview">Обзор</string>
+    <string name="stats_report">Отчёт</string>
+    <string name="stats_accounts">Счета</string>
+    <string name="stats_all_accounts">Все счета статистики</string>
+    <string name="balance_at_end">Баланс на конец периода</string>
+    <string name="not_enough_data">Мало данных</string>
+    <string name="not_enough_data_message">График появится, когда наберётся несколько дней записей.</string>
+    <string name="balance_at_start">В начале периода</string>
+    <string name="change_word">Изменение</string>
+    <string name="spent_in_period">Потрачено за период</string>
+    <string name="received_in_period">Пришло за период</string>
+    <string name="no_expenses">Трат нет</string>
+    <string name="no_incomes">Доходов нет</string>
+    <string name="no_records_in_period">За выбранный период записей нет.</string>
+    <string name="forecast_end_period">Прогноз на конец периода</string>
+    <string name="forecast_now">Сейчас</string>
+    <string name="forecast_planned">Плановые платежи</string>
+    <string name="forecast_usual">Обычные доходы и траты</string>
+    <string name="forecast_note">Осталось дней: %1$d. Обычные — средний приход и уход за последние 90 дней без плановых платежей и долгов.</string>
+    <string name="income_and_expenses">Доходы и расходы</string>
+    <string name="no_records_short">Нет записей</string>
+    <string name="report_note">Проценты сравнивают с таким же периодом раньше: (сейчас − тогда) ÷ тогда.</string>
+    <string name="empty_chart_title">Пока пусто</string>
+    <string name="empty_chart_message">График появится, когда за период будут записи.</string>
+    <string name="overview_footnote">Свободные деньги: доходы минус долги, кредиты и бюджет. Пока в месяце нет дохода, они не считаются. Кредиты включают платежи по графику вперёд.</string>
+    <string name="overview_month">Месяц</string>
+    <string name="overview_debts">Долги</string>
+    <string name="overview_loans">Кредиты</string>
+    <string name="overview_budget">Бюджет</string>
+    <string name="overview_free">Свободные деньги</string>
+    <string name="overview_total">Итого</string>
+    <string name="show_more">Показать ещё</string>
+    <string name="hide_word">Скрыть</string>
+    <string name="plus_locked_hint">По подписке</string>
+    <string name="grid_view">Квадратиками</string>
+    <string name="list_view">Списком</string>
+</resources>

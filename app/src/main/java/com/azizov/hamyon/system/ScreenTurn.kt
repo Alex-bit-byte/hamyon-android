@@ -6,7 +6,7 @@ import android.content.res.Configuration
 
 /**
  * Поворот всего экрана вручную, чтобы обзор года показал таблицу, не поворачивая телефон
- * (на iPhone это `ScreenTurn`). Выход со страницы возвращает вертикальное положение.
+ * (на iPhone это `ScreenTurn`). Приложение всегда вертикальное; горизонтальным оно становится только по этой кнопке, выход со страницы возвращает вертикальное положение.
  */
 object ScreenTurn {
     fun isLandscape(activity: Activity): Boolean =
@@ -17,8 +17,8 @@ object ScreenTurn {
             if (isLandscape(activity)) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
     }
 
-    /** Снимает принудительное положение: экран снова следует за датчиком и настройками системы. */
+    /** Возвращает вертикальное положение: приложение само не поворачивается за датчиком, только по кнопке. */
     fun release(activity: Activity) {
-        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 }

@@ -48,7 +48,7 @@ object IconCatalog {
         "chart.bar" to Icons.Rounded.BarChart, "list.bullet" to Icons.Rounded.FormatListBulleted, "tray" to Icons.Rounded.Inbox,
         "tag" to Icons.Rounded.Sell, "tag.fill" to Icons.Rounded.Sell, "slider.horizontal.3" to Icons.Rounded.Tune,
         "paintpalette" to Icons.Rounded.Palette, "paintpalette.fill" to Icons.Rounded.Palette, "bell" to Icons.Rounded.Notifications,
-        "bell.badge.fill" to Icons.Rounded.NotificationsActive, "lock" to Icons.Rounded.Lock, "lock.fill" to Icons.Rounded.Lock,
+        "bell.badge.fill" to Icons.Rounded.NotificationsActive, "lock" to Icons.Rounded.Lock, "person.crop.circle" to Icons.Rounded.AccountCircle, "lock.fill" to Icons.Rounded.Lock,
         "externaldrive" to Icons.Rounded.Storage, "externaldrive.fill" to Icons.Rounded.Storage, "square.and.pencil" to Icons.Rounded.EditNote,
         "trash" to Icons.Rounded.Delete, "checkmark" to Icons.Rounded.Check, "doc.on.doc" to Icons.Rounded.ContentCopy,
         "doc.on.doc.fill" to Icons.Rounded.ContentCopy, "info.circle.fill" to Icons.Rounded.Info, "magnifyingglass" to Icons.Rounded.Search,

@@ -4,7 +4,15 @@
     <string name="sync_about">Данные хранятся в скрытой папке приложения на вашем Google Диске. Другие приложения и вы сами в Диске её не видите, своего сервера у приложения нет. Так одни и те же данные доступны на нескольких Android-устройствах. Между iPhone и Android синхронизации нет: переносите данные файлом резервной копии.</string>
     <string name="sync_enable">Войти через Google и включить</string>
     <string name="sync_now">Синхронизировать сейчас</string>
-    <string name="sync_disable">Отключить</string>
+    <string name="sync_sign_out">Выйти из аккаунта</string>
+    <string name="sync_sign_out_title">Выйти из аккаунта?</string>
+    <string name="sync_sign_out_message">Синхронизация остановится, аккаунт будет забыт. Данные на этом устройстве и копия на Диске останутся.</string>
+    <string name="sync_sign_out_delete">Выйти и удалить копию с Диска</string>
+    <string name="sync_sign_out_delete_title">Выйти и удалить копию?</string>
+    <string name="sync_sign_out_delete_message">Файл синхронизации исчезнет с вашего Диска, аккаунт будет забыт. Данные на этом устройстве останутся.</string>
+    <string name="settings_account">Аккаунт</string>
+    <string name="settings_sign_in">Войти через Google</string>
+    <string name="settings_sign_in_detail">Синхронизация</string>
     <string name="sync_account">Аккаунт: %1$s</string>
     <string name="sync_last">Последняя синхронизация: %1$s</string>
     <string name="sync_never">Синхронизации ещё не было</string>

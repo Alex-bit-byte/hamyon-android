@@ -226,6 +226,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FormSection {
+                val signedIn = settings.syncEnabled && settings.syncAccount.isNotEmpty()
+                if (signedIn) Item(stringResource(R.string.settings_account), "person.crop.circle", c.accent, settings.syncAccount, "settings/sync")
+                else Item(stringResource(R.string.settings_sign_in), "person.crop.circle", c.accent, null, "settings/sync")
+            }
+            FormSection {
                 Item(stringResource(R.string.settings_general), "slider.horizontal.3", tagColor(1), route = "settings/general")
                 Item(stringResource(R.string.settings_home), "square.grid.2x2.fill", tagColor(2), stringResource(R.string.settings_widgets), "widgets")
                 Item(stringResource(R.string.settings_theme), "paintpalette", c.accent, colorTitle(settings.themeColor), "settings/theme")

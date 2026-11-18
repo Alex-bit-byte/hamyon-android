@@ -43,6 +43,12 @@ fun SyncScreen(onBack: () -> Unit) {
     val status by sync.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmSignOutDelete by remember { mutableStateOf(false) }
+    fun forgetAccount() {
+        container.settings.update { it.copy(syncEnabled = false, syncAccount = "", lastSyncAt = 0L) }
+        sync.stopWatching()
+    }
 
     suspend fun proceed(access: Access, launch: (android.app.PendingIntent) -> Unit): Unit = when (access) {
         is Access.Granted -> {
@@ -82,11 +88,9 @@ fun SyncScreen(onBack: () -> Unit) {
                     },
                 )
                 TextButton(onClick = { enable() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.sync_now)) }
-                TextButton(onClick = {
-                    container.settings.update { it.copy(syncEnabled = false) }
-                    sync.stopWatching()
-                }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.sync_disable)) }
+                TextButton(onClick = { confirmSignOut = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.sync_sign_out)) }
                 TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.sync_delete_cloud), color = HamyonTheme.colors.expense) }
+                TextButton(onClick = { confirmSignOutDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.sync_sign_out_delete), color = HamyonTheme.colors.expense) }
             }
             FooterText(stringResource(R.string.sync_merge_note))
         }
@@ -104,6 +108,26 @@ fun SyncScreen(onBack: () -> Unit) {
                 }
             },
             onDismiss = { confirmDelete = false },
+        )
+    }
+    if (confirmSignOut) {
+        ConfirmDialog(
+            stringResource(R.string.sync_sign_out_title), stringResource(R.string.sync_sign_out_message), stringResource(R.string.sync_sign_out),
+            onConfirm = { forgetAccount() },
+            onDismiss = { confirmSignOut = false },
+        )
+    }
+    if (confirmSignOutDelete) {
+        ConfirmDialog(
+            stringResource(R.string.sync_sign_out_delete_title), stringResource(R.string.sync_sign_out_delete_message), stringResource(R.string.delete),
+            onConfirm = {
+                scope.launch {
+                    val access = sync.authorize()
+                    if (access is Access.Granted && sync.deleteCloudCopy(access.token)) forgetAccount()
+                    else if (access is Access.Failed) sync.reportError(access.message)
+                }
+            },
+            onDismiss = { confirmSignOutDelete = false },
         )
     }
 }

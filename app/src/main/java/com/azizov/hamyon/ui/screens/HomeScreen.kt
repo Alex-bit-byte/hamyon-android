@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -117,11 +118,11 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
     TabScreen(
         title = stringResource(R.string.tab_home),
         actions = {
-            TextButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
+            ActionButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
                 Icon(if (settings.hideAmounts) Glyphs.EyeSlash else Glyphs.Eye, contentDescription = stringResource(if (settings.hideAmounts) R.string.show_amounts else R.string.hide_amounts))
             }
-            TextButton(onClick = { nav.openRoute("notifications") }) { Icon(Glyphs.Bell, contentDescription = stringResource(R.string.notifications)) }
-            TextButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
+            ActionButton(onClick = { nav.openRoute("notifications") }) { Icon(Glyphs.Bell, contentDescription = stringResource(R.string.notifications)) }
+            ActionButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
         },
     ) { padding ->
         PullToAdd(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()), onAdd = { nav.openRecord(null, "expense", null) }) {

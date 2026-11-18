@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -89,4 +91,10 @@ fun SubScreen(
         content = content,
     )
     }
+}
+
+/** Кнопка-значок в шапке экрана: узкая, чтобы значки стояли плотнее. */
+@Composable
+fun ActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+    IconButton(onClick, modifier.size(36.dp), enabled = enabled) { content() }
 }

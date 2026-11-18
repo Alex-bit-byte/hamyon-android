@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -156,8 +157,8 @@ fun PlanningScreen() {
     TabScreen(
         stringResource(R.string.tab_plans),
         actions = {
-            TextButton(onClick = { container.settings.update { it.copy(planningAsList = !it.planningAsList) } }) { Icon(if (settings.planningAsList) Glyphs.Grid else Glyphs.List, contentDescription = null) }
-            TextButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
+            ActionButton(onClick = { container.settings.update { it.copy(planningAsList = !it.planningAsList) } }) { Icon(if (settings.planningAsList) Glyphs.Grid else Glyphs.List, contentDescription = null) }
+            ActionButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
         },
     ) { padding ->
         LazyColumn(

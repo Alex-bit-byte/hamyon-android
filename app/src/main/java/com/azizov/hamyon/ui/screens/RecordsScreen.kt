@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -126,12 +127,12 @@ fun RecordsScreen() {
     TabScreen(
         title = stringResource(R.string.tab_records),
         actions = {
-            TextButton(onClick = {
+            ActionButton(onClick = {
                 vm.calendarShown = !vm.calendarShown
                 vm.selectedDay = null
                 if (vm.calendarShown && vm.period.mode != PeriodMode.Month) vm.period = Period(PeriodMode.Month, Instant.now())
             }) { Icon(if (vm.calendarShown) Glyphs.List else Glyphs.Calendar, contentDescription = stringResource(if (vm.calendarShown) R.string.as_list else R.string.calendar)) }
-            TextButton(onClick = { editingFilter = true }) {
+            ActionButton(onClick = { editingFilter = true }) {
                 Icon(if (vm.filter.isNarrowed) Glyphs.FilterOn else Glyphs.Filter, contentDescription = stringResource(R.string.filter), tint = if (vm.filter.isNarrowed) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurface)
             }
         },

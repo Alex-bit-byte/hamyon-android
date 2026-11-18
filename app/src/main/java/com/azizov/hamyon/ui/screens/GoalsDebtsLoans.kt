@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -102,7 +103,7 @@ import kotlin.math.roundToInt
 
 @Composable
 private fun ListScreen(title: String, onBack: () -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
-    SubScreen(title, onBack, actions = { TextButton(onClick = onAdd) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
+    SubScreen(title, onBack, actions = { ActionButton(onClick = onAdd) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
         com.azizov.hamyon.ui.components.PullToAdd(Modifier.fillMaxSize(), onAdd = onAdd) { content(padding) }
     }
 }
@@ -326,7 +327,7 @@ fun DebtDetailScreen(id: String, onBack: () -> Unit) {
     var confirm by remember { mutableStateOf<String?>(null) }
     if (debt == null) { SubScreen(stringResource(R.string.plans_debts), onBack) {}; return }
     val currency = book.currencyOf(debt.accountID)
-    SubScreen(debt.person, onBack, actions = { TextButton(onClick = { nav.openRoute("debtForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
+    SubScreen(debt.person, onBack, actions = { ActionButton(onClick = { nav.openRoute("debtForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(Modifier.fillMaxWidth()) {
@@ -497,7 +498,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
     if (loan == null) { SubScreen(stringResource(R.string.plans_loans), onBack) {}; return }
     val summary = remember(book, loan) { book.summary(loan) }
     val currency = book.currencyOf(loan.accountID)
-    SubScreen(loan.name, onBack, actions = { TextButton(onClick = { nav.openRoute("loanForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
+    SubScreen(loan.name, onBack, actions = { ActionButton(onClick = { nav.openRoute("loanForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(Modifier.fillMaxWidth()) {

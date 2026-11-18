@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -434,7 +435,7 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
     val balances = remember(book, accountId) { book.runningBalances(accountId) }
     SubScreen(
         account.name, onBack,
-        actions = { TextButton(onClick = { nav.openRoute("accountForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } },
+        actions = { ActionButton(onClick = { nav.openRoute("accountForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } },
         floatingActionButton = {
             androidx.compose.material3.FloatingActionButton(onClick = { nav.openRecord(null, "expense", id) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
         },
@@ -684,7 +685,7 @@ fun CategoriesManager(onBack: () -> Unit) {
     var kind by remember { mutableStateOf(CategoryKind.Expense) }
     SubScreen(
         stringResource(R.string.settings_categories), onBack,
-        actions = { TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=") }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } },
+        actions = { ActionButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=") }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } },
     ) { padding ->
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -794,7 +795,7 @@ fun TemplatesManager(onBack: () -> Unit) {
     val nav = LocalNavigator.current
     val book by bookState()
     val fmt = LocalMoneyFormat.current
-    SubScreen(stringResource(R.string.settings_templates), onBack, actions = { TextButton(onClick = { nav.openRoute("templateForm?id=") }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
+    SubScreen(stringResource(R.string.settings_templates), onBack, actions = { ActionButton(onClick = { nav.openRoute("templateForm?id=") }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (book.templates.isEmpty()) {
                 Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.template_empty_title), stringResource(R.string.template_empty_message), "doc.on.doc") }

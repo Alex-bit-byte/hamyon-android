@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -132,16 +133,16 @@ fun StatisticsScreen() {
         title = stringResource(R.string.tab_statistics),
         actions = {
             if (vm.page == StatsPage.Flow && activity != null) {
-                TextButton(onClick = { com.azizov.hamyon.system.ScreenTurn.turn(activity) }) {
+                ActionButton(onClick = { com.azizov.hamyon.system.ScreenTurn.turn(activity) }) {
                     Icon(Glyphs.Rotate, contentDescription = stringResource(R.string.stats_rotate))
                 }
             }
             if (vm.page == StatsPage.Spending) {
-                TextButton(onClick = { container.settings.update { it.copy(spendingAsGrid = !it.spendingAsGrid) } }) {
+                ActionButton(onClick = { container.settings.update { it.copy(spendingAsGrid = !it.spendingAsGrid) } }) {
                     Icon(if (settings.spendingAsGrid) Glyphs.List else Glyphs.Grid, contentDescription = null)
                 }
             }
-            TextButton(onClick = { accountMenu = true }) {
+            ActionButton(onClick = { accountMenu = true }) {
                 Icon(Glyphs.Wallet, contentDescription = stringResource(R.string.stats_accounts), tint = if (vm.accountIDs.isEmpty()) LocalContentColor.current else HamyonTheme.colors.accent)
                 DropdownMenu(accountMenu, { accountMenu = false }) {
                     DropdownMenuItem(

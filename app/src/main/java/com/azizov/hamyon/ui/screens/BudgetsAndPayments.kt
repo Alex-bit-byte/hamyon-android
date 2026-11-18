@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -134,7 +135,7 @@ fun repeatTitle(u: RepeatUnit) = stringResource(
 /** Заголовок раздела планов: «+» создаёт новое, если лимит подписки позволяет, иначе открывается экран подписки. */
 @Composable
 private fun PlanListScreen(title: String, onBack: () -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
-    SubScreen(title, onBack, actions = { TextButton(onClick = onAdd) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
+    SubScreen(title, onBack, actions = { ActionButton(onClick = onAdd) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
         com.azizov.hamyon.ui.components.PullToAdd(Modifier.fillMaxSize(), onAdd = onAdd) { content(padding) }
     }
 }
@@ -182,7 +183,7 @@ fun BudgetDetailScreen(id: String, onBack: () -> Unit) {
     val last = calendar.plus(status.range.end, -1, ChronoUnit.DAYS)
     val title = "${shortDayMonth(status.range.start)} – ${shortDayMonth(last)}"
     val fmt = LocalMoneyFormat.current
-    SubScreen(budget.name, onBack, actions = { TextButton(onClick = { nav.openRoute("budgetForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
+    SubScreen(budget.name, onBack, actions = { ActionButton(onClick = { nav.openRoute("budgetForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(Modifier.fillMaxWidth()) {

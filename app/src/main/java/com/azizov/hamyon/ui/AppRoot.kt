@@ -129,9 +129,9 @@ private fun MainNavigation() {
     val navigator = remember(nav) {
         Navigator(
             openRecord = { id, type, account ->
-                nav.navigate("record?id=${id ?: ""}&type=${type ?: ""}&account=${account ?: ""}")
+                nav.navigate("record?id=${id ?: ""}&type=${type ?: ""}&account=${account ?: ""}") { launchSingleTop = true }
             },
-            openRoute = { nav.navigate(it) },
+            openRoute = { nav.navigate(it) { launchSingleTop = true } },
             back = { nav.popBackStack() },
             paywall = { feature -> nav.navigate("paywall/${feature ?: "none"}") },
         )

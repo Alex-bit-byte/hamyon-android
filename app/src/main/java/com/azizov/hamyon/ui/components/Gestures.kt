@@ -149,11 +149,28 @@ private fun ActionButton(action: SwipeAction, width: Float, onClick: () -> Unit)
 @Composable
 fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, onAdd: () -> Unit, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    val threshold = with(density) { 85.dp.toPx() }
+    // Порог выше прежнего: случайная прокрутка к началу списка форму не открывает.
+    val threshold = with(density) { 120.dp.toPx() }
     val haptic = LocalHapticFeedback.current
     var pull by remember { mutableFloatStateOf(0f) }
     var armed by remember { mutableStateOf(false) }
     val currentAdd by androidx.compose.runtime.rememberUpdatedState(onAdd)
+    // Жест засчитывается, только если он начался у самого верха: пока палец двигал список, жест не считается.
+    var listMoved by remember { mutableStateOf(false) }
+    var lastFired by remember { mutableStateOf(0L) }
+
+    fun endGesture() {
+        val fire = armed && !listMoved
+        pull = 0f
+        armed = false
+        listMoved = false
+        val now = System.currentTimeMillis()
+        // Не чаще раза в 1,5 секунды: форма не должна открываться несколько раз подряд.
+        if (fire && now - lastFired > 1500) {
+            lastFired = now
+            currentAdd()
+        }
+    }
 
     val connection = remember(enabled) {
         object : NestedScrollConnection {
@@ -169,8 +186,10 @@ fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, onAdd: () 
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (enabled && source == NestedScrollSource.UserInput && available.y > 0f) {
-                    pull += available.y * 0.55f
+                // Считаем только движение пальцем; инерция прокрутки жест не портит.
+                if (consumed.y != 0f && source == NestedScrollSource.UserInput) listMoved = true
+                if (enabled && !listMoved && source == NestedScrollSource.UserInput && available.y > 0f) {
+                    pull += available.y * 0.5f
                     val now = pull >= threshold
                     if (now && !armed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     armed = now
@@ -180,12 +199,13 @@ fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, onAdd: () 
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pull > 0f) {
-                    val fire = armed
-                    pull = 0f
-                    armed = false
-                    if (fire) currentAdd()
-                }
+                endGesture()
+                return Velocity.Zero
+            }
+
+            // Инерция закончилась: следующий жест начинается с чистого листа.
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                listMoved = false
                 return Velocity.Zero
             }
         }

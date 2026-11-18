@@ -1,5 +1,10 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,7 +45,7 @@ fun TabScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                actions = actions,
+                actions = { HeaderActions(actions) },
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
             )
@@ -81,7 +86,7 @@ fun SubScreen(
                         }
                     }
                 },
-                actions = actions,
+                actions = { HeaderActions(actions) },
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
             )
@@ -96,5 +101,21 @@ fun SubScreen(
 /** Кнопка-значок в шапке экрана: узкая, чтобы значки стояли плотнее. */
 @Composable
 fun ActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
-    IconButton(onClick, modifier.size(36.dp), enabled = enabled) { content() }
+    IconButton(onClick, modifier.size(width = 38.dp, height = 40.dp), enabled = enabled) { content() }
 }
+
+/** Подложка под значками шапки: полупрозрачная таблетка с тонкой линией, как на iPhone. Пустая группа не видна. */
+@Composable
+private fun HeaderActions(actions: @Composable RowScope.() -> Unit) {
+    val c = com.azizov.hamyon.ui.theme.HamyonTheme.colors
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    androidx.compose.foundation.layout.Row(
+        Modifier
+            .padding(end = 8.dp)
+            .androidx_clipBackground(pill, c.card.copy(alpha = 0.92f), c.stroke),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { actions() }
+}
+
+private fun Modifier.androidx_clipBackground(shape: androidx.compose.ui.graphics.Shape, fill: Color, line: Color): Modifier =
+    this.clip(shape).background(fill, shape).border(androidx.compose.foundation.BorderStroke(1.dp, line), shape)

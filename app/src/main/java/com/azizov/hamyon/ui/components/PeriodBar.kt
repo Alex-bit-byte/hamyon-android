@@ -64,7 +64,7 @@ fun PeriodBar(period: Period, onChange: (Period) -> Unit, modifier: Modifier = M
 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         IconButton(onClick = { onChange(period.shifted(-1, calendar)) }, enabled = period.mode != PeriodMode.All) {
-            Text("‹", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.alpha(if (period.mode == PeriodMode.All) 0.3f else 1f))
+            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Left, contentDescription = stringResource(R.string.period_previous), modifier = Modifier.alpha(if (period.mode == PeriodMode.All) 0.3f else 1f))
         }
         Row(
             Modifier
@@ -94,7 +94,7 @@ fun PeriodBar(period: Period, onChange: (Period) -> Unit, modifier: Modifier = M
             }
         }
         IconButton(onClick = { onChange(period.shifted(1, calendar)) }, enabled = !atNow) {
-            Text("›", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.alpha(if (atNow) 0.3f else 1f))
+            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Right, contentDescription = stringResource(R.string.period_next), modifier = Modifier.alpha(if (atNow) 0.3f else 1f))
         }
     }
 

@@ -1,6 +1,16 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
+import com.azizov.hamyon.ui.components.SwipeAction
+import com.azizov.hamyon.ui.components.SwipeActionRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -92,7 +102,9 @@ import kotlin.math.roundToInt
 
 @Composable
 private fun ListScreen(title: String, onBack: () -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
-    SubScreen(title, onBack, actions = { TextButton(onClick = onAdd) { Text("＋", fontSize = 22.sp) } }, content = content)
+    SubScreen(title, onBack, actions = { TextButton(onClick = onAdd) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
+        com.azizov.hamyon.ui.components.PullToAdd(Modifier.fillMaxSize(), onAdd = onAdd) { content(padding) }
+    }
 }
 
 @Composable
@@ -122,24 +134,32 @@ fun GoalsScreen(onBack: () -> Unit) {
                     item { Text(goalStateTitle(state), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     goals.forEach { goal ->
                         item(key = goal.id) {
-                            Card(Modifier.fillMaxWidth()) {
-                                GoalSummary(goal, book.baseCurrency) { nav.openRoute("goalForm?id=${goal.id}") }
-                                val monthly = monthlyNeeded(goal)
-                                if (state == GoalState.Active && monthly != null) {
-                                    Text(stringResource(R.string.goal_monthly, LocalMoneyFormat.current.money(monthly, book.baseCurrency)), fontSize = 12.sp, color = c.savingsButton, modifier = Modifier.padding(top = 6.dp))
-                                }
-                                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    when (state) {
-                                        GoalState.Active, GoalState.Paused -> {
-                                            if (goal.saved > 0) OutlinedButton(onClick = { nav.openRoute("goalMoney/${goal.id}?withdraw=true") }) { Text(stringResource(R.string.goal_withdraw)) }
-                                            Button(onClick = { nav.openRoute("goalMoney/${goal.id}?withdraw=false") }, colors = ButtonDefaults.buttonColors(containerColor = c.savingsButton, contentColor = androidx.compose.ui.graphics.Color.White)) { Text("＋ " + stringResource(R.string.goal_deposit)) }
-                                            TextButton(onClick = { container.store.save(goal.copy(state = if (state == GoalState.Active) GoalState.Paused else GoalState.Active)) }) {
-                                                Text(stringResource(if (state == GoalState.Active) R.string.goal_pause else R.string.goal_resume))
-                                            }
+                            val deposit = SwipeAction(stringResource(R.string.goal_deposit), Glyphs.Plus, c.savingsButton) { nav.openRoute("goalMoney/${goal.id}?withdraw=false") }
+                            val trailing = when (state) {
+                                GoalState.Reached -> listOf(
+                                    SwipeAction(stringResource(R.string.goal_repeat), Glyphs.Repeat, c.balance) {
+                                        if (container.entitlements.canAdd(PlusFeature.Goals, book)) container.store.repeatGoal(goal.id) else nav.paywall("Goals")
+                                    },
+                                    SwipeAction(stringResource(R.string.delete), Glyphs.Trash, c.expense) { deleting = goal },
+                                )
+                                GoalState.Active -> listOf(SwipeAction(stringResource(R.string.goal_pause), Glyphs.Pause, c.loan) { container.store.save(goal.copy(state = GoalState.Paused)) })
+                                GoalState.Paused -> listOf(SwipeAction(stringResource(R.string.goal_resume), Glyphs.Play, c.income) { container.store.save(goal.copy(state = GoalState.Active)) })
+                            }
+                            Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+                                SwipeActionRow(leading = if (state == GoalState.Reached) emptyList() else listOf(deposit), trailing = trailing, fullSwipe = false) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        GoalSummary(goal, book.baseCurrency) { nav.openRoute("goalForm?id=${goal.id}") }
+                                        val monthly = monthlyNeeded(goal)
+                                        if (state == GoalState.Active && monthly != null) {
+                                            Text(stringResource(R.string.goal_monthly, LocalMoneyFormat.current.money(monthly, book.baseCurrency)), fontSize = 12.sp, color = c.savingsButton, modifier = Modifier.padding(top = 6.dp))
                                         }
-                                        GoalState.Reached -> {
-                                            TextButton(onClick = { if (container.entitlements.canAdd(PlusFeature.Goals, book)) container.store.repeatGoal(goal.id) else nav.paywall("Goals") }) { Text("↻ " + stringResource(R.string.goal_repeat)) }
-                                            TextButton(onClick = { deleting = goal }) { Text(stringResource(R.string.delete), color = c.expense) }
+                                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            if (state != GoalState.Reached) {
+                                                if (goal.saved > 0) OutlinedButton(onClick = { nav.openRoute("goalMoney/${goal.id}?withdraw=true") }) { Text(stringResource(R.string.goal_withdraw)) }
+                                                Button(onClick = { nav.openRoute("goalMoney/${goal.id}?withdraw=false") }, colors = ButtonDefaults.buttonColors(containerColor = c.savingsButton, contentColor = androidx.compose.ui.graphics.Color.White)) {
+                                                    Icon(Glyphs.Plus, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.goal_deposit))
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -229,7 +249,7 @@ fun GoalMoneyScreen(id: String, withdrawStart: Boolean, onBack: () -> Unit) {
         }
         if (goal.saved > 0) {
             FormSection {
-                TextButton(onClick = { container.store.completeGoal(goal.id, accountId); onBack() }, Modifier.fillMaxWidth()) { Text("✓  " + stringResource(R.string.goal_complete)) }
+                TextButton(onClick = { container.store.completeGoal(goal.id, accountId); onBack() }, Modifier.fillMaxWidth()) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.goal_complete)) }
             }
             FooterText(stringResource(R.string.goal_complete_hint))
         }
@@ -306,7 +326,7 @@ fun DebtDetailScreen(id: String, onBack: () -> Unit) {
     var confirm by remember { mutableStateOf<String?>(null) }
     if (debt == null) { SubScreen(stringResource(R.string.plans_debts), onBack) {}; return }
     val currency = book.currencyOf(debt.accountID)
-    SubScreen(debt.person, onBack, actions = { TextButton(onClick = { nav.openRoute("debtForm?id=$id") }) { Text("✎", fontSize = 20.sp) } }) { padding ->
+    SubScreen(debt.person, onBack, actions = { TextButton(onClick = { nav.openRoute("debtForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(Modifier.fillMaxWidth()) {
@@ -320,7 +340,7 @@ fun DebtDetailScreen(id: String, onBack: () -> Unit) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     if (debt.state == DebtState.Active) {
-                        TextButton(onClick = { nav.openRoute("repayment/$id") }, Modifier.fillMaxWidth()) { Text("＋ " + stringResource(R.string.debt_add_repayment)) }
+                        TextButton(onClick = { nav.openRoute("repayment/$id") }, Modifier.fillMaxWidth()) { Icon(Glyphs.Plus, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.debt_add_repayment)) }
                         if (debt.direction == DebtDirection.Lent) TextButton(onClick = { confirm = "forgive" }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.debt_forgive)) }
                         TextButton(onClick = { confirm = "close" }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.debt_close)) }
                     } else {
@@ -477,7 +497,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
     if (loan == null) { SubScreen(stringResource(R.string.plans_loans), onBack) {}; return }
     val summary = remember(book, loan) { book.summary(loan) }
     val currency = book.currencyOf(loan.accountID)
-    SubScreen(loan.name, onBack, actions = { TextButton(onClick = { nav.openRoute("loanForm?id=$id") }) { Text("✎", fontSize = 20.sp) } }) { padding ->
+    SubScreen(loan.name, onBack, actions = { TextButton(onClick = { nav.openRoute("loanForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(Modifier.fillMaxWidth()) {
@@ -497,7 +517,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
                     Card(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.loan_next_payment) + " · " + dayTitle(androidx.compose.ui.platform.LocalContext.current, next.date), fontWeight = FontWeight.SemiBold)
                         MoneyText(next.payment, currency, fontSize = 22f, weight = FontWeight.Bold, modifier = Modifier.padding(vertical = 6.dp))
-                        Button(onClick = { container.store.payNextInstallment(loan.id); container.inbox.dismiss(NoticeTarget.Loan(loan.id)) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White)) { Text("✓  " + stringResource(R.string.loan_payment_record)) }
+                        Button(onClick = { container.store.payNextInstallment(loan.id); container.inbox.dismiss(NoticeTarget.Loan(loan.id)) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.loan_payment_record)) }
                         TextButton(onClick = { nav.openRoute("loanExtra/$id") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.loan_extra)) }
                     }
                 }
@@ -511,7 +531,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
                                 Text(shortDate(i.date), color = if (i.isPaid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                                 Text(stringResource(R.string.loan_installment_row, "#${i.index + 1}", fmt.money(i.principal, currency), fmt.money(i.interest, currency)), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text((if (i.isPaid) "✓ " else "") + fmt.money(i.payment, currency), fontWeight = FontWeight.SemiBold, color = if (i.isPaid) c.income else MaterialTheme.colorScheme.onSurface)
+                            Text(fmt.money(i.payment, currency), fontWeight = FontWeight.SemiBold, color = if (i.isPaid) c.income else MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }

@@ -1,7 +1,17 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import com.azizov.hamyon.ui.components.SwipeAction
+import com.azizov.hamyon.ui.components.SwipeActionRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -124,7 +134,9 @@ fun repeatTitle(u: RepeatUnit) = stringResource(
 /** Заголовок раздела планов: «+» создаёт новое, если лимит подписки позволяет, иначе открывается экран подписки. */
 @Composable
 private fun PlanListScreen(title: String, onBack: () -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
-    SubScreen(title, onBack, actions = { TextButton(onClick = onAdd) { Text("＋", fontSize = 22.sp) } }, content = content)
+    SubScreen(title, onBack, actions = { TextButton(onClick = onAdd) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
+        com.azizov.hamyon.ui.components.PullToAdd(Modifier.fillMaxSize(), onAdd = onAdd) { content(padding) }
+    }
 }
 
 private fun Instant.dateOnlyMonthEnd(): Instant = AppCalendar.current.monthRange(this).end
@@ -170,16 +182,16 @@ fun BudgetDetailScreen(id: String, onBack: () -> Unit) {
     val last = calendar.plus(status.range.end, -1, ChronoUnit.DAYS)
     val title = "${shortDayMonth(status.range.start)} – ${shortDayMonth(last)}"
     val fmt = LocalMoneyFormat.current
-    SubScreen(budget.name, onBack, actions = { TextButton(onClick = { nav.openRoute("budgetForm?id=$id") }) { Text("✎", fontSize = 20.sp) } }) { padding ->
+    SubScreen(budget.name, onBack, actions = { TextButton(onClick = { nav.openRoute("budgetForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     if (budget.period != BudgetPeriod.Once) {
                         val atNow = Instant.now() in status.range
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(onClick = { anchor = calendar.plus(anchor, -1, unit) }) { Text("‹", fontSize = 24.sp) }
+                            TextButton(onClick = { anchor = calendar.plus(anchor, -1, unit) }) { Icon(Glyphs.Left, contentDescription = null) }
                             Text(title, fontWeight = FontWeight.SemiBold)
-                            TextButton(onClick = { anchor = calendar.plus(anchor, 1, unit) }, enabled = !atNow) { Text("›", fontSize = 24.sp) }
+                            TextButton(onClick = { anchor = calendar.plus(anchor, 1, unit) }, enabled = !atNow) { Icon(Glyphs.Right, contentDescription = null) }
                         }
                     } else Text(title, fontWeight = FontWeight.SemiBold)
                     HeroAmount(
@@ -248,8 +260,8 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 Text(stringResource(R.string.budget_alert, draft.alertPercent), Modifier.weight(1f))
-                TextButton(onClick = { draft = draft.copy(alertPercent = (draft.alertPercent - 5).coerceAtLeast(10)) }) { Text("−", fontSize = 20.sp) }
-                TextButton(onClick = { draft = draft.copy(alertPercent = (draft.alertPercent + 5).coerceAtMost(100)) }) { Text("＋", fontSize = 20.sp) }
+                TextButton(onClick = { draft = draft.copy(alertPercent = (draft.alertPercent - 5).coerceAtLeast(10)) }) { Icon(Glyphs.Minus, contentDescription = null) }
+                TextButton(onClick = { draft = draft.copy(alertPercent = (draft.alertPercent + 5).coerceAtMost(100)) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
             }
         }
         FormSection(title = stringResource(R.string.budget_categories)) {
@@ -291,7 +303,7 @@ fun CheckRow(title: String, icon: String?, tint: androidx.compose.ui.graphics.Co
     ) {
         if (badge != null) badge() else if (icon != null) IconBadge(icon, tint, if (indented) 24.dp else 28.dp)
         Text(title, Modifier.weight(1f), fontSize = if (indented) 14.sp else 16.sp)
-        Text(if (on) "●" else "○", color = if (on) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (on) Glyphs.RadioOn else Glyphs.Radio, contentDescription = null, tint = if (on) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -327,14 +339,26 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
                 item { Text(stringResource(R.string.planned_upcoming), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 active.forEach { (payment, date) ->
                     item(key = payment.id) {
-                        Card(Modifier.fillMaxWidth()) {
-                            val line = stringResource(if (payment.autoConfirm) R.string.planned_auto else R.string.planned_manual)
-                            PlannedRow(payment, date, book, onClick = { nav.openRoute("plannedForm?id=${payment.id}") })
-                            Text(line, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (payment.id in dueIds) {
-                                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Button(onClick = { container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)) }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White)) { Text("✓  " + stringResource(R.string.planned_record)) }
-                                    OutlinedButton(onClick = { container.store.skipPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)) }, Modifier.weight(1f)) { Text(stringResource(R.string.planned_skip)) }
+                        val recordAction = SwipeAction(stringResource(R.string.planned_record), Glyphs.Check, c.income) {
+                            container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id))
+                        }
+                        val skipAction = SwipeAction(stringResource(R.string.planned_skip), Glyphs.Skip, c.loan) {
+                            container.store.skipPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id))
+                        }
+                        Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+                            SwipeActionRow(leading = listOf(recordAction), trailing = listOf(skipAction)) {
+                                Column(Modifier.padding(16.dp)) {
+                                    val line = stringResource(if (payment.autoConfirm) R.string.planned_auto else R.string.planned_manual)
+                                    PlannedRow(payment, date, book, onClick = { nav.openRoute("plannedForm?id=${payment.id}") })
+                                    Text(line, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (payment.id in dueIds) {
+                                        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Button(onClick = recordAction.onClick, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White)) {
+                                                Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.planned_record))
+                                            }
+                                            OutlinedButton(onClick = skipAction.onClick, Modifier.weight(1f)) { Text(stringResource(R.string.planned_skip)) }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -409,8 +433,8 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
             if (draft.repeatUnit != RepeatUnit.None) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.planned_every, draft.repeatEvery, unitName), Modifier.weight(1f))
-                    TextButton(onClick = { draft = draft.copy(repeatEvery = (draft.repeatEvery - 1).coerceAtLeast(1)) }) { Text("−", fontSize = 20.sp) }
-                    TextButton(onClick = { draft = draft.copy(repeatEvery = (draft.repeatEvery + 1).coerceAtMost(36)) }) { Text("＋", fontSize = 20.sp) }
+                    TextButton(onClick = { draft = draft.copy(repeatEvery = (draft.repeatEvery - 1).coerceAtLeast(1)) }) { Icon(Glyphs.Minus, contentDescription = null) }
+                    TextButton(onClick = { draft = draft.copy(repeatEvery = (draft.repeatEvery + 1).coerceAtMost(36)) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
                 }
                 ToggleRow(stringResource(R.string.planned_has_end), hasEnd, { hasEnd = it })
                 if (hasEnd) DateRow(stringResource(R.string.planned_last_not_later), draft.endDate ?: Instant.now()) { draft = draft.copy(endDate = it) }
@@ -435,7 +459,7 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
                 FormSection {
                     val day = com.azizov.hamyon.ui.format.shortDayMonth(last.first)
                     TextButton(onClick = { container.store.undoLastPlanned(existing.id) }, Modifier.fillMaxWidth()) {
-                        Text("↶  " + stringResource(if (last.second == null) R.string.planned_undo_skip else R.string.planned_undo_record, day))
+                        Icon(Glyphs.Undo, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(if (last.second == null) R.string.planned_undo_skip else R.string.planned_undo_record, day))
                     }
                 }
                 FooterText(stringResource(R.string.planned_undo_footer))
@@ -484,7 +508,7 @@ fun PaymentConfirmScreen(id: String, onBack: () -> Unit) {
                 if (payment != null && date != null) {
                     PlannedRow(payment, date, book)
                     Text(stringResource(if (payment.autoConfirm) R.string.payment_hint_auto else R.string.payment_hint_manual), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
-                    Button(onClick = { container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)); onBack() }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White)) { Text("✓  " + stringResource(R.string.planned_record)) }
+                    Button(onClick = { container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)); onBack() }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.planned_record)) }
                     OutlinedButton(onClick = { container.store.skipPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)); onBack() }, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.planned_skip)) }
                     TextButton(onClick = { nav.openRoute("plannedForm?id=${payment.id}") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.payment_edit)) }
                 } else {

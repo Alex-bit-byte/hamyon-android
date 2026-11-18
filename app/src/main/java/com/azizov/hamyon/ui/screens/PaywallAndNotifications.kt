@@ -1,9 +1,20 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import com.azizov.hamyon.ui.components.SwipeAction
+import com.azizov.hamyon.ui.components.SwipeActionRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,9 +112,10 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
     LaunchedEffect(Unit) { container.billing.connect() }
     val c = HamyonTheme.colors
     val benefits = listOf(
-        "💼" to R.string.plus_benefit_accounts, "▦" to R.string.plus_benefit_subcategories, "🎨" to R.string.plus_benefit_theme,
-        "◔" to R.string.plus_benefit_charts, "📅" to R.string.plus_benefit_plans, "⌕" to R.string.plus_benefit_search,
-        "🖼" to R.string.plus_benefit_photos, "▤" to R.string.plus_benefit_csv,
+        Glyphs.Wallet to R.string.plus_benefit_accounts, Glyphs.Grid to R.string.plus_benefit_subcategories,
+        Glyphs.Palette to R.string.plus_benefit_theme,
+        Glyphs.Stats to R.string.plus_benefit_charts, Glyphs.Plans to R.string.plus_benefit_plans, Glyphs.Search to R.string.plus_benefit_search,
+        Glyphs.Photo to R.string.plus_benefit_photos, Glyphs.Table to R.string.plus_benefit_csv,
     )
     SubScreen(stringResource(R.string.settings_subscription), onBack) { padding ->
         LazyColumn(
@@ -122,7 +134,7 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     benefits.forEach { (icon, text) ->
                         Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(icon, fontSize = 18.sp)
+                            Icon(icon, contentDescription = null, tint = HamyonTheme.colors.accent)
                             Text(stringResource(text))
                         }
                     }
@@ -191,7 +203,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
         ) {
             item {
                 Card(Modifier.fillMaxWidth(), onClick = { nav.openRoute("settings/reminders") }, padding = PaddingValues(14.dp)) {
-                    Text("⚙  " + stringResource(R.string.notifications_configure), color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold)
+                    Icon(Glyphs.Gear, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.notifications_configure), color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
             if (list.isEmpty()) item { Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.notifications_empty_title), stringResource(R.string.notifications_empty_message), "bell") } }
@@ -204,14 +216,19 @@ fun NotificationsScreen(onBack: () -> Unit) {
                 }
                 items(notices.sortedBy { it.date }) { notice ->
                     val (title, body) = noticeText(context, notice, fmt)
-                    Card(Modifier.fillMaxWidth(), onClick = { openTarget(nav, notice.target) }) {
-                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(title, fontWeight = FontWeight.SemiBold)
-                                Text(body, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val remove = SwipeAction(stringResource(R.string.delete), Glyphs.Trash, HamyonTheme.colors.expense) { container.inbox.dismiss(notice.id); list = container.inbox.list }
+                    Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+                        SwipeActionRow(trailing = listOf(remove), fullSwipe = true) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { openTarget(nav, notice.target) }.padding(16.dp),
+                                verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(title, fontWeight = FontWeight.SemiBold)
+                                    Text(body, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text(timeOfDay(notice.date), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(timeOfDay(notice.date), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            TextButton(onClick = { container.inbox.dismiss(notice.id); list = container.inbox.list }) { Text("✕") }
                         }
                     }
                 }

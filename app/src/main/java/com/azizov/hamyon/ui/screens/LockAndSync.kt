@@ -1,5 +1,13 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +42,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        Text("🔒", fontSize = 48.sp)
+        Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.size(48.dp))
         Text(stringResource(R.string.unlock_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Button(onClick = { ask() }) { Text(stringResource(R.string.unlock_button)) }
     }

@@ -1,5 +1,13 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -44,7 +52,7 @@ fun PlusLocked(feature: String, modifier: Modifier = Modifier, content: @Composa
                 Modifier.clip(RoundedCornerShape(50)).background(HamyonTheme.colors.accentStrong).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("🔒  " + stringResource(R.string.plus_locked_hint), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold)
+                Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.plus_locked_hint), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold)
             }
         }
     }

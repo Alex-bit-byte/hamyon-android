@@ -84,7 +84,7 @@ fun IconBadge(icon: String, tint: Color, size: Dp = 36.dp, modifier: Modifier = 
             .background(tint.copy(alpha = 0.18f)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(IconCatalog.emoji(icon), fontSize = (size.value * 0.5f).sp)
+        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f))
     }
 }
 
@@ -131,7 +131,7 @@ fun EmptyHint(title: String, message: String, icon: String, modifier: Modifier =
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(IconCatalog.emoji(icon), fontSize = 28.sp)
+        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
         Text(title, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Text(
             message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -162,7 +162,7 @@ fun ProgressBar(value: Double, tint: Color, modifier: Modifier = Modifier, warnA
     }
 }
 
-/** «▲ 12 %» к прошлому периоду, зелёным, когда значение выросло. */
+/** «↑ 12 %» к прошлому периоду, зелёным, когда значение выросло. */
 @Composable
 fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
     val change = com.azizov.hamyon.logic.changeAgainst(current, previous) ?: return
@@ -172,16 +172,16 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
     val good = up == growthIsGood
     val tint = if (good) c.income else c.expense
     val value = String.format(java.util.Locale("ru"), "%.1f", abs(change)).replace(",0", "")
-    Text(
-        "${if (up) "▲" else "▼"} $value %",
-        color = tint,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(tint.copy(alpha = 0.14f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    )
+    Row(
+        Modifier.clip(CircleShape).background(tint.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(
+            if (up) com.azizov.hamyon.ui.format.Glyphs.ArrowUp else com.azizov.hamyon.ui.format.Glyphs.ArrowDown,
+            contentDescription = null, tint = tint, modifier = Modifier.size(13.dp),
+        )
+        Text("$value %", color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 /** Крупная сумма с подписью, как «Общий баланс» на главной. */

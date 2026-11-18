@@ -1,9 +1,18 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import com.azizov.hamyon.ui.components.rememberReorderState
+import com.azizov.hamyon.ui.components.reorderable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -209,7 +218,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     @Composable
     fun Item(title: String, icon: String, tint: Color, detail: String? = null, route: String) {
-        ListRow(title, detail = detail, leading = { IconBadge(icon, tint, 32.dp) }, trailing = { Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant) }) { nav.openRoute(route) }
+        ListRow(title, detail = detail, leading = { IconBadge(icon, tint, 32.dp) }, trailing = { Icon(Glyphs.Right, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) { nav.openRoute(route) }
     }
     SubScreen(stringResource(R.string.settings), onBack) { padding ->
         Column(
@@ -291,8 +300,8 @@ fun ThemeSettings(onBack: () -> Unit) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 when {
-                                    !ent.allows(option) -> Text("🔒", fontSize = 16.sp)
-                                    shown == option -> Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                                    !ent.allows(option) -> Icon(Glyphs.Lock, contentDescription = null, tint = Color.White)
+                                    shown == option -> Icon(Glyphs.Check, contentDescription = null, tint = Color.White)
                                 }
                             }
                             Text(colorTitle(option), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
@@ -308,7 +317,7 @@ fun ThemeSettings(onBack: () -> Unit) {
                         selected = settings.appearance == mode,
                         onClick = { if (ent.allows(mode)) container.settings.update { it.copy(appearance = mode) } else nav.paywall("Theme") },
                         shape = SegmentedButtonDefaults.itemShape(i, AppearanceMode.entries.size),
-                    ) { Text(appearanceTitle(mode) + if (!ent.allows(mode)) " 🔒" else "", fontSize = 12.sp, maxLines = 1) }
+                    ) { Text(appearanceTitle(mode), fontSize = 12.sp, maxLines = 1) }
                 }
             }
         }
@@ -375,19 +384,17 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
     val book by bookState()
     var widgets by remember { mutableStateOf(book.widgets) }
     FormScreen(stringResource(R.string.widgets_title), onBack, onSave = { container.store.setWidgets(widgets); onBack() }, saveLabel = stringResource(R.string.done)) {
+        val reorder = rememberReorderState(widgets) { widgets = it }
         FormSection(title = stringResource(R.string.widgets_on_home)) {
-            widgets.forEachIndexed { i, widget ->
-                ListRow(
-                    widgetTitle(widget),
-                    leading = { Text(com.azizov.hamyon.ui.format.IconCatalog.emoji(widgetIcon(widget)), fontSize = 18.sp) },
-                    trailing = {
-                        Row {
-                            TextButton(onClick = { if (i > 0) widgets = widgets.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) } }, enabled = i > 0) { Text("↑") }
-                            TextButton(onClick = { if (i < widgets.size - 1) widgets = widgets.toMutableList().also { l -> l.add(i + 1, l.removeAt(i)) } }, enabled = i < widgets.size - 1) { Text("↓") }
-                            TextButton(onClick = { widgets = widgets - widget }) { Text("−", color = HamyonTheme.colors.expense, fontSize = 20.sp) }
-                        }
-                    },
-                )
+            reorder.items.forEach { widget ->
+                androidx.compose.runtime.key(widget) {
+                    ListRow(
+                        widgetTitle(widget),
+                        modifier = Modifier.reorderable(reorder, widget).background(HamyonTheme.colors.card),
+                        leading = { Icon(com.azizov.hamyon.ui.format.IconCatalog.vector(widgetIcon(widget)), contentDescription = null) },
+                        trailing = { TextButton(onClick = { widgets = widgets - widget }) { Icon(Glyphs.Minus, contentDescription = stringResource(R.string.remove), tint = HamyonTheme.colors.expense) } },
+                    )
+                }
             }
         }
         val hidden = DashboardWidget.entries.filter { it !in widgets }
@@ -395,8 +402,8 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
             FormSection(title = stringResource(R.string.widgets_can_add)) {
                 hidden.forEach { widget ->
                     ListRow(
-                        widgetTitle(widget), leading = { Text(com.azizov.hamyon.ui.format.IconCatalog.emoji(widgetIcon(widget)), fontSize = 18.sp) },
-                        trailing = { Text("＋", color = HamyonTheme.colors.income, fontSize = 20.sp) },
+                        widgetTitle(widget), leading = { Icon(com.azizov.hamyon.ui.format.IconCatalog.vector(widgetIcon(widget)), contentDescription = null) },
+                        trailing = { Icon(Glyphs.Plus, contentDescription = null, tint = HamyonTheme.colors.income) },
                     ) { widgets = widgets + widget }
                 }
             }
@@ -423,9 +430,9 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
     val balances = remember(book, accountId) { book.runningBalances(accountId) }
     SubScreen(
         account.name, onBack,
-        actions = { TextButton(onClick = { nav.openRoute("accountForm?id=$id") }) { Text("✎", fontSize = 20.sp) } },
+        actions = { TextButton(onClick = { nav.openRoute("accountForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } },
         floatingActionButton = {
-            androidx.compose.material3.FloatingActionButton(onClick = { nav.openRecord(null, "expense", id) }) { Text("＋", fontSize = 24.sp) }
+            androidx.compose.material3.FloatingActionButton(onClick = { nav.openRecord(null, "expense", id) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
         },
     ) { padding ->
         androidx.compose.foundation.lazy.LazyColumn(
@@ -475,23 +482,22 @@ fun AccountsManager(onBack: () -> Unit) {
         actions = {
             TextButton(onClick = {
                 if (container.entitlements.canAdd(PlusFeature.Accounts, book)) nav.openRoute("accountForm?id=") else nav.paywall("Accounts")
-            }) { Text("＋", fontSize = 22.sp) }
+            }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val reorder = rememberReorderState(active.map { it.id }) { ids -> container.store.moveAccounts(ids) }
             FormSection {
-                active.forEachIndexed { i, account ->
-                    ListRow(
-                        account.name, subtitle = accountKindTitle(account.kind) + if (account.excludedFromStats) " · " + stringResource(R.string.out_of_stats) else "",
-                        leading = { AccountBadge(account, 36.dp) },
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                MoneyText(book.balance(account.id), account.currency)
-                                TextButton(onClick = { container.store.moveAccounts(active.map { it.id }.toMutableList().also { l -> l.add(i - 1, l.removeAt(i)) }) }, enabled = i > 0) { Text("↑") }
-                                TextButton(onClick = { container.store.moveAccounts(active.map { it.id }.toMutableList().also { l -> l.add(i + 1, l.removeAt(i)) }) }, enabled = i < active.size - 1) { Text("↓") }
-                            }
-                        },
-                    ) { nav.openRoute("accountForm?id=${account.id}") }
+                reorder.items.forEach { accountId ->
+                    androidx.compose.runtime.key(accountId) {
+                        val account = active.firstOrNull { it.id == accountId }
+                        if (account != null) ListRow(
+                            account.name, subtitle = accountKindTitle(account.kind) + if (account.excludedFromStats) " · " + stringResource(R.string.out_of_stats) else "",
+                            modifier = Modifier.reorderable(reorder, accountId).background(HamyonTheme.colors.card),
+                            leading = { AccountBadge(account, 36.dp) },
+                            trailing = { MoneyText(book.balance(account.id), account.currency) },
+                        ) { nav.openRoute("accountForm?id=${account.id}") }
+                    }
                 }
             }
             FooterText(stringResource(R.string.accounts_reorder_hint))
@@ -605,7 +611,7 @@ fun CurrenciesManager(onBack: () -> Unit) {
                     ) { nav.openRoute("currencyForm/${currency.code}") }
                 }
                 Box {
-                    ListRow(stringResource(R.string.currency_add), leading = { Text("＋", color = HamyonTheme.colors.accent) }) { addMenu = true }
+                    ListRow(stringResource(R.string.currency_add), leading = { Icon(Glyphs.Plus, contentDescription = null, tint = HamyonTheme.colors.accent) }) { addMenu = true }
                     DropdownMenu(addMenu, { addMenu = false }) {
                         CurrencyCatalog.all.filter { e -> book.currencies.none { it.code == e.code } }.forEach { entry ->
                             DropdownMenuItem(text = { Text("${entry.code} · ${entry.name}") }, onClick = { addMenu = false; nav.openRoute("currencyForm/${entry.code}") })
@@ -674,7 +680,7 @@ fun CategoriesManager(onBack: () -> Unit) {
     var kind by remember { mutableStateOf(CategoryKind.Expense) }
     SubScreen(
         stringResource(R.string.settings_categories), onBack,
-        actions = { TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=") }) { Text("＋", fontSize = 22.sp) } },
+        actions = { TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=") }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } },
     ) { padding ->
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -684,13 +690,16 @@ fun CategoriesManager(onBack: () -> Unit) {
             book.topCategories(kind).forEach { category ->
                 FormSection {
                     ListRow(
-                        category.name, detail = if (category.hidden) "🙈" else null,
+                        category.name,
                         leading = { IconBadge(category.icon, tagColor(category.color), 36.dp) },
-                        trailing = { TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=${category.id}") }) { Text("＋ " + stringResource(R.string.category_add_sub), fontSize = 12.sp) } },
+                        trailing = {
+                            if (category.hidden) Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(16.dp))
+                            TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=${category.id}") }) { Icon(Glyphs.Plus, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.category_add_sub), fontSize = 12.sp) }
+                        },
                     ) { nav.openRoute("categoryForm?id=${category.id}&kind=&parent=") }
                     book.children(category.id).forEach { child ->
                         ListRow(
-                            child.name, modifier = Modifier.padding(start = 24.dp), detail = if (child.hidden) "🙈" else null,
+                            child.name, modifier = Modifier.padding(start = 24.dp), trailing = if (child.hidden) { { Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(16.dp)) } } else null,
                             leading = { IconBadge(child.icon, tagColor(child.color), 30.dp) },
                         ) { nav.openRoute("categoryForm?id=${child.id}&kind=&parent=") }
                     }
@@ -781,7 +790,7 @@ fun TemplatesManager(onBack: () -> Unit) {
     val nav = LocalNavigator.current
     val book by bookState()
     val fmt = LocalMoneyFormat.current
-    SubScreen(stringResource(R.string.settings_templates), onBack, actions = { TextButton(onClick = { nav.openRoute("templateForm?id=") }) { Text("＋", fontSize = 22.sp) } }) { padding ->
+    SubScreen(stringResource(R.string.settings_templates), onBack, actions = { TextButton(onClick = { nav.openRoute("templateForm?id=") }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (book.templates.isEmpty()) {
                 Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.template_empty_title), stringResource(R.string.template_empty_message), "doc.on.doc") }
@@ -890,8 +899,8 @@ fun DataManager(onBack: () -> Unit) {
             ListRow(stringResource(R.string.data_kept), detail = stringResource(R.string.data_kept_value))
         }
         FormSection(title = stringResource(R.string.data_backup)) {
-            ListRow(stringResource(R.string.data_backup_save), leading = { Text("⬇") }) { saveBackup.launch("Finance $stamp.json") }
-            ListRow(stringResource(R.string.data_backup_load), leading = { Text("⬆") }) { load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+            ListRow(stringResource(R.string.data_backup_save), leading = { Icon(Glyphs.Download, contentDescription = null) }) { saveBackup.launch("Finance $stamp.json") }
+            ListRow(stringResource(R.string.data_backup_load), leading = { Icon(Glyphs.Upload, contentDescription = null) }) { load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
         }
         FooterText(stringResource(R.string.data_backup_footer))
         if (snapshots.isNotEmpty()) {
@@ -910,7 +919,7 @@ fun DataManager(onBack: () -> Unit) {
             FooterText(stringResource(R.string.data_snapshots_footer, Store.SNAPSHOT_LIMIT))
         }
         FormSection {
-            ListRow(stringResource(R.string.data_csv), leading = { Text(if (plus) "▦" else "🔒") }) {
+            ListRow(stringResource(R.string.data_csv), leading = { Icon(if (plus) Glyphs.Table else Glyphs.Lock, contentDescription = null) }) {
                 if (plus) saveCsv.launch("Finance records $stamp.csv") else nav.paywall("Csv")
             }
         }

@@ -1,5 +1,12 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -106,6 +113,14 @@ fun StatisticsScreen() {
     val nav = LocalNavigator.current
     val ids: Set<Id>? = vm.accountIDs.ifEmpty { null }
     var accountMenu by remember { mutableStateOf(false) }
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    // Уход со страницы обзора возвращает экран в обычное положение, как на iPhone.
+    androidx.compose.runtime.DisposableEffect(vm.page) {
+        onDispose { if (vm.page != StatsPage.Flow && activity != null) com.azizov.hamyon.system.ScreenTurn.release(activity) }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { activity?.let { com.azizov.hamyon.system.ScreenTurn.release(it) } }
+    }
 
     val opened = vm.openedCategory
     if (opened != null) {
@@ -116,22 +131,27 @@ fun StatisticsScreen() {
     TabScreen(
         title = stringResource(R.string.tab_statistics),
         actions = {
+            if (vm.page == StatsPage.Flow && activity != null) {
+                TextButton(onClick = { com.azizov.hamyon.system.ScreenTurn.turn(activity) }) {
+                    Icon(Glyphs.Rotate, contentDescription = stringResource(R.string.stats_rotate))
+                }
+            }
             if (vm.page == StatsPage.Spending) {
                 TextButton(onClick = { container.settings.update { it.copy(spendingAsGrid = !it.spendingAsGrid) } }) {
-                    Text(if (settings.spendingAsGrid) "☰" else "▦", fontSize = 20.sp)
+                    Icon(if (settings.spendingAsGrid) Glyphs.List else Glyphs.Grid, contentDescription = null)
                 }
             }
             TextButton(onClick = { accountMenu = true }) {
-                Text(if (vm.accountIDs.isEmpty()) "👛" else "👛✓", fontSize = 20.sp)
+                Icon(Glyphs.Wallet, contentDescription = stringResource(R.string.stats_accounts), tint = if (vm.accountIDs.isEmpty()) LocalContentColor.current else HamyonTheme.colors.accent)
                 DropdownMenu(accountMenu, { accountMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text((if (vm.accountIDs.isEmpty()) "✓  " else "") + stringResource(R.string.stats_all_accounts)) },
+                        text = { Text(stringResource(R.string.stats_all_accounts)) }, leadingIcon = { if (vm.accountIDs.isEmpty()) Icon(Glyphs.Check, contentDescription = null) },
                         onClick = { vm.accountIDs = emptySet() },
                     )
                     book.sortedAccounts(true).forEach { account ->
                         val on = account.id in vm.accountIDs
                         DropdownMenuItem(
-                            text = { Text((if (on) "✓  " else "") + account.name) },
+                            text = { Text(account.name) }, leadingIcon = { if (on) Icon(Glyphs.Check, contentDescription = null) },
                             onClick = { vm.accountIDs = if (vm.accountIDs.isEmpty()) setOf(account.id) else if (on) vm.accountIDs - account.id else vm.accountIDs + account.id },
                         )
                     }
@@ -384,15 +404,15 @@ private fun YearOverview(book: Book, ids: Set<Id>?) {
         val table = maxWidth >= 600.dp
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { year -= 1; more = 0 }) { Text("‹", fontSize = 26.sp) }
+                TextButton(onClick = { year -= 1; more = 0 }) { Icon(Glyphs.Left, contentDescription = null) }
                 Text(year.toString(), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                TextButton(onClick = { year += 1; more = 0 }) { Text("›", fontSize = 26.sp) }
+                TextButton(onClick = { year += 1; more = 0 }) { Icon(Glyphs.Right, contentDescription = null) }
             }
             if (table) OverviewTable(months, book) else months.forEach { MonthCard(it, book) }
             if (!table) TotalsCard(months, book)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (more > 0) TextButton(onClick = { more -= 1 }) { Text("▲  " + stringResource(R.string.hide_word)) }
-                if (hasMore) TextButton(onClick = { more += 1 }) { Text("▼  " + stringResource(R.string.show_more)) }
+                if (more > 0) TextButton(onClick = { more -= 1 }) { Icon(Glyphs.Up, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.hide_word)) }
+                if (hasMore) TextButton(onClick = { more += 1 }) { Icon(Glyphs.Down, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.show_more)) }
             }
             Text(stringResource(R.string.overview_footnote), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

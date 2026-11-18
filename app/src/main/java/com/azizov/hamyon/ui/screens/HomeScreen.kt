@@ -1,5 +1,13 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,7 +16,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.azizov.hamyon.ui.components.PullToAdd
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -108,15 +118,16 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
         title = stringResource(R.string.tab_home),
         actions = {
             TextButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
-                Text(if (settings.hideAmounts) "🙈" else "👁", fontSize = 20.sp)
+                Icon(if (settings.hideAmounts) Glyphs.EyeSlash else Glyphs.Eye, contentDescription = stringResource(if (settings.hideAmounts) R.string.show_amounts else R.string.hide_amounts))
             }
-            TextButton(onClick = { nav.openRoute("notifications") }) { Text("🔔", fontSize = 20.sp) }
-            TextButton(onClick = { nav.openRoute("settings") }) { Text("⚙", fontSize = 22.sp) }
+            TextButton(onClick = { nav.openRoute("notifications") }) { Icon(Glyphs.Bell, contentDescription = stringResource(R.string.notifications)) }
+            TextButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
         },
     ) { padding ->
+        PullToAdd(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()), onAdd = { nav.openRecord(null, "expense", null) }) {
         LazyColumn(
             Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
@@ -126,13 +137,16 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
             items(book.widgets) { widget -> WidgetCard(widget, book, onTab) }
             item {
                 Card(Modifier.fillMaxWidth(), onClick = onCustomize, padding = PaddingValues(14.dp)) {
-                    Text(
-                        "⚙  " + stringResource(R.string.customize_home), Modifier.fillMaxWidth(),
-                        color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Glyphs.Slider, contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(20.dp))
+                        Text(
+                            "  " + stringResource(R.string.customize_home),
+                            color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
+        }
         }
     }
 }
@@ -161,7 +175,7 @@ private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Text("＋", fontSize = 24.sp, color = c.accent)
+                            Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add_account), tint = c.accent, modifier = Modifier.size(28.dp))
                             Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
                         }
                     }

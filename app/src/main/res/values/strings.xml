@@ -96,4 +96,6 @@
     <string name="period_year">Год</string>
     <string name="period_custom">Свой период…</string>
     <string name="period_back_to_current">Вернуться к текущему</string>
+    <string name="period_previous">Предыдущий период</string>
+    <string name="period_next">Следующий период</string>
 </resources>

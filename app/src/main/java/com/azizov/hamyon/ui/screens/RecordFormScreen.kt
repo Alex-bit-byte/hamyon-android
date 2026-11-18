@@ -1,5 +1,12 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -485,16 +492,17 @@ private fun PhotoSection(vm: RecordFormViewModel) {
                             modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)).clickable { viewing = name },
                         )
                     }
-                    Text(
-                        "✕", Modifier.align(Alignment.TopEnd).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xAA000000)).clickable { vm.removePhoto(name) }.padding(horizontal = 6.dp, vertical = 2.dp),
-                        color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp,
+                    Icon(
+                        Glyphs.Close, contentDescription = stringResource(R.string.delete),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xAA000000)).clickable { vm.removePhoto(name) }.padding(4.dp).size(14.dp),
+                        tint = androidx.compose.ui.graphics.Color.White,
                     )
                 }
             }
             if (draft.photoNames.size < Record.MAX_PHOTOS) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { camera.launch(null) }) { Text("📷  " + stringResource(R.string.photos_camera)) }
-                    TextButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("🖼  " + stringResource(R.string.photos_gallery)) }
+                    TextButton(onClick = { camera.launch(null) }) { Icon(Glyphs.Camera, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.photos_camera)) }
+                    TextButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Glyphs.Photo, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.photos_gallery)) }
                 }
             }
         }
@@ -521,7 +529,7 @@ fun CategoryPickerDialog(kind: CategoryKind, selection: Id?, onPick: (Id) -> Uni
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val parent = opened
             if (parent != null) {
-                TextButton(onClick = { opened = null }) { Text("‹  " + stringResource(R.string.all_categories)) }
+                TextButton(onClick = { opened = null }) { Icon(Glyphs.Left, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.all_categories)) }
                 CategoryGrid(
                     listOf(parent to stringResource(R.string.whole_category)) +
                         book.children(parent.id).filter { !it.hidden }.map { it to it.name },
@@ -559,8 +567,8 @@ private fun CategoryGrid(
                             Box(
                                 Modifier.size(54.dp).clip(CircleShape).background(if (selection == category.id) tint else tint.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center,
-                            ) { Text(com.azizov.hamyon.ui.format.IconCatalog.emoji(category.icon), fontSize = 24.sp) }
-                            if (isLocked) Text("🔒", Modifier.align(Alignment.BottomEnd), fontSize = 14.sp)
+                            ) { Icon(com.azizov.hamyon.ui.format.IconCatalog.vector(category.icon), contentDescription = null, tint = if (selection == category.id) androidx.compose.ui.graphics.Color.White else tint) }
+                            if (isLocked) Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.align(Alignment.BottomEnd).size(16.dp))
                         }
                         Text(title, fontSize = 12.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                     }
@@ -591,7 +599,7 @@ fun LabelPickerDialog(selection: List<Id>, onChange: (List<Id>) -> Unit, onDismi
                 ) {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(tagColor(label.color)))
                     Text(label.name, Modifier.weight(1f))
-                    if (label.id in selection) Text("✓", color = HamyonTheme.colors.accent)
+                    if (label.id in selection) Icon(Glyphs.Check, contentDescription = null, tint = HamyonTheme.colors.accent)
                 }
             }
             Text(stringResource(R.string.labels_footer, Record.MAX_LABELS), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,6 +1,20 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.azizov.hamyon.ui.components.rememberReorderState
+import com.azizov.hamyon.ui.components.reorderable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -139,45 +153,55 @@ fun PlanningScreen() {
     TabScreen(
         stringResource(R.string.tab_plans),
         actions = {
-            TextButton(onClick = { container.settings.update { it.copy(planningAsList = !it.planningAsList) } }) { Text(if (settings.planningAsList) "▦" else "☰", fontSize = 20.sp) }
-            TextButton(onClick = { nav.openRoute("settings") }) { Text("⚙", fontSize = 22.sp) }
+            TextButton(onClick = { container.settings.update { it.copy(planningAsList = !it.planningAsList) } }) { Icon(if (settings.planningAsList) Glyphs.Grid else Glyphs.List, contentDescription = null) }
+            TextButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
         },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
+            userScrollEnabled = true,
         ) {
             item {
-                val tiles: List<PlanSection> = sections
                 val perRow = if (settings.planningAsList) 1 else 2
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    tiles.chunked(perRow).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { section ->
-                                val (title, subtitle, iconTint) = info(section)
-                                Card(Modifier.weight(1f), onClick = { nav.openRoute("plans/${section.key}") }) {
-                                    if (settings.planningAsList) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                            IconBadge(iconTint.first, iconTint.second, 40.dp)
-                                            Column(Modifier.weight(1f)) {
-                                                Text(title, fontWeight = FontWeight.SemiBold)
-                                                Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                            }
-                                            Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val reorder = rememberReorderState(sections) { order -> container.settings.update { it.copy(planningOrder = order.map { s -> s.key }) } }
+                @OptIn(ExperimentalLayoutApi::class)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val tileWidth = (maxWidth - 12.dp * (perRow - 1)) / perRow
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    maxItemsInEachRow = perRow,
+                ) {
+                    reorder.items.forEach { section ->
+                        androidx.compose.runtime.key(section) {
+                            val (title, subtitle, iconTint) = info(section)
+                            Card(
+                                Modifier.width(tileWidth).fillMaxRowHeight().reorderable(reorder, section),
+                                onClick = { nav.openRoute("plans/${section.key}") },
+                            ) {
+                                if (settings.planningAsList) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        IconBadge(iconTint.first, iconTint.second, 40.dp)
+                                        Column(Modifier.weight(1f)) {
+                                            Text(title, fontWeight = FontWeight.SemiBold)
+                                            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                         }
-                                    } else {
-                                        Column(Modifier.heightIn(min = 112.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            IconBadge(iconTint.first, iconTint.second, 40.dp)
-                                            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                                            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                                        }
+                                        Icon(Glyphs.Right, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                } else {
+                                    Column(Modifier.heightIn(min = 112.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        IconBadge(iconTint.first, iconTint.second, 40.dp)
+                                        Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                                     }
                                 }
                             }
-                            if (row.size < perRow) androidx.compose.foundation.layout.Spacer(Modifier.weight((perRow - row.size).toFloat()))
                         }
                     }
+                }
                 }
             }
             if (book.budgets.isNotEmpty()) {

@@ -1,5 +1,12 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
+import com.azizov.hamyon.ui.components.SwipeAction
+import com.azizov.hamyon.ui.components.SwipeActionRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -121,9 +130,9 @@ fun RecordsScreen() {
                 vm.calendarShown = !vm.calendarShown
                 vm.selectedDay = null
                 if (vm.calendarShown && vm.period.mode != PeriodMode.Month) vm.period = Period(PeriodMode.Month, Instant.now())
-            }) { Text(if (vm.calendarShown) "☰" else "📅", fontSize = 20.sp) }
+            }) { Icon(if (vm.calendarShown) Glyphs.List else Glyphs.Calendar, contentDescription = stringResource(if (vm.calendarShown) R.string.as_list else R.string.calendar)) }
             TextButton(onClick = { editingFilter = true }) {
-                Text(if (vm.filter.isNarrowed) "◉" else "⚲", fontSize = 20.sp, color = if (vm.filter.isNarrowed) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurface)
+                Icon(if (vm.filter.isNarrowed) Glyphs.FilterOn else Glyphs.Filter, contentDescription = stringResource(R.string.filter), tint = if (vm.filter.isNarrowed) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurface)
             }
         },
     ) { padding ->
@@ -136,13 +145,13 @@ fun RecordsScreen() {
                 OutlinedTextField(
                     vm.search, { vm.search = it }, Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text(stringResource(if (plus) R.string.search_hint_plus else R.string.search_hint_free), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                    leadingIcon = { Text("⌕", fontSize = 20.sp) },
-                    trailingIcon = { if (vm.search.isNotEmpty()) TextButton(onClick = { vm.search = "" }) { Text("✕") } },
+                    leadingIcon = { Icon(Glyphs.Search, contentDescription = null) },
+                    trailingIcon = { if (vm.search.isNotEmpty()) TextButton(onClick = { vm.search = "" }) { Icon(Glyphs.Close, contentDescription = null) } },
                     shape = RoundedCornerShape(50),
                 )
             }
             if (showsAmountHint) {
-                item { TextButton(onClick = { nav.paywall("AmountSearch") }) { Text("🔒 " + stringResource(R.string.search_amount_locked)) } }
+                item { TextButton(onClick = { nav.paywall("AmountSearch") }) { Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.search_amount_locked)) } }
             }
             item { PeriodBar(vm.period, { vm.period = it; vm.selectedDay = null }) }
             item { SummaryCard(records, book) }
@@ -173,17 +182,21 @@ fun RecordsScreen() {
                     }
                 }
                 item(key = "d" + group.day.epochSecond) {
-                    Card(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                    Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
                         group.records.forEach { record ->
                             var menu by remember { mutableStateOf(false) }
+                            val delete = SwipeAction(stringResource(R.string.delete), Glyphs.Trash, HamyonTheme.colors.expense) { deleting = record }
+                            val copy = SwipeAction(stringResource(R.string.copy), Glyphs.Copy, HamyonTheme.colors.balance) { container.store.duplicate(record.id) }
                             Box {
-                                Box(Modifier.combinedClickable(onClick = { nav.openRecord(record.id.toString(), null, null) }, onLongClick = { menu = true })) {
-                                    RecordRow(record, book)
+                                SwipeActionRow(trailing = listOf(delete, copy), fullSwipe = false) {
+                                    Box(Modifier.combinedClickable(onClick = { nav.openRecord(record.id.toString(), null, null) }, onLongClick = { menu = true }).padding(horizontal = 16.dp)) {
+                                        RecordRow(record, book)
+                                    }
                                 }
                                 DropdownMenu(menu, { menu = false }) {
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = { menu = false; nav.openRecord(record.id.toString(), null, null) })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.make_copy)) }, onClick = { menu = false; container.store.duplicate(record.id) })
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = HamyonTheme.colors.expense) }, onClick = { menu = false; deleting = record })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, leadingIcon = { Icon(Glyphs.Pencil, null) }, onClick = { menu = false; nav.openRecord(record.id.toString(), null, null) })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.make_copy)) }, leadingIcon = { Icon(Glyphs.Copy, null) }, onClick = { menu = false; container.store.duplicate(record.id) })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = HamyonTheme.colors.expense) }, leadingIcon = { Icon(Glyphs.Trash, null, tint = HamyonTheme.colors.expense) }, onClick = { menu = false; deleting = record })
                                 }
                             }
                         }
@@ -280,7 +293,7 @@ private fun ToggleRow(title: String, icon: String?, tint: androidx.compose.ui.gr
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (badge != null) badge() else if (icon != null) IconBadge(icon, tint, 28.dp)
         Text(title, Modifier.weight(1f))
-        Text(if (on) "●" else "○", color = if (on) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (on) Glyphs.RadioOn else Glyphs.Radio, contentDescription = null, tint = if (on) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

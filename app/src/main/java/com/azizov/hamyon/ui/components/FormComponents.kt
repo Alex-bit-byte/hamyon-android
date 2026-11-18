@@ -1,5 +1,12 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,7 +104,7 @@ fun ColorChoice(selected: Int, onSelect: (Int) -> Unit) {
                             .then(if (selected % AppColors.count == i) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                             .clickable { onSelect(i) },
                         contentAlignment = Alignment.Center,
-                    ) { if (selected % AppColors.count == i) Text("✓", color = Color.White, fontWeight = FontWeight.Bold) }
+                    ) { if (selected % AppColors.count == i) Icon(Glyphs.Check, contentDescription = null, tint = Color.White) }
                 }
             }
         }
@@ -116,7 +123,7 @@ fun IconChoice(selected: String, tint: Color, onSelect: (String) -> Unit) {
                             .background(if (name == selected) tint else tint.copy(alpha = 0.14f))
                             .clickable { onSelect(name) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(IconCatalog.emoji(name), fontSize = 18.sp) }
+                    ) { Icon(IconCatalog.vector(name), contentDescription = null, modifier = Modifier.size(20.dp)) }
                 }
                 repeat(7 - row.size) { Box(Modifier.size(40.dp)) }
             }

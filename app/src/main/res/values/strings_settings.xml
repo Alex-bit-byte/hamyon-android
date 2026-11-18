@@ -112,7 +112,7 @@
     <string name="check_account">Проверьте счёт</string>
     <string name="err_account_name">Введите название счёта.</string>
     <string name="err_account_balance">Начальный баланс введён неверно.</string>
-    <string name="accounts_reorder_hint">Стрелками меняется порядок на главной.</string>
+    <string name="accounts_reorder_hint">Удерживайте строку и перетащите, чтобы поменять порядок на главной.</string>
     <string name="accounts_archive">Архив</string>
     <string name="out_of_stats">вне статистики</string>
 
@@ -210,4 +210,6 @@
     <string name="about_ads_value">нет</string>
     <string name="about_footer">Приложение ведёт учёт личных финансов без банков и рекламы. Резервную копию можно сохранить в Настройки → Данные.</string>
     <string name="widgets_title">Главная</string>
+    <string name="widgets_reorder_hint">Удерживайте строку и перетащите, чтобы поменять порядок.</string>
+    <string name="stats_rotate">Повернуть экран</string>
 </resources>

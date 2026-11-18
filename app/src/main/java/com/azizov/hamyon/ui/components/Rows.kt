@@ -1,5 +1,12 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -165,7 +172,7 @@ fun RecordRow(
             } else {
                 Text(timeOfDay(record.date), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
             }
-            if (record.photoNames.isNotEmpty()) Text("📎", fontSize = 11.sp)
+            if (record.photoNames.isNotEmpty()) Icon(Glyphs.Attach, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -191,7 +198,7 @@ fun AccountTile(account: Account, balance: Minor, modifier: Modifier = Modifier,
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccountBadge(account, 28.dp)
                     Text(account.name, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (account.excludedFromStats) Text("🙈", fontSize = 12.sp)
+                    if (account.excludedFromStats) Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
                     fmt.money(balance, account.currency), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
@@ -209,7 +216,7 @@ fun AccountBadge(account: Account, size: androidx.compose.ui.unit.Dp = 36.dp) {
     Box(
         Modifier.width(size).height(size).clip(CircleShape).background(tint.copy(alpha = 0.18f)),
         contentAlignment = Alignment.Center,
-    ) { Text(IconCatalog.accountKind(account.kind), fontSize = (size.value * 0.5f).sp) }
+    ) { androidx.compose.material3.Icon(IconCatalog.accountKind(account.kind), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f)) }
 }
 
 @Composable

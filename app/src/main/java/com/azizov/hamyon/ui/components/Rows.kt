@@ -1,0 +1,310 @@
+package com.azizov.hamyon.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.azizov.hamyon.R
+import com.azizov.hamyon.logic.Account
+import com.azizov.hamyon.logic.Book
+import com.azizov.hamyon.logic.Budget
+import com.azizov.hamyon.logic.BudgetStatus
+import com.azizov.hamyon.logic.Goal
+import com.azizov.hamyon.logic.Id
+import com.azizov.hamyon.logic.Minor
+import com.azizov.hamyon.logic.PlannedPayment
+import com.azizov.hamyon.logic.Record
+import com.azizov.hamyon.logic.RecordType
+import com.azizov.hamyon.logic.account
+import com.azizov.hamyon.logic.budgetCategories
+import com.azizov.hamyon.logic.category
+import com.azizov.hamyon.logic.currencyOf
+import com.azizov.hamyon.logic.goalProgress
+import com.azizov.hamyon.logic.label
+import com.azizov.hamyon.ui.format.IconCatalog
+import com.azizov.hamyon.ui.format.LocalMoneyFormat
+import com.azizov.hamyon.ui.format.dayTitle
+import com.azizov.hamyon.ui.format.shortDate
+import com.azizov.hamyon.ui.format.timeOfDay
+import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.tagColor
+import kotlin.math.roundToInt
+
+@Composable
+fun recordTypeTitle(type: RecordType): String = stringResource(
+    when (type) {
+        RecordType.Expense -> R.string.type_expense
+        RecordType.Income -> R.string.type_income
+        RecordType.Transfer -> R.string.type_transfer
+    },
+)
+
+@Composable
+fun recordTint(type: RecordType): Color {
+    val c = HamyonTheme.colors
+    return when (type) {
+        RecordType.Expense -> c.expense
+        RecordType.Income -> c.income
+        RecordType.Transfer -> c.balance
+    }
+}
+
+/** Сумма записи с направлением: красная с минусом для расхода, зелёная с плюсом для дохода. */
+@Composable
+fun DirectedMoney(amount: Minor, currency: String, type: RecordType?, modifier: Modifier = Modifier, fontSize: Float = 16f) {
+    val fmt = LocalMoneyFormat.current
+    val c = HamyonTheme.colors
+    val text = when (type) {
+        RecordType.Expense -> "−" + fmt.money(amount, currency)
+        RecordType.Income -> "+" + fmt.money(amount, currency)
+        else -> fmt.money(amount, currency)
+    }
+    val tint = when (type) {
+        RecordType.Expense -> c.expense
+        RecordType.Income -> c.income
+        RecordType.Transfer -> c.balance
+        null -> if (amount < 0) c.expense else MaterialTheme.colorScheme.onSurface
+    }
+    Text(text, modifier, color = tint, fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/** Одна запись в списке: значок категории, название, счёт и заметка, сумма. */
+@Composable
+fun RecordRow(
+    record: Record,
+    book: Book,
+    modifier: Modifier = Modifier,
+    /** Внутри счёта направление перевода показывается с его стороны. */
+    accountID: Id? = null,
+    /** Внутри счёта: что осталось на нём после этой записи. */
+    balanceAfter: Minor? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val c = HamyonTheme.colors
+    val fmt = LocalMoneyFormat.current
+    val category = book.category(record.categoryID)
+    val labels = record.labelIDs.mapNotNull { book.label(it) }
+    val isTransfer = record.type == RecordType.Transfer
+    val unknown = stringResource(R.string.no_category)
+    val title = if (isTransfer) {
+        "${book.account(record.accountID)?.name ?: "?"} → ${book.account(record.toAccountID)?.name ?: "?"}"
+    } else category?.name ?: unknown
+    val parts = buildList {
+        if (!isTransfer) book.account(record.accountID)?.let { add(it.name) }
+        if (record.payee.isNotEmpty()) add(record.payee)
+        if (record.note.isNotEmpty() && record.note != record.payee) add(record.note)
+    }
+    val subtitle = if (parts.isEmpty()) recordTypeTitle(record.type) else parts.joinToString(" · ")
+    val shownType = if (isTransfer && accountID != null) {
+        if (record.accountID == accountID) RecordType.Expense else RecordType.Income
+    } else record.type
+    val incoming = isTransfer && accountID != null && record.toAccountID == accountID
+    val shownAmount = if (incoming) record.toAmount ?: record.amount else record.amount
+    val shownCurrency = if (incoming) book.currencyOf(record.toAccountID) else book.currencyOf(record.accountID)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconBadge(
+            icon = if (isTransfer) "arrow.left.arrow.right" else category?.icon ?: "questionmark",
+            tint = if (isTransfer) c.balance else category?.let { tagColor(it.color) } ?: Color.Gray,
+            size = 40.dp,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (labels.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    labels.forEach { label ->
+                        val tint = tagColor(label.color)
+                        Text(
+                            label.name, color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(CircleShape).background(tint.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            DirectedMoney(shownAmount, shownCurrency, shownType)
+            val original = record.originalAmount
+            val originalCurrency = record.originalCurrency
+            if (balanceAfter != null) {
+                Text(
+                    stringResource(R.string.balance_after, fmt.money(balanceAfter, shownCurrency)),
+                    fontSize = 12.sp, color = if (balanceAfter < 0) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (original != null && originalCurrency != null) {
+                Text(fmt.money(original, originalCurrency), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Text(timeOfDay(record.date), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+            }
+            if (record.photoNames.isNotEmpty()) Text("📎", fontSize = 11.sp)
+        }
+    }
+}
+
+/** Плитка счёта: значок, название, остаток. */
+@Composable
+fun AccountTile(account: Account, balance: Minor, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    val fmt = LocalMoneyFormat.current
+    val tint = tagColor(account.color)
+    Card(modifier, onClick = onClick, padding = androidx.compose.foundation.layout.PaddingValues(start = 22.dp, top = 14.dp, end = 14.dp, bottom = 14.dp)) {
+        Box {
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = (-14).dp)
+                    .width(4.dp)
+                    .height(44.dp)
+                    .clip(CircleShape)
+                    .background(tint),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AccountBadge(account, 28.dp)
+                    Text(account.name, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (account.excludedFromStats) Text("🙈", fontSize = 12.sp)
+                }
+                Text(
+                    fmt.money(balance, account.currency), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+}
+
+/** Значок вида счёта: у счетов эмодзи берётся из вида, а не из имени SF Symbol. */
+@Composable
+fun AccountBadge(account: Account, size: androidx.compose.ui.unit.Dp = 36.dp) {
+    val tint = tagColor(account.color)
+    Box(
+        Modifier.width(size).height(size).clip(CircleShape).background(tint.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+    ) { Text(IconCatalog.accountKind(account.kind), fontSize = (size.value * 0.5f).sp) }
+}
+
+@Composable
+fun PlannedRow(payment: PlannedPayment, date: java.time.Instant, book: Book, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    val c = HamyonTheme.colors
+    val category = book.category(payment.categoryID)
+    val isTransfer = payment.type == RecordType.Transfer
+    Row(
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconBadge(
+            if (isTransfer) "arrow.left.arrow.right" else category?.icon ?: "calendar",
+            if (isTransfer) c.balance else category?.let { tagColor(it.color) } ?: c.accent, 40.dp,
+        )
+        Column(Modifier.weight(1f)) {
+            Text(payment.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val overdue = date < java.time.Instant.now().let { com.azizov.hamyon.logic.AppCalendar.current.startOfDay(it) }
+            Text(
+                dayTitle(context, date), style = MaterialTheme.typography.bodySmall,
+                color = if (overdue) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DirectedMoney(payment.amount, book.currencyOf(payment.accountID), if (isTransfer) RecordType.Transfer else payment.type)
+    }
+}
+
+/** Бюджет: название, потрачено из лимита, полоска. */
+@Composable
+fun BudgetSummary(budget: Budget, status: BudgetStatus, currency: String, book: Book, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val c = HamyonTheme.colors
+    val fmt = LocalMoneyFormat.current
+    val categories = book.budgetCategories(budget)
+    val tint = tagColor(budget.color)
+    val warn = budget.alertPercent / 100.0
+    val barTint = when {
+        status.progress > 1 -> c.expense
+        status.progress >= warn -> c.loan
+        else -> c.accent
+    }
+    Column(
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconBadge(categories.singleOrNull()?.icon ?: "gauge", tint, 34.dp)
+            Column(Modifier.weight(1f)) {
+                Text(budget.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.spent_of, fmt.money(status.spent, currency), fmt.money(status.limit, currency)),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text("${(status.progress * 100).roundToInt()} %", fontWeight = FontWeight.Bold, color = barTint)
+        }
+        ProgressBar(status.progress, barTint)
+        Text(
+            if (status.remaining >= 0) stringResource(R.string.left_amount, fmt.money(status.remaining, currency))
+            else stringResource(R.string.over_amount, fmt.money(-status.remaining, currency)),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (status.remaining < 0) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun GoalSummary(goal: Goal, currency: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val fmt = LocalMoneyFormat.current
+    val tint = tagColor(goal.color)
+    val progress = goalProgress(goal)
+    Column(
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconBadge(goal.icon, tint, 34.dp)
+            Column(Modifier.weight(1f)) {
+                Text(goal.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(R.string.saved_of, fmt.money(goal.saved, currency), fmt.money(goal.target, currency)),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text("${(progress * 100).roundToInt()} %", fontWeight = FontWeight.Bold, color = tint)
+        }
+        ProgressBar(progress, tint)
+    }
+}
+
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        trailing?.invoke()
+    }
+}

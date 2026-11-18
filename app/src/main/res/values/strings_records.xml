@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Записи -->
+    <string name="search_hint_plus">Заметка, получатель, категория или сумма</string>
+    <string name="search_hint_free">Заметка, получатель или категория</string>
+    <string name="search_amount_locked">Поиск по сумме — по подписке</string>
+    <string name="incomes">Доходы</string>
+    <string name="expenses">Расходы</string>
+    <string name="total_net">Итого</string>
+    <string name="nothing_found_title">Ничего не найдено</string>
+    <string name="nothing_found_message">В этом периоде нет записей, подходящих под поиск и фильтр.</string>
+    <string name="records_empty_message">Каждая трата и каждый доход попадают сюда, по дням.</string>
+    <string name="calendar">Календарь</string>
+    <string name="as_list">Списком</string>
+    <string name="filter">Фильтр</string>
+    <string name="show_whole_month">Показать весь месяц</string>
+    <string name="delete_record_title">Удалить запись?</string>
+    <string name="delete_record_message">Баланс счёта пересчитается.</string>
+    <string name="make_copy">Создать копию</string>
+    <string name="filter_types">Тип</string>
+    <string name="filter_accounts">Счета</string>
+    <string name="filter_categories">Категории</string>
+    <string name="filter_labels">Метки</string>
+    <string name="weekdays_short">Пн,Вт,Ср,Чт,Пт,Сб,Вс</string>
+    <string name="calendar_day_income">пришло %1$s</string>
+    <string name="calendar_day_expense">ушло %1$s</string>
+
+    <!-- Форма записи -->
+    <string name="record_new">Новая запись</string>
+    <string name="record_edit">Запись</string>
+    <string name="from_template">Заполнить из шаблона</string>
+    <string name="amount">Сумма</string>
+    <string name="currency_label">Валюта: %1$s</string>
+    <string name="currency_hint">по курсу приложения, можно исправить ниже</string>
+    <string name="debited_from_account">Списано со счёта</string>
+    <string name="arrived_to">Пришло на %1$s</string>
+    <string name="from_account">Со счёта</string>
+    <string name="to_account">На счёт</string>
+    <string name="choose">Выберите</string>
+    <string name="category">Категория</string>
+    <string name="date_label">Дата</string>
+    <string name="time_label">Время</string>
+    <string name="details">Подробности</string>
+    <string name="payee_hint">Получатель или плательщик</string>
+    <string name="note_hint">Заметка</string>
+    <string name="labels">Метки</string>
+    <string name="labels_none">Нет</string>
+    <string name="payment_method">Способ оплаты</string>
+    <string name="status">Статус</string>
+    <string name="photos">Фото</string>
+    <string name="photos_add">Добавить фото</string>
+    <string name="photos_camera">Снять</string>
+    <string name="photos_gallery">Из галереи</string>
+    <string name="photos_full">Для записи можно добавить до %1$d фото.</string>
+    <string name="save_and_copy">Сохранить и создать копию</string>
+    <string name="delete_record">Удалить запись</string>
+    <string name="check_record">Проверьте запись</string>
+    <string name="err_amount">Введите сумму больше нуля.</string>
+    <string name="err_account">Выберите счёт.</string>
+    <string name="err_category">Выберите категорию.</string>
+    <string name="err_small_amount">Сумма слишком мала для пересчёта в валюту счёта.</string>
+    <string name="err_transfer_target">Выберите счёт, на который переводятся деньги. Он должен отличаться от первого.</string>
+    <string name="all_categories">Все категории</string>
+    <string name="whole_category">Вся категория</string>
+    <string name="subscription_only">%1$s, по подписке</string>
+    <string name="labels_footer">К записи можно добавить до %1$d меток.</string>
+    <string name="labels_empty">Меток пока нет. Создайте первую ниже.</string>
+    <string name="new_label">Новая метка</string>
+    <string name="name_hint">Название</string>
+
+    <!-- Способы оплаты и статусы -->
+    <string name="pay_cash">Наличными</string>
+    <string name="pay_debit">Дебетовой картой</string>
+    <string name="pay_credit">Кредитной картой</string>
+    <string name="pay_bank">Банковским переводом</string>
+    <string name="pay_mobile">С телефона</string>
+    <string name="pay_web">Онлайн</string>
+    <string name="pay_voucher">Сертификатом</string>
+    <string name="status_cleared">Проведена</string>
+    <string name="status_pending">Ожидает</string>
+    <string name="status_reconciled">Сверена</string>
+</resources>

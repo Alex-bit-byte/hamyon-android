@@ -1,0 +1,342 @@
+package com.azizov.hamyon.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.azizov.hamyon.R
+import com.azizov.hamyon.logic.AppCalendar
+import com.azizov.hamyon.logic.Book
+import com.azizov.hamyon.logic.DashboardWidget
+import com.azizov.hamyon.logic.Period
+import com.azizov.hamyon.logic.PeriodMode
+import com.azizov.hamyon.logic.PlusFeature
+import com.azizov.hamyon.logic.RecordType
+import com.azizov.hamyon.logic.balance
+import com.azizov.hamyon.logic.balanceTrend
+import com.azizov.hamyon.logic.budgetCategories
+import com.azizov.hamyon.logic.forecast
+import com.azizov.hamyon.logic.nextDate
+import com.azizov.hamyon.logic.sortedAccounts
+import com.azizov.hamyon.logic.status
+import com.azizov.hamyon.logic.structure
+import com.azizov.hamyon.logic.total
+import com.azizov.hamyon.logic.totalBalance
+import com.azizov.hamyon.logic.GoalState
+import com.azizov.hamyon.ui.LocalContainer
+import com.azizov.hamyon.ui.LocalNavigator
+import com.azizov.hamyon.ui.bookState
+import com.azizov.hamyon.ui.components.AccountTile
+import com.azizov.hamyon.ui.components.BalanceChart
+import com.azizov.hamyon.ui.components.BudgetSummary
+import com.azizov.hamyon.ui.components.Card
+import com.azizov.hamyon.ui.components.ChangeBadge
+import com.azizov.hamyon.ui.components.EmptyHint
+import com.azizov.hamyon.ui.components.GoalSummary
+import com.azizov.hamyon.ui.components.HeroAmount
+import com.azizov.hamyon.ui.components.IconBadge
+import com.azizov.hamyon.ui.components.MoneyText
+import com.azizov.hamyon.ui.components.PlannedRow
+import com.azizov.hamyon.ui.components.ProgressBar
+import com.azizov.hamyon.ui.components.RecordRow
+import com.azizov.hamyon.ui.components.SpendingRing
+import com.azizov.hamyon.ui.components.TabScreen
+import com.azizov.hamyon.ui.format.LocalMoneyFormat
+import com.azizov.hamyon.ui.settingsState
+import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.tagColor
+import kotlin.math.roundToInt
+
+@Composable
+fun widgetTitle(widget: DashboardWidget): String = stringResource(
+    when (widget) {
+        DashboardWidget.BalanceTrend -> R.string.widget_balance_trend
+        DashboardWidget.LastRecords -> R.string.widget_last_records
+        DashboardWidget.Spending -> R.string.widget_spending
+        DashboardWidget.CashFlow -> R.string.widget_cash_flow
+        DashboardWidget.Planned -> R.string.widget_planned
+        DashboardWidget.Budgets -> R.string.widget_budgets
+        DashboardWidget.Goals -> R.string.widget_goals
+    },
+)
+
+fun widgetIcon(widget: DashboardWidget): String = when (widget) {
+    DashboardWidget.BalanceTrend -> "chart.line.uptrend.xyaxis"
+    DashboardWidget.LastRecords -> "list.bullet"
+    DashboardWidget.Spending -> "chart.pie"
+    DashboardWidget.CashFlow -> "chart.bar"
+    DashboardWidget.Planned -> "calendar"
+    DashboardWidget.Budgets -> "gauge"
+    DashboardWidget.Goals -> "flag"
+}
+
+/** Главная: общий итог, счета плитками, затем выбранные карточки. */
+@Composable
+fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCustomize: () -> Unit, onTab: (String) -> Unit) {
+    val book by bookState()
+    val settings by settingsState()
+    val nav = LocalNavigator.current
+    val container = LocalContainer.current
+    TabScreen(
+        title = stringResource(R.string.tab_home),
+        actions = {
+            TextButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
+                Text(if (settings.hideAmounts) "🙈" else "👁", fontSize = 20.sp)
+            }
+            TextButton(onClick = { nav.openRoute("notifications") }) { Text("🔔", fontSize = 20.sp) }
+            TextButton(onClick = { nav.openRoute("settings") }) { Text("⚙", fontSize = 22.sp) }
+        },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item {
+                HeroAmount(stringResource(R.string.total_balance), book.totalBalance(), book.baseCurrency)
+            }
+            item { AccountsGrid(book, onOpenAccount, onAddAccount) }
+            items(book.widgets) { widget -> WidgetCard(widget, book, onTab) }
+            item {
+                Card(Modifier.fillMaxWidth(), onClick = onCustomize, padding = PaddingValues(14.dp)) {
+                    Text(
+                        "⚙  " + stringResource(R.string.customize_home), Modifier.fillMaxWidth(),
+                        color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit) {
+    val c = HamyonTheme.colors
+    val accounts = book.sortedAccounts()
+    // Две плитки в ряд; последней идёт «+ Счёт» (null).
+    val items: List<com.azizov.hamyon.logic.Account?> = accounts + listOf(null)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { account ->
+                    if (account != null) {
+                        AccountTile(account, book.balance(account.id), Modifier.weight(1f)) { onOpen(account.id.toString()) }
+                    } else {
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = 96.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(c.accent.copy(alpha = 0.08f))
+                                .border(BorderStroke(1.5.dp, c.accent.copy(alpha = 0.5f)), RoundedCornerShape(20.dp))
+                                .clickable(onClick = onAdd),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text("＋", fontSize = 24.sp, color = c.accent)
+                            Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                if (row.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Одна карточка главной. */
+@Composable
+private fun WidgetCard(widget: DashboardWidget, book: Book, onTab: (String) -> Unit) {
+    val nav = LocalNavigator.current
+    val month = remember { Period(PeriodMode.Month, java.time.Instant.now()) }
+    val target = when (widget) {
+        DashboardWidget.LastRecords -> "records"
+        DashboardWidget.BalanceTrend, DashboardWidget.Spending, DashboardWidget.CashFlow -> "statistics"
+        else -> "plans"
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(widgetTitle(widget), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            TextButton(onClick = {
+                when (widget) {
+                    DashboardWidget.Planned -> nav.openRoute("plans/planned")
+                    DashboardWidget.Budgets -> nav.openRoute("plans/budgets")
+                    DashboardWidget.Goals -> nav.openRoute("plans/goals")
+                    else -> onTab(target)
+                }
+            }) { Text(stringResource(R.string.all)) }
+        }
+        when (widget) {
+            DashboardWidget.BalanceTrend -> BalanceTrendWidget(book, month)
+            DashboardWidget.LastRecords -> LastRecordsWidget(book)
+            DashboardWidget.Spending -> SpendingWidget(book, month)
+            DashboardWidget.CashFlow -> CashFlowWidget(book, month)
+            DashboardWidget.Planned -> PlannedWidget(book)
+            DashboardWidget.Budgets -> BudgetsWidget(book)
+            DashboardWidget.Goals -> GoalsWidget(book)
+        }
+    }
+}
+
+@Composable
+private fun BalanceTrendWidget(book: Book, month: Period) {
+    val c = HamyonTheme.colors
+    val fmt = LocalMoneyFormat.current
+    val calendar = AppCalendar.current
+    val range = month.range(calendar)
+    val points = remember(book) { book.balanceTrend(month) }
+    val previous = book.totalBalance(range.start)
+    val now = book.totalBalance()
+    val forecast = remember(book) { book.forecast(range) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MoneyText(now, book.baseCurrency, fontSize = 22f, weight = FontWeight.Bold)
+            ChangeBadge(now, previous)
+        }
+        Text(stringResource(R.string.since_month_start), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (forecast != null) {
+            Text(
+                stringResource(R.string.forecast_end_of_month, fmt.money(forecast.end, book.baseCurrency)),
+                fontWeight = FontWeight.SemiBold, color = if (forecast.end < 0) c.expense else c.chart,
+            )
+        }
+        BalanceChart(points, stringResource(R.string.balance_chart))
+    }
+}
+
+@Composable
+private fun LastRecordsWidget(book: Book) {
+    val nav = LocalNavigator.current
+    val records = book.records.sortedByDescending { it.date }.take(5)
+    if (records.isEmpty()) {
+        EmptyHint(stringResource(R.string.empty_records_title), stringResource(R.string.empty_records_message), "square.and.pencil")
+    } else {
+        Column {
+            records.forEach { record -> RecordRow(record, book) { nav.openRecord(record.id.toString(), null, null) } }
+        }
+    }
+}
+
+@Composable
+fun SpendingWidget(book: Book, period: Period, limit: Int = 5) {
+    val calendar = AppCalendar.current
+    val shares = remember(book, period) { book.structure(RecordType.Expense, period.range(calendar)) }
+    val fmt = LocalMoneyFormat.current
+    if (shares.isEmpty()) {
+        EmptyHint(stringResource(R.string.empty_spending_title), stringResource(R.string.empty_spending_message), "chart.pie")
+        return
+    }
+    val total = shares.sumOf { it.amount }
+    val shown = shares.take(limit)
+    val rest = shares.drop(limit).sumOf { it.amount }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        SpendingRing(shares, total, book.baseCurrency, stringResource(R.string.total_word), stringResource(R.string.spending_structure), size = 150.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            shown.forEach { share ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconBadge(share.category?.icon ?: "questionmark", share.category?.let { tagColor(it.color) } ?: androidx.compose.ui.graphics.Color.Gray, 24.dp)
+                    Text(share.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, fontSize = 13.sp, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("${(share.share * 100).roundToInt()} %", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (rest > 0) {
+                Row {
+                    Text(stringResource(R.string.rest_word), Modifier.weight(1f), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(fmt.money(rest, book.baseCurrency), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpendingWidget(book: Book, month: Period) = SpendingWidget(book, month, 5)
+
+@Composable
+private fun CashFlowWidget(book: Book, month: Period) {
+    val c = HamyonTheme.colors
+    val range = month.range(AppCalendar.current)
+    val income = book.total(RecordType.Income, range)
+    val expense = book.total(RecordType.Expense, range)
+    val top = maxOf(income, expense)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowLine(stringResource(R.string.income_in), income, top, c.income, book.baseCurrency)
+        FlowLine(stringResource(R.string.expense_out), expense, top, c.expense, book.baseCurrency)
+        Row {
+            Text(stringResource(R.string.difference), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MoneyText(income - expense, book.baseCurrency, color = if (income - expense < 0) c.expense else MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
+fun FlowLine(title: String, amount: Long, total: Long, tint: androidx.compose.ui.graphics.Color, currency: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MoneyText(amount, currency)
+        }
+        ProgressBar(if (total > 0) amount.toDouble() / total else 0.0, tint)
+    }
+}
+
+@Composable
+private fun PlannedWidget(book: Book) {
+    val upcoming = book.planned.mapNotNull { p -> book.nextDate(p)?.let { p to it } }.sortedBy { it.second }.take(4)
+    if (upcoming.isEmpty()) {
+        EmptyHint(stringResource(R.string.empty_planned_title), stringResource(R.string.empty_planned_message), "calendar")
+    } else {
+        Column { upcoming.forEach { (payment, date) -> PlannedRow(payment, date, book) } }
+    }
+}
+
+@Composable
+private fun BudgetsWidget(book: Book) {
+    if (book.budgets.isEmpty()) {
+        EmptyHint(stringResource(R.string.empty_budgets_title), stringResource(R.string.empty_budgets_message), "gauge")
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            book.budgets.take(4).forEach { budget -> BudgetSummary(budget, book.status(budget), book.baseCurrency, book) }
+        }
+    }
+}
+
+@Composable
+private fun GoalsWidget(book: Book) {
+    val goals = book.goals.filter { it.state == GoalState.Active }
+    if (goals.isEmpty()) {
+        EmptyHint(stringResource(R.string.empty_goals_title), stringResource(R.string.empty_goals_message), "flag")
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            goals.take(3).forEach { GoalSummary(it, book.baseCurrency) }
+        }
+    }
+}

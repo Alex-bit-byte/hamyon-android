@@ -1,47 +1,58 @@
 package com.azizov.hamyon.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.azizov.hamyon.logic.ThemeColor
 
-/** Цвета зелёной схемы с iPhone (reference/ios-design/AppTheme.swift). Другие схемы добавим вместе с настройками. */
-object GreenScheme {
-    val accentLight = Color(0xFF609B71)
-    val accentDark = Color(0xFF8DBB9B)
-    val topLight = Color(0xFFE1F3E5)
-    val topDark = Color(0xFF141916)
-    val bottomLight = Color(0xFFD0E8D7)
-    val bottomDark = Color(0xFF1B221E)
-    val cardLight = Color(0xFFF6F9F6)
-    val cardDark = Color(0xFF232B27)
-    val strokeLight = Color(0xFFCADACF)
-    val strokeDark = Color(0xFF34413A)
+/** Одна цветовая схема интерфейса (reference/ios-design/AppTheme.swift): акцент, фон сверху и снизу, карточка, линия. */
+class SchemeColors(
+    val accentLight: Color, val accentDark: Color,
+    val topLight: Color, val topDark: Color,
+    val bottomLight: Color, val bottomDark: Color,
+    val cardLight: Color, val cardDark: Color,
+    val strokeLight: Color, val strokeDark: Color,
+)
 
-    // Чёрная тема: чёрный фон и почти чёрные карточки (экономит заряд на OLED).
-    val blackCard = Color(0xFF181A19)
-    val blackStroke = Color(0xFF2A2F2C)
+private fun c(hex: Long) = Color(0xFF000000 or hex)
+
+fun schemeOf(color: ThemeColor): SchemeColors = when (color) {
+    ThemeColor.Green -> SchemeColors(c(0x609B71), c(0x8DBB9B), c(0xE1F3E5), c(0x141916), c(0xD0E8D7), c(0x1B221E), c(0xF6F9F6), c(0x232B27), c(0xCADACF), c(0x34413A))
+    ThemeColor.Blue -> SchemeColors(c(0x447BC0), c(0x8DB1E0), c(0xE3EBF6), c(0x131820), c(0xD0DEEF), c(0x1A212B), c(0xF6F8FB), c(0x222A36), c(0xC7D4E7), c(0x34404F))
+    ThemeColor.Purple -> SchemeColors(c(0x7454B4), c(0xB09CDC), c(0xE8E3F6), c(0x161420), c(0xDAD1F0), c(0x1D1A29), c(0xF8F6FB), c(0x2A2536), c(0xD3C9E7), c(0x3F3852))
+    ThemeColor.Pink -> SchemeColors(c(0xC75481), c(0xE49DBB), c(0xF6E3EA), c(0x1E1418), c(0xF0D1DD), c(0x281A20), c(0xFBF6F8), c(0x36232B), c(0xE7C7D3), c(0x4F343E))
+    ThemeColor.Orange -> SchemeColors(c(0xCC8334), c(0xE6B073), c(0xF5ECE1), c(0x1C1713), c(0xEEE0CD), c(0x261F19), c(0xFAF8F5), c(0x332B22), c(0xE5D6C3), c(0x4D4132))
+    ThemeColor.Teal -> SchemeColors(c(0x3C9999), c(0x7CCBC9), c(0xDFF4F4), c(0x111A1B), c(0xC9EDED), c(0x172526), c(0xF5FAFA), c(0x1F2D2E), c(0xC2E0E0), c(0x304546))
+    ThemeColor.Red -> SchemeColors(c(0xC0443E), c(0xE8908A), c(0xF6E3E3), c(0x1E1414), c(0xEFD2CF), c(0x281A19), c(0xFBF6F6), c(0x362524), c(0xE7C8C6), c(0x4F3736))
+    ThemeColor.Yellow -> SchemeColors(c(0x9C7C1C), c(0xE8C85A), c(0xF4F0DE), c(0x1C1A11), c(0xEDE5C8), c(0x262216), c(0xFAF9F4), c(0x332E1F), c(0xE3DBBE), c(0x4D4630))
 }
 
-/** Смысловые цвета денег (reference/ios-design/Theme.swift, Palette). Цвет не в экранах, а здесь. */
-data class MoneyColors(
+/** Цвета, которые экраны берут из темы по смыслу, а не пишут сами. */
+class HamyonColors(
+    val accent: Color,
+    /** Насыщенный акцент для главных кнопок (белый текст на нём читается). */
+    val accentStrong: Color,
+    val top: Color,
+    val bottom: Color,
+    val card: Color,
+    val stroke: Color,
+    val black: Boolean,
+    val dark: Boolean,
     val income: Color,
     val expense: Color,
     val loan: Color,
     val saving: Color,
+    val savingsButton: Color,
     val balance: Color,
-) {
-    companion object {
-        val Light = MoneyColors(
-            income = Color(0xFF4C8561),
-            expense = Color(0xFFBA6657),
-            loan = Color(0xFFA9833F),
-            saving = Color(0xFF5F8794),
-            balance = Color(0xFF5B7488),
-        )
-        val Dark = MoneyColors(
-            income = Color(0xFF8FC5A0),
-            expense = Color(0xFFE0897A),
-            loan = Color(0xFFD6B170),
-            saving = Color(0xFF9CC0CC),
-            balance = Color(0xFF9DB3C2),
-        )
+    /** График баланса всегда синий, какой бы ни был цвет темы. */
+    val chart: Color,
+)
+
+/** Цвета ярлыков счетов и категорий (индекс хранится в данных): reference/ios-design/Components.swift, AppColors. */
+object AppColors {
+    private val light = listOf(0x4C8561L, 0xB0703C, 0x5F7FA6, 0x8A6BB0, 0xA9833F, 0xBA6657, 0x4A9A9A, 0xC06A8C, 0x6E8B3D, 0x5B7488, 0x8C5A3C, 0x7A7A86)
+    private val dark = listOf(0x8FC5A0L, 0xE2A774, 0x9DB8DA, 0xBCA5DD, 0xD6B170, 0xE0897A, 0x7CCBC9, 0xE49DBB, 0xA9C67A, 0x9DB3C2, 0xC99878, 0xB4B4BE)
+    val count: Int get() = light.size
+    fun color(index: Int, dark: Boolean): Color {
+        val i = ((index % count) + count) % count
+        return c(if (dark) this.dark[i] else light[i])
     }
 }

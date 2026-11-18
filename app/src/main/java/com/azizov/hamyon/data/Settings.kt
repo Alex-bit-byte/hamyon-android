@@ -1,0 +1,124 @@
+package com.azizov.hamyon.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.azizov.hamyon.logic.AppearanceMode
+import com.azizov.hamyon.logic.PeriodMode
+import com.azizov.hamyon.logic.ThemeColor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+private val Context.dataStore by preferencesDataStore("hamyon_settings")
+
+/** Настройки, что хранятся на устройстве вне книги (reference/ios-model/AppSettings.swift). */
+data class Settings(
+    /** Показывать копейки: «1 500,50». Выключено — суммы округляются до целых. */
+    val showDecimals: Boolean = true,
+    /** Период, с которым открываются статистика и записи. */
+    val statisticsPeriod: PeriodMode = PeriodMode.Month,
+    val recordsPeriod: PeriodMode = PeriodMode.Month,
+    /** Просить отпечаток, лицо или код устройства при открытии. */
+    val requireUnlock: Boolean = false,
+    /** Порядок плиток вкладки «Планы» (названия разделов); недостающие идут последними. */
+    val planningOrder: List<String> = emptyList(),
+    val planningAsList: Boolean = false,
+    val spendingAsGrid: Boolean = false,
+    val themeColor: ThemeColor = ThemeColor.Green,
+    val appearance: AppearanceMode = AppearanceMode.System,
+    /** «Скрыть суммы»: все суммы на экране — точки. */
+    val hideAmounts: Boolean = false,
+    val remindPayments: Boolean = true,
+    val remindDebts: Boolean = false,
+    val remindBudgets: Boolean = false,
+    val remindLoans: Boolean = true,
+    /** В сборках для проверки: подписка включена переключателем. */
+    val debugPlus: Boolean = false,
+)
+
+class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
+    private object Keys {
+        val decimals = booleanPreferencesKey("showDecimals")
+        val statsPeriod = stringPreferencesKey("statsPeriod")
+        val recordsPeriod = stringPreferencesKey("recordsPeriod")
+        val unlock = booleanPreferencesKey("requireUnlock")
+        val order = stringPreferencesKey("planningOrder")
+        val asList = booleanPreferencesKey("planningAsList")
+        val grid = booleanPreferencesKey("spendingAsGrid")
+        val color = stringPreferencesKey("themeColor")
+        val appearance = stringPreferencesKey("appearance")
+        val hide = booleanPreferencesKey("hideAmounts")
+        val remindPayments = booleanPreferencesKey("remindPayments")
+        val remindDebts = booleanPreferencesKey("remindDebts")
+        val remindBudgets = booleanPreferencesKey("remindBudgets")
+        val remindLoans = booleanPreferencesKey("remindLoans")
+        val plus = booleanPreferencesKey("debugPlus")
+    }
+
+    private val state = MutableStateFlow<Settings?>(null)
+
+    /** Null, пока настройки читаются с диска. */
+    val settings: StateFlow<Settings?> = state.asStateFlow()
+
+    val current: Settings get() = state.value ?: Settings()
+
+    init {
+        scope.launch { state.value = read(context.dataStore.data.first()) }
+    }
+
+    private inline fun <reified E : Enum<E>> Preferences.enumOf(key: Preferences.Key<String>, default: E): E =
+        this[key]?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+    private fun read(p: Preferences): Settings {
+        val d = Settings()
+        return Settings(
+            showDecimals = p[Keys.decimals] ?: d.showDecimals,
+            statisticsPeriod = p.enumOf(Keys.statsPeriod, d.statisticsPeriod),
+            recordsPeriod = p.enumOf(Keys.recordsPeriod, d.recordsPeriod),
+            requireUnlock = p[Keys.unlock] ?: d.requireUnlock,
+            planningOrder = p[Keys.order]?.split(",")?.filter { it.isNotEmpty() } ?: d.planningOrder,
+            planningAsList = p[Keys.asList] ?: d.planningAsList,
+            spendingAsGrid = p[Keys.grid] ?: d.spendingAsGrid,
+            themeColor = p.enumOf(Keys.color, d.themeColor),
+            appearance = p.enumOf(Keys.appearance, d.appearance),
+            hideAmounts = p[Keys.hide] ?: d.hideAmounts,
+            remindPayments = p[Keys.remindPayments] ?: d.remindPayments,
+            remindDebts = p[Keys.remindDebts] ?: d.remindDebts,
+            remindBudgets = p[Keys.remindBudgets] ?: d.remindBudgets,
+            remindLoans = p[Keys.remindLoans] ?: d.remindLoans,
+            debugPlus = p[Keys.plus] ?: d.debugPlus,
+        )
+    }
+
+    /** Меняет настройки: сразу в памяти, потом на диск. */
+    fun update(change: (Settings) -> Settings) {
+        val next = change(current)
+        state.value = next
+        scope.launch {
+            context.dataStore.edit { p ->
+                p[Keys.decimals] = next.showDecimals
+                p[Keys.statsPeriod] = next.statisticsPeriod.name
+                p[Keys.recordsPeriod] = next.recordsPeriod.name
+                p[Keys.unlock] = next.requireUnlock
+                p[Keys.order] = next.planningOrder.joinToString(",")
+                p[Keys.asList] = next.planningAsList
+                p[Keys.grid] = next.spendingAsGrid
+                p[Keys.color] = next.themeColor.name
+                p[Keys.appearance] = next.appearance.name
+                p[Keys.hide] = next.hideAmounts
+                p[Keys.remindPayments] = next.remindPayments
+                p[Keys.remindDebts] = next.remindDebts
+                p[Keys.remindBudgets] = next.remindBudgets
+                p[Keys.remindLoans] = next.remindLoans
+                p[Keys.plus] = next.debugPlus
+            }
+        }
+    }
+}

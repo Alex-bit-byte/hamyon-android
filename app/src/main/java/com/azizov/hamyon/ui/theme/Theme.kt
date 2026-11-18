@@ -9,9 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-
-/** Режим оформления, как на iPhone: системный, светлый, тёмный и чёрный. */
-enum class AppearanceMode { System, Light, Dark, Black }
+import com.azizov.hamyon.logic.AppearanceMode
 
 private val LocalMoneyColors = staticCompositionLocalOf { MoneyColors.Light }
 

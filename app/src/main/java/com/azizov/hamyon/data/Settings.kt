@@ -41,6 +41,8 @@ data class Settings(
     val remindLoans: Boolean = true,
     /** В сборках для проверки: подписка включена переключателем. */
     val debugPlus: Boolean = false,
+    /** Приветственные страницы уже показаны; после «Стереть всё» показываются снова. */
+    val introSeen: Boolean = false,
     /** Подписка куплена в Google Play (последнее известное состояние, чтобы работало и без сети). */
     val plusPurchased: Boolean = false,
     /** Синхронизация через Google Диск включена. */
@@ -67,6 +69,7 @@ private object Keys {
     val remindBudgets = booleanPreferencesKey("remindBudgets")
     val remindLoans = booleanPreferencesKey("remindLoans")
     val plus = booleanPreferencesKey("debugPlus")
+    val introSeen = booleanPreferencesKey("introSeen")
     val purchased = booleanPreferencesKey("plusPurchased")
     val syncEnabled = booleanPreferencesKey("syncEnabled")
     val lastSync = androidx.datastore.preferences.core.longPreferencesKey("lastSyncAt")
@@ -99,6 +102,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 remindBudgets = p[Keys.remindBudgets] ?: d.remindBudgets,
                 remindLoans = p[Keys.remindLoans] ?: d.remindLoans,
                 debugPlus = p[Keys.plus] ?: d.debugPlus,
+                introSeen = p[Keys.introSeen] ?: d.introSeen,
                 plusPurchased = p[Keys.purchased] ?: d.plusPurchased,
                 syncEnabled = p[Keys.syncEnabled] ?: d.syncEnabled,
                 lastSyncAt = p[Keys.lastSync] ?: d.lastSyncAt,
@@ -139,6 +143,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.remindBudgets] = next.remindBudgets
                 p[Keys.remindLoans] = next.remindLoans
                 p[Keys.plus] = next.debugPlus
+                p[Keys.introSeen] = next.introSeen
                 p[Keys.purchased] = next.plusPurchased
                 p[Keys.syncEnabled] = next.syncEnabled
                 p[Keys.lastSync] = next.lastSyncAt

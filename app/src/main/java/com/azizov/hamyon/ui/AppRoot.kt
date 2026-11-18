@@ -99,6 +99,7 @@ fun AppRoot() {
                 val blocked = container.store.blocked
                 when {
                     blocked != null -> DataBlockedScreen(blocked)
+                    !book.isSetUp && !settings.introSeen -> com.azizov.hamyon.ui.screens.IntroScreen { container.settings.update { it.copy(introSeen = true) } }
                     !book.isSetUp -> OnboardingScreen()
                     else -> Box(Modifier.fillMaxSize()) {
                         MainNavigation()

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_0_title">Hamyon</string>
+    <string name="intro_0_text">Личные финансы без лишнего: счета, траты и планы в одном месте. Всё хранится у вас на устройстве.</string>
+    <string name="intro_1_title">Счета</string>
+    <string name="intro_1_text">Заведите наличные, карты и вклады в нужных валютах. Переводы между счетами и пересчёт по курсу уже внутри.</string>
+    <string name="intro_2_title">Записи</string>
+    <string name="intro_2_text">Вносите доходы и расходы за пару касаний: категория, метки, место и фото чека.</string>
+    <string name="intro_3_title">Бюджеты</string>
+    <string name="intro_3_text">Задайте лимит на месяц и сразу видьте, сколько ещё можно потратить и что осталось.</string>
+    <string name="intro_4_title">Планы</string>
+    <string name="intro_4_text">Регулярные платежи, кредиты и долги: напомним заранее и покажем, сколько денег останется после них.</string>
+    <string name="intro_5_title">Цели</string>
+    <string name="intro_5_text">Копите на мечту: откладывайте со счёта и смотрите, как растёт накопление.</string>
+    <string name="intro_6_title">Статистика</string>
+    <string name="intro_6_text">Графики и обзор года покажут, куда уходят деньги и как меняется баланс.</string>
+    <string name="intro_7_title">Только у вас</string>
+    <string name="intro_7_text">Без регистрации и рекламы. Данные остаются на устройстве, а копию можно сохранить файлом в любой момент.</string>
+    <string name="intro_8_title">Hamyon Плюс</string>
+    <string name="intro_8_text">Откройте все возможности приложения.</string>
+    <string name="intro_skip">Пропустить</string>
+    <string name="intro_next">Дальше</string>
+    <string name="intro_continue_free">Продолжить бесплатно</string>
+    <string name="intro_offer_note">Без Плюса приложение остаётся рабочим: уведомления, валюты и копии данных бесплатны навсегда. Подписку можно оформить позже в настройках.</string>
+</resources>

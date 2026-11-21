@@ -151,3 +151,20 @@ object CardAccounts {
 
     fun with(text: String, card: String, account: Id): String = format(parse(text) + (card to account))
 }
+
+/**
+ * Весь путь одного сообщения: разбор текста, отпечаток (текст и время получения), проверка на повтор и на уже внесённую запись.
+ * Служба уведомлений зовёт только это, поэтому всё правило проверяется тестами без Android.
+ * Возвращает новое предложение или null (не платёж, повтор, слишком старое, уже внесено вручную).
+ */
+fun SuggestionInbox.offer(
+    text: String,
+    receivedAt: Instant,
+    source: String,
+    book: Book,
+    bankZone: java.time.ZoneId? = null,
+): PaymentSuggestion? {
+    val parsed = BankParser.parse(text, bankZone) ?: return null
+    return add(parsed, BankParser.fingerprint(text + "|" + receivedAt.toEpochMilli()), source, book, receivedAt)
+}
+

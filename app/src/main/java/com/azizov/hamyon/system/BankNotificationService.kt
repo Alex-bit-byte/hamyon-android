@@ -7,7 +7,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import com.azizov.hamyon.HamyonApp
 import com.azizov.hamyon.data.SettingsRepository
-import com.azizov.hamyon.logic.BankParser
+import com.azizov.hamyon.logic.offer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,11 +51,12 @@ class BankNotificationService : NotificationListenerService() {
             if (!allowed) return@launch
             val container = (application as HamyonApp).container
             for (item in items) {
-                val parsed = BankParser.parse(item.text, runCatching { java.time.ZoneId.of(settings.bankZone) }.getOrNull()) ?: continue
                 val book = container.store.current
                 if (!book.isSetUp) return@launch
-                val received = java.time.Instant.ofEpochMilli(item.time)
-                val suggestion = container.suggestions.add(parsed, BankParser.fingerprint(item.text + "|" + item.time), pkg, book, received) ?: continue
+                val suggestion = container.suggestions.offer(
+                    item.text, java.time.Instant.ofEpochMilli(item.time), pkg, book,
+                    runCatching { java.time.ZoneId.of(settings.bankZone) }.getOrNull(),
+                ) ?: continue
                 Notifier.postSuggestion(applicationContext, suggestion, book.baseCurrency)
             }
         }

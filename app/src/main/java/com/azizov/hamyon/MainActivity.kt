@@ -54,6 +54,8 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         leftAt = Instant.now()
+        // Приложение уходит в фон и может быть закрыто: всё, что ждёт записи, ложится на диск сейчас.
+        (application as HamyonApp).container.store.flush()
     }
 
     override fun onStart() {

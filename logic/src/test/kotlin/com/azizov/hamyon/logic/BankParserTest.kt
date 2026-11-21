@@ -365,3 +365,51 @@ class BankZoneTest {
         useTestCalendar()
     }
 }
+
+/** Весь путь сообщения, как его проходит служба уведомлений: `offer` (разбор, отпечаток, повторы). */
+class OfferPathTest {
+    private val t0 = java.time.Instant.parse("2026-11-21T10:00:00Z")
+    private val sms = "5058***1111 SPISANIE S KARTY 3.00 TJS, DOSTUPNO:96.55 TJS"
+
+    @Test fun twoIdenticalMessagesAtDifferentTimesAreTwoSuggestions() {
+        val s = sample()
+        val inbox = SuggestionInbox(clock = { t0.plusSeconds(600) })
+        assertNotNull(inbox.offer(sms, t0, "sms", s.book))
+        assertNotNull(inbox.offer(sms, t0.plusSeconds(300), "sms", s.book))
+        assertEquals(2, inbox.list.size)
+    }
+
+    @Test fun theSameMessageShownAgainByAnUpdatedNotificationIsOneSuggestion() {
+        val s = sample()
+        val inbox = SuggestionInbox(clock = { t0.plusSeconds(600) })
+        assertNotNull(inbox.offer(sms, t0, "sms", s.book))
+        // Уведомление обновилось, и то же сообщение пришло снова с тем же временем получения.
+        assertNull(inbox.offer(sms, t0, "sms", s.book))
+        assertEquals(1, inbox.list.size)
+    }
+
+    @Test fun notAPaymentAndOldMessagesGiveNothing() {
+        val s = sample()
+        val inbox = SuggestionInbox(clock = { t0 })
+        assertNull(inbox.offer("Ваш код подтверждения 123456", t0, "sms", s.book))
+        assertNull(inbox.offer(sms, t0.minusSeconds(3 * 24 * 3600), "sms", s.book))
+        assertTrue(inbox.list.isEmpty())
+    }
+
+    @Test fun bankZoneReachesTheSuggestionDate() {
+        val s = sample()
+        val inbox = SuggestionInbox(clock = { t0 })
+        val text = "5058***1111 SPISANIE S KARTY 4.00 TJS, 21.11.26 12:00, DOSTUPNO:1.00 TJS"
+        val suggestion = assertNotNull(inbox.offer(text, t0, "sms", s.book, java.time.ZoneId.of("Europe/Moscow")))
+        assertEquals(java.time.Instant.parse("2026-11-21T09:00:00Z"), suggestion.date)
+    }
+
+    @Test fun aManualRecordCancelsOnlyOneMessage() {
+        val s = sample()
+        val manual = Record(type = RecordType.Expense, amount = 3_00, accountID = s.cash, categoryID = s.food, date = t0)
+        val book = s.book.copy(records = listOf(manual))
+        val inbox = SuggestionInbox(clock = { t0.plusSeconds(600) })
+        assertNull(inbox.offer(sms, t0.plusSeconds(30), "sms", book))
+        assertNotNull(inbox.offer(sms, t0.plusSeconds(90), "sms", book))
+    }
+}

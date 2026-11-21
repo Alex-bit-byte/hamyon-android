@@ -25,7 +25,7 @@ class AppContainer(context: Context) {
 
     val photos = PhotoRepository(File(context.filesDir, "photos"))
 
-    val store: Store = Store(File(context.filesDir, "hamyon.json"), photos = photos)
+    val store: Store = Store(File(context.filesDir, "hamyon.json"), photos = photos, background = true)
 
     val inbox = NoticeInbox(object : NoticeStorage {
         private val file = File(context.filesDir, "inbox.json")

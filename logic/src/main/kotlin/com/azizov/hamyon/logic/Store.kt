@@ -48,12 +48,21 @@ class Store(
     private val photos: PhotoFiles = PhotoFiles.None,
     private val clock: () -> Instant = { Instant.now() },
     private val zone: ZoneId = ZoneId.systemDefault(),
+    /**
+     * Писать файл в фоновом потоке (приложение): правка не ждёт диск, подряд идущие правки сливаются в одну запись
+     * последнего состояния. Перед копией и при уходе приложения в фон вызывается `flush()`. В тестах запись сразу.
+     */
+    background: Boolean = false,
 ) {
     private val state = MutableStateFlow(book ?: Book())
+    private val writer: java.util.concurrent.ExecutorService? =
+        if (background) java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "hamyon-store").apply { isDaemon = true } } else null
+    private val dirty = java.util.concurrent.atomic.AtomicBoolean(false)
     val book: StateFlow<Book> get() = state.asStateFlow()
     val current: Book get() = state.value
 
     /** Показывается один раз, если сохранённый файл не прочёлся; повреждённый лежит рядом с новым. */
+    @Volatile
     var loadProblem: StoreIssue? = null
         private set
 
@@ -119,6 +128,14 @@ class Store(
     }
 
     private fun save() {
+        val executor = writer
+        if (executor == null) { writeNow(); return }
+        // Пишется последнее состояние на момент записи; несколько правок подряд дают одну запись.
+        dirty.set(true)
+        executor.execute { if (dirty.getAndSet(false)) writeNow() }
+    }
+
+    private fun writeNow() {
         val target = file ?: return
         if (blocked != null) return
         try {
@@ -126,6 +143,11 @@ class Store(
         } catch (e: Exception) {
             loadProblem = StoreIssue(StoreIssue.Kind.SaveFailed, e.message ?: "")
         }
+    }
+
+    /** Ждёт, пока все поставленные в очередь записи лягут на диск (при уходе приложения в фон и перед копией файла). */
+    fun flush() {
+        writer?.submit {}?.get()
     }
 
     // MARK: Настройка и копии
@@ -176,6 +198,7 @@ class Store(
      * иначе копия делается сразу, перед тем, что нельзя отменить.
      */
     fun makeSnapshot(daily: Boolean): File? {
+        flush()
         val source = file ?: return null
         val folder = snapshotsFolder ?: return null
         if (blocked != null || !source.exists()) return null

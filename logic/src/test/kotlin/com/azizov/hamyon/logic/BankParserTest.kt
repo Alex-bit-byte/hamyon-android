@@ -292,3 +292,21 @@ class EskhataMessagesTest {
         assertEquals(mapOf(BankParser.WALLET to a), CardAccounts.parse(CardAccounts.with("", BankParser.WALLET, a)))
     }
 }
+
+class SuggestionDateTest {
+    @Test fun dateFromTextIsFlagged() {
+        val s = sample()
+        val inbox = SuggestionInbox()
+        val now = java.time.Instant.parse("2026-11-21T09:00:00Z")
+        val withDate = ParsedPayment(PaymentKind.Expense, 10_00, "TJS", date = java.time.Instant.parse("2026-11-21T07:00:00Z"))
+        val without = ParsedPayment(PaymentKind.Expense, 20_00, "TJS")
+        val a = assertNotNull(inbox.add(withDate, "d1", "bank", s.book, now))
+        val b = assertNotNull(inbox.add(without, "d2", "bank", s.book, now))
+        assertTrue(a.dateFromText)
+        assertTrue(!b.dateFromText)
+        // Покупка в 12:00 по Душанбе, SMS пришло в 14:00: дата записи — время покупки, получение хранится отдельно.
+        assertEquals(java.time.Instant.parse("2026-11-21T07:00:00Z"), a.date)
+        assertEquals(now, a.created)
+        assertEquals(now, b.date)
+    }
+}

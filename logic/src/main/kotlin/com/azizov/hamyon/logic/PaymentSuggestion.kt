@@ -20,6 +20,8 @@ data class PaymentSuggestion(
     val payee: String = "",
     /** Когда был платёж: время из сообщения или время его получения. */
     val date: Time,
+    /** Время платежа взято из текста сообщения (иначе это время получения SMS, а покупка могла быть раньше). */
+    val dateFromText: Boolean = true,
     val fingerprint: String,
     /** Откуда пришло (пакет приложения), чтобы пользователь мог отключить источник. */
     val source: String = "",
@@ -75,7 +77,7 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
         }
         val suggestion = PaymentSuggestion(
             kind = parsed.kind, amount = parsed.amount, currency = parsed.currency, cards = parsed.cards,
-            payee = parsed.payee, date = date, fingerprint = fingerprint, source = source, created = now,
+            payee = parsed.payee, date = date, dateFromText = parsed.date != null, fingerprint = fingerprint, source = source, created = now,
         )
         pending += suggestion
         save()

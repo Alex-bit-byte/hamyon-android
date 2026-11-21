@@ -232,7 +232,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
                             )
                             Text(
                                 listOfNotNull(
-                                    com.azizov.hamyon.ui.format.dayAndTime(context, suggestion.date),
+                                    com.azizov.hamyon.ui.format.suggestionWhen(context, suggestion),
                                     suggestion.payee.takeIf { it.isNotEmpty() },
                                 ).joinToString(" · "),
                                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,

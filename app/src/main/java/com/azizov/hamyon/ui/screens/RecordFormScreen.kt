@@ -434,6 +434,10 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
                     ) { pickCategory = true }
                 }
                 DateTimeRows(draft.date, { vm.draft = vm.draft.copy(date = it) })
+                // Времени покупки в SMS не было: подставлено время получения, его нужно поправить, если SMS пришло позже покупки.
+                if (vm.suggestion != null && !vm.suggestion.dateFromText) {
+                    Text(stringResource(R.string.bank_date_hint), fontSize = 12.sp, color = HamyonTheme.colors.loan, modifier = Modifier.padding(bottom = 6.dp))
+                }
             }
 
             FormSection {

@@ -61,3 +61,18 @@ fun localDate(date: Instant): LocalDate = AppCalendar.current.at(date).toLocalDa
 
 /** «Сегодня, 14:35» или «пн, 16 ноября, 15:30»: когда был платёж, чтобы понять это, не открывая предложение. */
 fun dayAndTime(context: Context, date: Instant): String = dayTitle(context, date) + ", " + timeOfDay(date)
+
+/**
+ * Когда был платёж, как его видно в предложении. Если SMS пришло заметно позже покупки, показывается и то и другое
+ * («Сегодня, 12:00 · SMS в 14:00»), чтобы сразу было понятно, какая это покупка. Если в тексте SMS времени покупки нет,
+ * показывается время прихода сообщения с пояснением.
+ */
+fun suggestionWhen(context: Context, s: com.azizov.hamyon.logic.PaymentSuggestion): String {
+    val received = s.created
+    if (!s.dateFromText) return context.getString(R.string.bank_when_unknown, dayAndTime(context, received))
+    val late = kotlin.math.abs(java.time.Duration.between(s.date, received).toMinutes()) > 30
+    if (!late) return dayAndTime(context, s.date)
+    val sameDay = AppCalendar.current.at(s.date).toLocalDate() == AppCalendar.current.at(received).toLocalDate()
+    val arrival = if (sameDay) timeOfDay(received) else dayAndTime(context, received)
+    return dayAndTime(context, s.date) + " · " + context.getString(R.string.bank_when_late, arrival)
+}

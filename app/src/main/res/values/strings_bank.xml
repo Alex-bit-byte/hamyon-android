@@ -76,4 +76,7 @@
     <string name="bank_banner_title">Чтение сообщений банка остановилось</string>
     <string name="bank_banner_text">Предложения записей сейчас не приходят. Исправьте это в настройках.</string>
     <string name="bank_banner_fix">Исправить</string>
+    <string name="bank_when_late">SMS в %1$s</string>
+    <string name="bank_when_unknown">SMS пришло: %1$s</string>
+    <string name="bank_date_hint">Время взято из SMS. Если покупка была раньше, поправьте дату и время.</string>
 </resources>

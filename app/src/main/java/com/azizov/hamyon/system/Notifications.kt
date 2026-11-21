@@ -72,6 +72,45 @@ object Notifier {
         }
     }
 
+    private const val BANK_CHANNEL = "bank"
+
+    /** Предложение записать платёж по банковскому сообщению; нажатие открывает форму записи с заполненными полями. */
+    fun postSuggestion(context: Context, suggestion: com.azizov.hamyon.logic.PaymentSuggestion, baseCurrency: String) {
+        if (!granted(context)) return
+        if (Build.VERSION.SDK_INT >= 26) {
+            context.getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(NotificationChannel(BANK_CHANNEL, context.getString(R.string.bank_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val amount = MoneyFormat().money(suggestion.amount, suggestion.currency ?: baseCurrency, masked = false)
+        val title = context.getString(
+            when (suggestion.kind) {
+                com.azizov.hamyon.logic.PaymentKind.Expense -> R.string.bank_notice_expense
+                com.azizov.hamyon.logic.PaymentKind.Income -> R.string.bank_notice_income
+                com.azizov.hamyon.logic.PaymentKind.Transfer -> R.string.bank_notice_transfer
+            },
+            amount,
+        )
+        val body = listOfNotNull(
+            suggestion.payee.takeIf { it.isNotEmpty() },
+            suggestion.cards.firstOrNull()?.let { context.getString(R.string.bank_notice_card, it) },
+        ).joinToString(" · ")
+        val key = com.azizov.hamyon.logic.NoticeTarget.Suggestion(java.util.UUID.fromString(suggestion.id)).key
+        val open = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_TARGET, key)
+        }
+        val pending = PendingIntent.getActivity(context, suggestion.id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, BANK_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_add)
+            .setContentTitle(title).setContentText(body.ifEmpty { null })
+            .setContentIntent(pending).setAutoCancel(true).build()
+        try {
+            context.getSystemService(NotificationManager::class.java).notify(suggestion.id.hashCode(), notification)
+        } catch (e: SecurityException) {
+            // Разрешение отозвано между проверкой и показом.
+        }
+    }
+
     fun granted(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 

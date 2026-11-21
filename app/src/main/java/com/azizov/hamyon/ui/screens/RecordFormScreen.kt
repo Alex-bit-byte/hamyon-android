@@ -1,5 +1,9 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.logic.lastCategoryFor
+import com.azizov.hamyon.logic.CardAccounts
+import com.azizov.hamyon.logic.PaymentKind
+import com.azizov.hamyon.logic.PaymentSuggestion
 import com.azizov.hamyon.ui.components.dismissInputOnTap
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
@@ -133,19 +137,49 @@ fun statusTitle(status: RecordStatus): String = stringResource(
 )
 
 /** Состояние формы записи; живёт в ViewModel, чтобы пережить поворот экрана. */
-class RecordFormViewModel(private val store: Store, private val photos: PhotoRepository, existing: Record?, type: RecordType, accountId: Id?) : ViewModel() {
+/** Запись, заполненная по предложению: тип, счёт (по карте или по валюте), получатель, категория как в прошлый раз, дата. */
+internal fun suggestedRecord(book: Book, s: PaymentSuggestion, cardAccounts: Map<String, Id>): Record {
+    val type = when (s.kind) { PaymentKind.Expense -> RecordType.Expense; PaymentKind.Income -> RecordType.Income; PaymentKind.Transfer -> RecordType.Transfer }
+    val accounts = book.sortedAccounts()
+    fun byCard(card: String?): Id? = card?.let { cardAccounts[it] }?.takeIf { id -> accounts.any { it.id == id } }
+    val account = byCard(s.cards.firstOrNull())
+        ?: s.currency?.let { code -> accounts.firstOrNull { book.currencyOf(it.id) == code }?.id }
+        ?: accounts.firstOrNull()?.id ?: UUID.randomUUID()
+    val to = if (type == RecordType.Transfer) byCard(s.cards.getOrNull(1))?.takeIf { it != account } else null
+    return Record(
+        type = type, amount = 0, accountID = account, toAccountID = to,
+        categoryID = if (type == RecordType.Transfer) null else book.lastCategoryFor(s.payee, type),
+        date = s.date, payee = s.payee,
+    )
+}
+
+/** Валюта сообщения, если она не совпадает с валютой счёта, но есть в книге: тогда сумма вводится в ней и пересчитывается. */
+internal fun suggestedPaidCurrency(book: Book, accountId: Id, s: PaymentSuggestion): String? {
+    val code = s.currency ?: return null
+    if (s.kind == PaymentKind.Transfer) return null
+    return code.takeIf { it != book.currencyOf(accountId) && book.currencies.any { c -> c.code == code } }
+}
+
+class RecordFormViewModel(
+    private val store: Store, private val photos: PhotoRepository, existing: Record?, type: RecordType, accountId: Id?,
+    /** Предложение по банковскому сообщению: заполняет сумму, тип, счёт, получателя, категорию и дату. */
+    val suggestion: PaymentSuggestion? = null,
+    /** Карты, уже привязанные к счетам (из настроек). */
+    cardAccounts: Map<String, Id> = emptyMap(),
+) : ViewModel() {
     val isNew = existing == null
-    private val original: Record = existing ?: Record(
+    private val fromSuggestion: Record? = if (existing == null) suggestion?.let { suggestedRecord(store.current, it, cardAccounts) } else null
+    private val original: Record = existing ?: fromSuggestion ?: Record(
         type = type, amount = 0,
         accountID = accountId ?: store.current.sortedAccounts().firstOrNull()?.id ?: UUID.randomUUID(),
         date = Instant.now(),
     )
     var draft by mutableStateOf(original)
-    var amountText by mutableStateOf(Money.editable(original.originalAmount ?: original.amount))
+    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { Money.editable(it.amount) } ?: Money.editable(original.originalAmount ?: original.amount))
     var toAmountText by mutableStateOf(original.toAmount?.let { Money.editable(it) } ?: "")
     var debitedText by mutableStateOf(if (original.originalAmount == null) "" else Money.editable(original.amount))
-    var paidCurrency by mutableStateOf<String?>(if (original.originalAmount == null) null else original.originalCurrency)
-    var showDetails by mutableStateOf(!isNew && (original.note.isNotEmpty() || original.payee.isNotEmpty() || original.labelIDs.isNotEmpty()))
+    var paidCurrency by mutableStateOf<String?>(suggestion?.takeIf { fromSuggestion != null }?.let { suggestedPaidCurrency(store.current, original.accountID, it) } ?: if (original.originalAmount == null) null else original.originalCurrency)
+    var showDetails by mutableStateOf((!isNew || fromSuggestion != null) && (original.note.isNotEmpty() || original.payee.isNotEmpty() || original.labelIDs.isNotEmpty()))
     var problem by mutableStateOf<Int?>(null)
 
     /** Фото, сохранённые, пока форма открыта: отмена убирает их снова. */
@@ -254,20 +288,22 @@ class RecordFormViewModel(private val store: Store, private val photos: PhotoRep
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose: () -> Unit) {
+fun RecordFormScreen(recordId: String, type: String, accountId: String, suggestionId: String = "", onClose: () -> Unit) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
     val book by bookState()
     val fmt = LocalMoneyFormat.current
     val existing = remember(recordId) { recordId.takeIf { it.isNotEmpty() }?.let { id -> container.store.current.records.firstOrNull { it.id.toString() == id } } }
+    val suggestion = remember(suggestionId) { suggestionId.takeIf { it.isNotEmpty() }?.let { container.suggestions.get(it) } }
     val vm: RecordFormViewModel = viewModel(
-        key = "record-$recordId-$type-$accountId",
+        key = "record-$recordId-$type-$accountId-$suggestionId",
         factory = viewModelFactory {
             initializer {
                 RecordFormViewModel(
                     container.store, container.photos, existing,
                     when (type) { "income" -> RecordType.Income; "transfer" -> RecordType.Transfer; else -> RecordType.Expense },
                     accountId.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() },
+                    suggestion, CardAccounts.parse(container.settings.current.cardAccounts),
                 )
             }
         },
@@ -292,7 +328,19 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
         title = stringResource(if (vm.isNew) R.string.record_new else R.string.record_edit),
         onBack = ::close,
         actions = {
-            TextButton(onClick = { if (vm.save()) onClose() }) { Text(stringResource(R.string.save), fontWeight = FontWeight.Bold) }
+            TextButton(onClick = {
+                if (vm.save()) {
+                    // Предложение исполнено: карта запоминается за счётом, само предложение уходит.
+                    vm.suggestion?.let { done ->
+                        var cards = container.settings.current.cardAccounts
+                        done.cards.firstOrNull()?.let { cards = CardAccounts.with(cards, it, vm.draft.accountID) }
+                        vm.draft.toAccountID?.let { to -> done.cards.getOrNull(1)?.let { cards = CardAccounts.with(cards, it, to) } }
+                        container.settings.update { it.copy(cardAccounts = cards) }
+                        container.suggestions.remove(done.id)
+                    }
+                    onClose()
+                }
+            }) { Text(stringResource(R.string.save), fontWeight = FontWeight.Bold) }
         },
         modifier = Modifier.imePadding(),
         bottomBar = { com.azizov.hamyon.ui.components.AmountKeypad(pad) },

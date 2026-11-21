@@ -43,6 +43,12 @@ data class Settings(
     val debugPlus: Boolean = false,
     /** Приветственные страницы уже показаны; после «Стереть всё» показываются снова. */
     val introSeen: Boolean = false,
+    /** Читать банковские уведомления и предлагать записи (нужен особый доступ к уведомлениям). */
+    val bankReadEnabled: Boolean = false,
+    /** Приложения, чьи уведомления не читаются (пакеты через запятую). */
+    val bankBlocked: String = "",
+    /** Какая карта к какому счёту: «1234=ID;5678=ID». Запоминается, когда пользователь записывает платёж. */
+    val cardAccounts: String = "",
     /** Подписка куплена в Google Play (последнее известное состояние, чтобы работало и без сети). */
     val plusPurchased: Boolean = false,
     /** Синхронизация через Google Диск включена. */
@@ -70,6 +76,9 @@ private object Keys {
     val remindLoans = booleanPreferencesKey("remindLoans")
     val plus = booleanPreferencesKey("debugPlus")
     val introSeen = booleanPreferencesKey("introSeen")
+    val bankRead = booleanPreferencesKey("bankReadEnabled")
+    val bankBlocked = stringPreferencesKey("bankBlocked")
+    val cardAccounts = stringPreferencesKey("cardAccounts")
     val purchased = booleanPreferencesKey("plusPurchased")
     val syncEnabled = booleanPreferencesKey("syncEnabled")
     val lastSync = androidx.datastore.preferences.core.longPreferencesKey("lastSyncAt")
@@ -103,6 +112,9 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 remindLoans = p[Keys.remindLoans] ?: d.remindLoans,
                 debugPlus = p[Keys.plus] ?: d.debugPlus,
                 introSeen = p[Keys.introSeen] ?: d.introSeen,
+                bankReadEnabled = p[Keys.bankRead] ?: d.bankReadEnabled,
+                bankBlocked = p[Keys.bankBlocked] ?: d.bankBlocked,
+                cardAccounts = p[Keys.cardAccounts] ?: d.cardAccounts,
                 plusPurchased = p[Keys.purchased] ?: d.plusPurchased,
                 syncEnabled = p[Keys.syncEnabled] ?: d.syncEnabled,
                 lastSyncAt = p[Keys.lastSync] ?: d.lastSyncAt,
@@ -144,6 +156,9 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.remindLoans] = next.remindLoans
                 p[Keys.plus] = next.debugPlus
                 p[Keys.introSeen] = next.introSeen
+                p[Keys.bankRead] = next.bankReadEnabled
+                p[Keys.bankBlocked] = next.bankBlocked
+                p[Keys.cardAccounts] = next.cardAccounts
                 p[Keys.purchased] = next.plusPurchased
                 p[Keys.syncEnabled] = next.syncEnabled
                 p[Keys.lastSync] = next.lastSyncAt

@@ -1,0 +1,67 @@
+package com.azizov.hamyon.system
+
+import android.content.ComponentName
+import android.content.Context
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationManagerCompat
+import com.azizov.hamyon.HamyonApp
+import com.azizov.hamyon.data.SettingsRepository
+import com.azizov.hamyon.logic.BankParser
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * Замечает банковские сообщения среди уведомлений и предлагает записать платёж. Текст разбирается только здесь, на устройстве,
+ * и нигде не сохраняется: остаётся разобранное предложение и отпечаток текста. Запись сама не создаётся.
+ */
+class BankNotificationService : NotificationListenerService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == packageName || sbn.isOngoing) return
+        val extras = sbn.notification?.extras ?: return
+        val text = listOf(
+            extras.getCharSequence(android.app.Notification.EXTRA_TITLE),
+            extras.getCharSequence(android.app.Notification.EXTRA_TEXT),
+            extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT),
+            extras.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT),
+        ).mapNotNull { it?.toString()?.trim()?.takeIf { part -> part.isNotEmpty() } }.distinct().joinToString("\n")
+        if (text.isEmpty()) return
+        val pkg = sbn.packageName
+        scope.launch {
+            val settings = SettingsRepository.load(applicationContext)
+            if (!settings.bankReadEnabled) return@launch
+            if (pkg in ALWAYS_BLOCKED || pkg in settings.bankBlocked.split(',')) return@launch
+            val parsed = BankParser.parse(text) ?: return@launch
+            val container = (application as HamyonApp).container
+            val book = container.store.current
+            if (!book.isSetUp) return@launch
+            val suggestion = container.suggestions.add(parsed, BankParser.fingerprint(text), pkg, book) ?: return@launch
+            Notifier.postSuggestion(applicationContext, suggestion, book.baseCurrency)
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    companion object {
+        /** Мессенджеры: в них люди пишут «списано 100 сом» друг другу, это не банк. */
+        val ALWAYS_BLOCKED = setOf(
+            "org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram",
+            "com.whatsapp", "com.whatsapp.w4b", "com.viber.voip", "com.instagram.android",
+            "com.facebook.orca", "com.facebook.katana", "com.vkontakte.android", "com.vk.im",
+        )
+
+        /** Выдан ли приложению особый доступ к уведомлениям. */
+        fun accessGranted(context: Context): Boolean =
+            NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+        fun component(context: Context) = ComponentName(context, BankNotificationService::class.java)
+    }
+}

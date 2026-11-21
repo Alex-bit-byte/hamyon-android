@@ -32,6 +32,13 @@ class AppContainer(context: Context) {
         override fun save(text: String) = file.writeText(text)
     })
 
+    /** Предложения записей по банковским сообщениям, ещё не записанные. */
+    val suggestions = com.azizov.hamyon.logic.SuggestionInbox(object : NoticeStorage {
+        private val file = File(context.filesDir, "suggestions.json")
+        override fun load(): String? = if (file.exists()) file.readText() else null
+        override fun save(text: String) = file.writeText(text)
+    })
+
     /** Права: решает, что разрешено. Экраны спрашивают у него, а не «куплено ли». */
     val entitlements = Entitlements()
 

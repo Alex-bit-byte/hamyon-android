@@ -206,6 +206,23 @@ fun NotificationsScreen(onBack: () -> Unit) {
                     Icon(Glyphs.Gear, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.notifications_configure), color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
+            // Предложения записей по банковским сообщениям: нажатие открывает форму с заполненными полями.
+            items(container.suggestions.list) { suggestion ->
+                Card(Modifier.fillMaxWidth(), onClick = { nav.openRoute("record?suggestion=${suggestion.id}") }, padding = PaddingValues(16.dp)) {
+                    Text(
+                        stringResource(
+                            when (suggestion.kind) {
+                                com.azizov.hamyon.logic.PaymentKind.Expense -> R.string.bank_notice_expense
+                                com.azizov.hamyon.logic.PaymentKind.Income -> R.string.bank_notice_income
+                                com.azizov.hamyon.logic.PaymentKind.Transfer -> R.string.bank_notice_transfer
+                            },
+                            fmt.money(suggestion.amount, suggestion.currency ?: container.store.current.baseCurrency, masked = false),
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (suggestion.payee.isNotEmpty()) Text(suggestion.payee, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (list.isEmpty()) item { Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.notifications_empty_title), stringResource(R.string.notifications_empty_message), "bell") } }
             groups.forEach { (day, notices) ->
                 item {
@@ -245,6 +262,7 @@ fun openTarget(nav: com.azizov.hamyon.ui.Navigator, target: NoticeTarget) {
             is NoticeTarget.Loan -> "plans/loans"
             is NoticeTarget.Debt -> "plans/debts"
             is NoticeTarget.Budget -> "plans/budgets"
+            is NoticeTarget.Suggestion -> "record?suggestion=${target.id.toString().uppercase()}"
         },
     )
 }

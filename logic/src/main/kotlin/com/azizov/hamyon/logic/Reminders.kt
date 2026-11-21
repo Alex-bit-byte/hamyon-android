@@ -11,6 +11,8 @@ sealed class NoticeTarget(val prefix: String, val id: UUID) {
     class Loan(id: UUID) : NoticeTarget("loan", id)
     class Debt(id: UUID) : NoticeTarget("debt", id)
     class Budget(id: UUID) : NoticeTarget("budget", id)
+    /** Предложение записи по банковскому сообщению. */
+    class Suggestion(id: UUID) : NoticeTarget("suggestion", id)
 
     val key: String get() = "$prefix:${id.toString().uppercase()}"
 
@@ -28,6 +30,7 @@ sealed class NoticeTarget(val prefix: String, val id: UUID) {
                 "loan" -> Loan(id)
                 "debt" -> Debt(id)
                 "budget" -> Budget(id)
+                "suggestion" -> Suggestion(id)
                 else -> null
             }
         }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bank_channel">Платежи из сообщений банка</string>
+    <string name="bank_notice_expense">Записать расход %1$s?</string>
+    <string name="bank_notice_income">Записать доход %1$s?</string>
+    <string name="bank_notice_transfer">Записать перевод %1$s?</string>
+    <string name="bank_notice_card">карта *%1$s</string>
+    <string name="settings_bank">Платежи из сообщений</string>
+    <string name="bank_title">Платежи из сообщений банка</string>
+    <string name="bank_about">Когда банк присылает SMS или пуш о списании или зачислении, приложение предлагает записать платёж. Запись никогда не сохраняется сама: вы проверяете её и нажимаете «Сохранить».</string>
+    <string name="bank_switch">Читать уведомления банка</string>
+    <string name="bank_privacy">Приложение получает доступ ко всем уведомлениям телефона, но разбирает только те, что похожи на платёж (есть сумма с валютой и слово вроде «списано» или «зачислено»). Тексты сообщений обрабатываются только на этом устройстве, нигде не сохраняются и никуда не отправляются. Из мессенджеров уведомления не читаются.</string>
+    <string name="bank_disclosure_title">Доступ к уведомлениям</string>
+    <string name="bank_disclosure_message">Чтобы замечать сообщения банка, приложению нужен особый доступ к уведомлениям. Откроются настройки Android: найдите там приложение и включите доступ. Тексты сообщений остаются на устройстве, записи вы всегда подтверждаете сами.</string>
+    <string name="bank_disclosure_open">Открыть настройки</string>
+    <string name="bank_access_granted">Доступ к уведомлениям выдан</string>
+    <string name="bank_access_missing">Доступ к уведомлениям не выдан</string>
+    <string name="bank_access_open">Открыть настройки доступа</string>
+    <string name="bank_battery_title">Если предложения не приходят</string>
+    <string name="bank_battery_message">На Xiaomi, Poco, Huawei и некоторых других телефонах система усыпляет фоновые службы. Откройте настройки приложения, включите автозапуск и поставьте «Без ограничений» в экономии заряда.</string>
+    <string name="bank_battery_open">Настройки приложения</string>
+    <string name="bank_test_title">Проверить сообщение</string>
+    <string name="bank_test_hint">Вставьте текст банковского сообщения</string>
+    <string name="bank_test_parse">Разобрать</string>
+    <string name="bank_test_none">Не похоже на платёж: нет суммы с валютой или слова о списании или зачислении.</string>
+    <string name="bank_test_kind">Тип: %1$s</string>
+    <string name="bank_test_amount">Сумма: %1$s</string>
+    <string name="bank_test_card">Карта: %1$s</string>
+    <string name="bank_test_payee">Получатель: %1$s</string>
+    <string name="bank_test_date">Дата: %1$s</string>
+    <string name="bank_test_create">Создать запись</string>
+    <string name="bank_pending">Предложения</string>
+    <string name="bank_pending_none">Нет предложений</string>
+    <string name="bank_pending_clear">Очистить предложения</string>
+    <string name="bank_kind_expense">расход</string>
+    <string name="bank_kind_income">доход</string>
+    <string name="bank_kind_transfer">перевод между своими счетами</string>
+    <string name="bank_blocked_note">Не читаются мессенджеры: Telegram, WhatsApp, Viber, Instagram, Messenger, VK.</string>
+</resources>

@@ -1,0 +1,208 @@
+package com.azizov.hamyon.logic
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Разбор банковских сообщений по образцам (выдуманным: настоящие образцы банков добавляются сюда же). */
+class BankParserTest {
+    private fun parse(text: String): ParsedPayment? { useTestCalendar(); return BankParser.parse(text) }
+
+    @Test fun expenseWithCardMerchantAndBalance() {
+        val p = assertNotNull(parse("Списано 120,50 смн. Карта *1234. Магазин: Корзина. Баланс: 1 530,00 смн"))
+        assertEquals(PaymentKind.Expense, p.kind)
+        assertEquals(120_50L, p.amount)
+        assertEquals("TJS", p.currency)
+        assertEquals(listOf("1234"), p.cards)
+        assertEquals("Корзина", p.payee)
+    }
+
+    @Test fun balanceIsNotTakenAsTheAmount() {
+        val p = assertNotNull(parse("Оплата 350 сом в SUPERMARKET NARODNY. Карта *5521. Остаток 12 400 сом"))
+        assertEquals(350_00L, p.amount)
+        assertEquals("KGS", p.currency)
+        assertEquals("SUPERMARKET NARODNY", p.payee)
+        assertEquals(listOf("5521"), p.cards)
+    }
+
+    @Test fun englishPurchaseWithThousandsCommas() {
+        val p = assertNotNull(parse("Purchase: USD 25.99 at AMAZON. Card *9876. Balance: USD 1,230.40"))
+        assertEquals(PaymentKind.Expense, p.kind)
+        assertEquals(25_99L, p.amount)
+        assertEquals("USD", p.currency)
+        assertEquals("AMAZON", p.payee)
+        assertEquals(listOf("9876"), p.cards)
+    }
+
+    @Test fun incomeSalary() {
+        val p = assertNotNull(parse("Зачислено 5 000 TJS на карту *1234. Зарплата. Баланс 6 530"))
+        assertEquals(PaymentKind.Income, p.kind)
+        assertEquals(5000_00L, p.amount)
+        assertEquals("TJS", p.currency)
+    }
+
+    @Test fun topUpWithoutCard() {
+        val p = assertNotNull(parse("Пополнение счёта на 200 смн"))
+        assertEquals(PaymentKind.Income, p.kind)
+        assertEquals(200_00L, p.amount)
+        assertTrue(p.cards.isEmpty())
+    }
+
+    @Test fun cashWithdrawal() {
+        val p = assertNotNull(parse("Снятие наличных 1 000 смн в банкомате ATM-23. Баланс 3 000 смн"))
+        assertEquals(PaymentKind.Expense, p.kind)
+        assertEquals(1000_00L, p.amount)
+    }
+
+    @Test fun incomingTransferFromAPerson() {
+        val p = assertNotNull(parse("Перевод 150 смн от Иванов Иван"))
+        assertEquals(PaymentKind.Income, p.kind)
+        assertEquals(150_00L, p.amount)
+        assertEquals("Иванов Иван", p.payee)
+    }
+
+    @Test fun transferBetweenOwnCards() {
+        val p = assertNotNull(parse("Перевод с карты *1234 на карту *5678: 500 смн"))
+        assertEquals(PaymentKind.Transfer, p.kind)
+        assertEquals(500_00L, p.amount)
+        assertEquals(listOf("1234", "5678"), p.cards)
+    }
+
+    @Test fun outgoingTransferIsAnExpense() {
+        val p = assertNotNull(parse("Перевод 80 смн на Рустам К."))
+        assertEquals(PaymentKind.Expense, p.kind)
+        assertEquals(80_00L, p.amount)
+    }
+
+    @Test fun refundIsIncome() {
+        val p = assertNotNull(parse("Возврат 80 смн от Магазин Корзина"))
+        assertEquals(PaymentKind.Income, p.kind)
+        assertEquals(80_00L, p.amount)
+    }
+
+    @Test fun roublesAndNonBreakingSpaces() {
+        val p = assertNotNull(parse("Списано 1 234,56 ₽ MAGNIT"))
+        assertEquals(1234_56L, p.amount)
+        assertEquals("RUB", p.currency)
+        val q = assertNotNull(parse("Списано 12 000,00 смн"))
+        assertEquals(12_000_00L, q.amount)
+    }
+
+    @Test fun dateInTheMessage() {
+        val p = assertNotNull(parse("21.11.2026 14:35 Оплата 45 смн в Кафе Лето"))
+        assertEquals(date("2026-11-21").atZone(testZone).withHour(14).withMinute(35).withSecond(0).withNano(0).toInstant(), p.date)
+        assertEquals(45_00L, p.amount)
+        assertEquals("Кафе Лето", p.payee)
+    }
+
+    @Test fun euroAfterTheNumberAndMerchantLabel() {
+        val p = assertNotNull(parse("Debit 50.00 EUR Merchant: NETFLIX.COM"))
+        assertEquals(PaymentKind.Expense, p.kind)
+        assertEquals(50_00L, p.amount)
+        assertEquals("EUR", p.currency)
+        assertEquals("NETFLIX.COM", p.payee)
+    }
+
+    @Test fun notPayments() {
+        assertNull(parse("Ваш код подтверждения 123456"))
+        assertNull(parse("Скидка 20% на покупку в нашем магазине"))
+        assertNull(parse("Баланс карты *1234: 1 000 смн"))
+        assertNull(parse("Спишем платёж завтра"))
+        assertNull(parse(""))
+    }
+
+    @Test fun numbersParse() {
+        assertEquals(1234_56L, BankParser.parseNumber("1 234,56"))
+        assertEquals(1234_56L, BankParser.parseNumber("1,234.56"))
+        assertEquals(1234_00L, BankParser.parseNumber("1,234"))
+        assertEquals(50L, BankParser.parseNumber("0,5"))
+        assertEquals(1200_00L, BankParser.parseNumber("1200"))
+        assertNull(BankParser.parseNumber("0"))
+    }
+
+    @Test fun fingerprintIgnoresSpacingAndCase() {
+        assertEquals(BankParser.fingerprint("Списано 100 смн"), BankParser.fingerprint("  списано   100 СМН "))
+    }
+
+    @Test fun sameCategoryAsLastTimeForThePayee() {
+        val s = sample()
+        val book = s.book.copy(records = listOf(
+            Record(type = RecordType.Expense, amount = 10_00, accountID = s.cash, categoryID = s.food, date = date("2026-11-01"), payee = "Корзина"),
+        ))
+        assertEquals(s.food, book.lastCategoryFor("корзина ", RecordType.Expense))
+        assertNull(book.lastCategoryFor("Другой", RecordType.Expense))
+        assertNull(book.lastCategoryFor("Корзина", RecordType.Income))
+    }
+
+    @Test fun similarRecordAlreadyEntered() {
+        val s = sample()
+        val book = s.book.copy(records = listOf(
+            Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = date("2026-11-20")),
+        ))
+        assertTrue(book.hasSimilarRecord(PaymentKind.Expense, 120_50, date("2026-11-20")))
+        assertTrue(!book.hasSimilarRecord(PaymentKind.Expense, 120_50, date("2026-11-22")))
+        assertTrue(!book.hasSimilarRecord(PaymentKind.Income, 120_50, date("2026-11-20")))
+    }
+}
+
+class SuggestionInboxTest {
+    private class Memory : NoticeStorage {
+        var text: String? = null
+        override fun load() = text
+        override fun save(text: String) { this.text = text }
+    }
+
+    private val parsed = ParsedPayment(PaymentKind.Expense, 120_50, "TJS", listOf("1234"), "Корзина")
+    private val now = java.time.Instant.parse("2026-11-21T10:00:00Z")
+
+    @Test fun theSameMessageIsOfferedOnce() {
+        val s = sample()
+        val inbox = SuggestionInbox()
+        assertNotNull(inbox.add(parsed, "abc", "bank.app", s.book, now))
+        assertNull(inbox.add(parsed, "abc", "bank.app", s.book, now.plusSeconds(60)))
+        assertEquals(1, inbox.list.size)
+    }
+
+    @Test fun nothingIsOfferedWhenTheRecordIsAlreadyThere() {
+        val s = sample()
+        val book = s.book.copy(records = listOf(Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = now)))
+        val inbox = SuggestionInbox()
+        assertNull(inbox.add(parsed, "abc", "bank.app", book, now))
+        assertTrue(inbox.list.isEmpty())
+    }
+
+    @Test fun savedAndRestored() {
+        val s = sample()
+        val storage = Memory()
+        val first = SuggestionInbox(storage)
+        val added = assertNotNull(first.add(parsed, "abc", "bank.app", s.book, now))
+        val second = SuggestionInbox(storage)
+        assertEquals(1, second.list.size)
+        assertEquals("Корзина", second.get(added.id)?.payee)
+        // Отпечаток помнится и после перезапуска.
+        assertNull(second.add(parsed, "abc", "bank.app", s.book, now.plusSeconds(10)))
+        second.remove(added.id)
+        assertTrue(second.list.isEmpty())
+    }
+
+    @Test fun targetKeyRoundTrips() {
+        val id = java.util.UUID.randomUUID()
+        val target = assertNotNull(NoticeTarget.parse(NoticeTarget.Suggestion(id).key))
+        assertTrue(target is NoticeTarget.Suggestion)
+        assertEquals(id, target.id)
+    }
+}
+
+class CardAccountsTest {
+    @Test fun roundTrip() {
+        val a = java.util.UUID.randomUUID()
+        val b = java.util.UUID.randomUUID()
+        val text = CardAccounts.with(CardAccounts.with("", "1234", a), "5678", b)
+        assertEquals(mapOf("1234" to a, "5678" to b), CardAccounts.parse(text))
+        // Новая привязка карты заменяет старую.
+        assertEquals(b, CardAccounts.parse(CardAccounts.with(text, "1234", b))["1234"])
+        assertTrue(CardAccounts.parse("мусор;12=").isEmpty())
+    }
+}

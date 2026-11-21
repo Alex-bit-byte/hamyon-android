@@ -309,17 +309,19 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
         }
         composable("widgets") { WidgetSettingsScreen(onBack = { nav.popBackStack() }) }
         composable(
-            "record?id={id}&type={type}&account={account}",
+            "record?id={id}&type={type}&account={account}&suggestion={suggestion}",
             listOf(
                 navArgument("id") { type = NavType.StringType; defaultValue = "" },
                 navArgument("type") { type = NavType.StringType; defaultValue = "" },
                 navArgument("account") { type = NavType.StringType; defaultValue = "" },
+                navArgument("suggestion") { type = NavType.StringType; defaultValue = "" },
             ),
         ) {
             RecordFormScreen(
                 recordId = it.arguments?.getString("id").orEmpty(),
                 type = it.arguments?.getString("type").orEmpty(),
                 accountId = it.arguments?.getString("account").orEmpty(),
+                suggestionId = it.arguments?.getString("suggestion").orEmpty(),
                 onClose = { nav.popBackStack() },
             )
         }
@@ -328,6 +330,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
             PaywallScreen(it.arguments?.getString("feature").orEmpty(), onBack = { nav.popBackStack() })
         }
         composable("settings/sync") { SyncScreen(onBack = { nav.popBackStack() }) }
+        composable("settings/bank") { com.azizov.hamyon.ui.screens.BankScreen(onBack = { nav.popBackStack() }) }
         SettingsRoutes(nav)
         PlanRoutes(nav)
     }

@@ -245,6 +245,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
             FormSection {
                 Item(stringResource(R.string.settings_reminders), "bell", tagColor(5), if (remindersOn == 0) stringResource(R.string.reminders_off) else stringResource(R.string.reminders_count, remindersOn), "settings/reminders")
+                Item(stringResource(R.string.settings_bank), "creditcard.fill", tagColor(0), stringResource(if (settings.bankReadEnabled) R.string.on_state else R.string.off_state), "settings/bank")
                 Item(stringResource(R.string.settings_security), "lock", tagColor(7), stringResource(if (settings.requireUnlock) R.string.on_state else R.string.off_state), "settings/security")
                 Item(stringResource(R.string.settings_data), "externaldrive", tagColor(9), route = "settings/data")
                 Item(stringResource(R.string.settings_subscription), "star.fill", tagColor(8), route = "paywall/none")

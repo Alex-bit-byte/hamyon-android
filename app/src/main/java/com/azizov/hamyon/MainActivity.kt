@@ -60,6 +60,7 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         val container = (application as HamyonApp).container
         container.billing.connect()
+        com.azizov.hamyon.system.BankNotificationService.ensureConnected(applicationContext)
         val settings = container.settings.current
         if (settings.requireUnlock && !AppLock.stillTrusted(leftAt, Instant.now()) && leftAt != null) container.locked.value = true
     }

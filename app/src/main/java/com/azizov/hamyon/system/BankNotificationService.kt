@@ -65,5 +65,18 @@ class BankNotificationService : NotificationListenerService() {
             NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
         fun component(context: Context) = ComponentName(context, BankNotificationService::class.java)
+
+        /**
+         * После обновления приложения или усыпления службы (MIUI) система может не подключить её сама, хотя доступ выдан.
+         * Просим подключиться заново: при каждом запуске приложения и при открытии экрана настройки.
+         */
+        fun ensureConnected(context: Context) {
+            if (!accessGranted(context)) return
+            try {
+                requestRebind(component(context))
+            } catch (e: Exception) {
+                // Некоторые оболочки отказывают; тогда помогает выключить и включить доступ вручную.
+            }
+        }
     }
 }

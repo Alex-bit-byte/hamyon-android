@@ -65,6 +65,7 @@ fun BankScreen(onBack: () -> Unit) {
     // Вернулись из системных настроек: доступ мог измениться.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         granted = BankNotificationService.accessGranted(context)
+        BankNotificationService.ensureConnected(context)
         pending = container.suggestions.list
     }
     LaunchedEffect(Unit) { pending = container.suggestions.list }

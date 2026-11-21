@@ -63,7 +63,7 @@ fun FormScreen(
             sheet = onSave != null,
         ) { padding ->
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxSize().dismissInputOnTap().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = content,
             )
@@ -89,12 +89,10 @@ fun FooterText(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TextFieldRow(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String? = null, singleLine: Boolean = true) {
-    OutlinedTextField(
-        value, onChange, modifier.fillMaxWidth().padding(vertical = 4.dp), label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it) } }, singleLine = singleLine,
-    )
-}
+fun TextFieldRow(
+    value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier,
+    placeholder: String? = null, singleLine: Boolean = true, autoFocus: Boolean = false, numeric: Boolean = false,
+) = FormTextField(value, onChange, label, modifier, placeholder, singleLine, autoFocus, numeric)
 
 /** Выбор цвета ярлыка: двенадцать кружков. */
 @Composable

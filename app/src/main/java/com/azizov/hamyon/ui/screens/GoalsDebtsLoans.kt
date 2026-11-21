@@ -204,7 +204,7 @@ fun GoalForm(id: String, onBack: () -> Unit) {
     }
     FormScreen(stringResource(if (existing == null) R.string.goal_new else R.string.goal_edit), onBack, onSave = ::save) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), placeholder = stringResource(R.string.goal_name_hint))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.goal_name_hint))
             OutlinedAmountField(targetText, { targetText = Money.sanitize(it) }, HamyonTheme.colors.savingsButton, stringResource(R.string.goal_target), Modifier.padding(vertical = 6.dp))
             OutlinedAmountField(savedText, { savedText = Money.sanitize(it) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.goal_already_saved), Modifier.padding(vertical = 6.dp))
             ToggleRow(stringResource(R.string.goal_desired_date), hasDate, { hasDate = it })
@@ -240,7 +240,7 @@ fun GoalMoneyScreen(id: String, withdrawStart: Boolean, onBack: () -> Unit) {
                 SegmentedButton(!withdrawing, { withdrawing = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.goal_deposit)) }
                 SegmentedButton(withdrawing, { withdrawing = true }, SegmentedButtonDefaults.itemShape(1, 2), enabled = goal.saved > 0) { Text(stringResource(R.string.goal_withdraw)) }
             }
-            OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.savingsButton, stringResource(R.string.goal_amount), Modifier.padding(vertical = 6.dp))
+            OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.savingsButton, stringResource(R.string.goal_amount), Modifier.padding(vertical = 6.dp), autoActivate = true)
             DropdownRow(
                 stringResource(if (withdrawing) R.string.goal_to_account else R.string.goal_from_account),
                 book.account(accountId)?.name ?: stringResource(R.string.goal_dont_move),
@@ -392,7 +392,7 @@ fun DebtForm(id: String, onBack: () -> Unit) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 DebtDirection.entries.forEachIndexed { i, d -> SegmentedButton(draft.direction == d, { draft = draft.copy(direction = d) }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(debtDirectionTitle(d)) } }
             }
-            TextFieldRow(draft.person, { draft = draft.copy(person = it) }, stringResource(R.string.debt_person), placeholder = stringResource(R.string.debt_person_hint))
+            TextFieldRow(draft.person, { draft = draft.copy(person = it) }, stringResource(R.string.debt_person), autoFocus = existing == null, placeholder = stringResource(R.string.debt_person_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.loan, stringResource(R.string.debt_amount), Modifier.padding(vertical = 6.dp))
             DropdownRow(
                 stringResource(if (draft.direction == DebtDirection.Lent) R.string.debt_from_account else R.string.debt_to_account),
@@ -424,7 +424,7 @@ fun RepaymentScreen(id: String, onBack: () -> Unit) {
         onBack()
     }) {
         FormSection {
-            OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.income, stringResource(R.string.goal_amount), Modifier.padding(vertical = 6.dp))
+            OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.income, stringResource(R.string.goal_amount), Modifier.padding(vertical = 6.dp), autoActivate = true)
             TextButton(onClick = { amountText = Money.editable(book.convert(book.remaining(debt), book.currencyOf(debt.accountID), book.currencyOf(accountId))) }) {
                 Text(stringResource(if (debt.direction == DebtDirection.Lent) R.string.debt_take_all_lent else R.string.debt_take_all_borrowed))
             }
@@ -574,11 +574,11 @@ fun LoanForm(id: String, onBack: () -> Unit) {
     }
     FormScreen(stringResource(if (existing == null) R.string.loan_new else R.string.loan_edit), onBack, onSave = ::save) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), placeholder = stringResource(R.string.loan_name_hint))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.loan_name_hint))
             TextFieldRow(draft.lender, { draft = draft.copy(lender = it) }, stringResource(R.string.loan_lender))
             OutlinedAmountField(principalText, { principalText = Money.sanitize(it) }, HamyonTheme.colors.expense, stringResource(R.string.loan_principal), Modifier.padding(vertical = 6.dp))
             OutlinedAmountField(rateText, { rateText = Money.sanitize(it) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.loan_rate), Modifier.padding(vertical = 6.dp))
-            TextFieldRow(termText, { termText = it.filter(Char::isDigit).take(3) }, stringResource(R.string.loan_term))
+            TextFieldRow(termText, { termText = it.filter(Char::isDigit).take(3) }, stringResource(R.string.loan_term), numeric = true)
             DropdownRow(
                 stringResource(R.string.loan_scheme),
                 stringResource(if (draft.scheme == LoanScheme.Annuity) R.string.loan_annuity else R.string.loan_differentiated),
@@ -620,7 +620,7 @@ fun LoanExtraScreen(id: String, onBack: () -> Unit) {
         onBack()
     }) {
         FormSection {
-            OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.expense, stringResource(R.string.goal_amount), Modifier.padding(vertical = 6.dp))
+            OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.expense, stringResource(R.string.goal_amount), Modifier.padding(vertical = 6.dp), autoActivate = true)
             com.azizov.hamyon.ui.components.DateTimeRows(date, { date = it })
         }
         FooterText(stringResource(R.string.loan_extra_hint))

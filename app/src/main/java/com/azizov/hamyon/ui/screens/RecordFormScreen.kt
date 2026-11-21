@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.dismissInputOnTap
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -298,7 +299,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
         sheet = true,
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().dismissInputOnTap().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FormSection {
@@ -383,8 +384,8 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, onClose:
             FormSection {
                 PickerRow(stringResource(R.string.details), if (vm.showDetails) "▾" else "▸") { vm.showDetails = !vm.showDetails }
                 if (vm.showDetails) {
-                    OutlinedTextField(draft.payee, { vm.draft = vm.draft.copy(payee = it) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), label = { Text(stringResource(R.string.payee_hint)) }, singleLine = true)
-                    OutlinedTextField(draft.note, { vm.draft = vm.draft.copy(note = it) }, Modifier.fillMaxWidth().padding(vertical = 4.dp), label = { Text(stringResource(R.string.note_hint)) })
+                    com.azizov.hamyon.ui.components.FormTextField(draft.payee, { vm.draft = vm.draft.copy(payee = it) }, stringResource(R.string.payee_hint))
+                    com.azizov.hamyon.ui.components.FormTextField(draft.note, { vm.draft = vm.draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)
                     PickerRow(
                         stringResource(R.string.labels),
                         draft.labelIDs.mapNotNull { book.label(it)?.name }.joinToString(", ").ifEmpty { stringResource(R.string.labels_none) },
@@ -604,7 +605,7 @@ fun LabelPickerDialog(selection: List<Id>, onChange: (List<Id>) -> Unit, onDismi
             }
             Text(stringResource(R.string.labels_footer, Record.MAX_LABELS), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(newName, { newName = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.new_label)) }, singleLine = true)
+                com.azizov.hamyon.ui.components.FormTextField(newName, { newName = it }, stringResource(R.string.new_label), Modifier.weight(1f))
                 TextButton(
                     enabled = newName.isNotBlank(),
                     onClick = {

@@ -80,12 +80,16 @@ fun AmountCell(
     autoActivate: Boolean = false,
 ) {
     val pad = LocalAmountPad.current
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val id = remember { Any() }
     val current by rememberUpdatedState(text)
     val change by rememberUpdatedState(onChange)
     val target = remember { AmountTarget(id, { current }, { change(it) }, decimals) }
     val highlighted = pad?.active?.id == id
-    LaunchedEffect(Unit) { if (autoActivate && pad?.active == null) pad?.active = target }
+    // Цифровая панель и системная клавиатура не показываются вместе.
+    fun activate() { focus.clearFocus(); keyboard?.hide(); pad?.active = target }
+    LaunchedEffect(Unit) { if (autoActivate && pad?.active == null) activate() }
     Column(modifier) {
         if (label != null) Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
         Row(
@@ -94,7 +98,7 @@ fun AmountCell(
                 .clip(RoundedCornerShape(12.dp))
                 .background(tint.copy(alpha = 0.16f))
                 .border(BorderStroke(if (highlighted) 2.dp else 1.dp, tint.copy(alpha = if (highlighted) 0.9f else 0.4f)), RoundedCornerShape(12.dp))
-                .clickable { pad?.active = target }
+                .clickable { activate() }
                 .padding(horizontal = 14.dp, vertical = 8.dp)
                 .heightIn(min = 36.dp),
             verticalAlignment = Alignment.CenterVertically,

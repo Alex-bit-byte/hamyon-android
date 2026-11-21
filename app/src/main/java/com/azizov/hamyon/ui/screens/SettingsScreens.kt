@@ -546,7 +546,7 @@ fun AccountForm(id: String, onBack: () -> Unit) {
 
     FormScreen(stringResource(if (existing == null) R.string.account_new else R.string.settings_accounts), onBack, onSave = ::save) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), placeholder = stringResource(R.string.account_name_hint))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.account_name_hint))
             DropdownRow(stringResource(R.string.account_type), accountKindTitle(draft.kind), AccountKind.entries.map { it to accountKindTitle(it) }, { draft = draft.copy(kind = it) })
             if (!usedCurrency) {
                 DropdownRow(stringResource(R.string.account_currency), "${draft.currency} · ${CurrencyCatalog.name(draft.currency)}", book.currencies.map { it.code to "${it.code} · ${CurrencyCatalog.name(it.code)}" }, { draft = draft.copy(currency = it) })
@@ -647,7 +647,7 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
         FormSection {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("1 $code =", fontSize = 18.sp)
-                OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 6) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95", decimals = 6)
+                OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 6) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95", decimals = 6, autoActivate = true)
                 Text(CurrencyCatalog.symbol(book.baseCurrency), fontSize = 18.sp)
             }
         }
@@ -730,7 +730,7 @@ fun CategoryForm(id: String, kindArg: String, parentArg: String, onBack: () -> U
         if (draft.name.isBlank()) problem = true else { container.store.save(draft.copy(name = draft.name.trim())); onBack() }
     }) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null)
             ToggleRow(stringResource(R.string.category_hide), draft.hidden, { draft = draft.copy(hidden = it) })
         }
         FormSection(title = stringResource(R.string.category_icon)) { IconChoice(draft.icon, tagColor(draft.color)) { draft = draft.copy(icon = it) } }
@@ -826,7 +826,7 @@ fun TemplateForm(id: String, onBack: () -> Unit) {
         }
     }) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 RecordType.entries.forEachIndexed { i, t ->
                     SegmentedButton(draft.type == t, { draft = draft.copy(type = t, categoryID = if (t == RecordType.Transfer) null else draft.categoryID) }, SegmentedButtonDefaults.itemShape(i, 3)) {

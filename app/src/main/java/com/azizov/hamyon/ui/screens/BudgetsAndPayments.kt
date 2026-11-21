@@ -252,7 +252,7 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
     }
     FormScreen(stringResource(if (existing == null) R.string.budget_new else R.string.budget_edit), onBack, onSave = ::save) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), placeholder = stringResource(R.string.budget_name_hint))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.budget_name_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.accent, stringResource(R.string.budget_limit), Modifier.padding(vertical = 6.dp))
             DropdownRow(stringResource(R.string.budget_period), budgetPeriodTitle(draft.period), BudgetPeriod.entries.map { it to budgetPeriodTitle(it) }, { draft = draft.copy(period = it) })
             if (draft.period == BudgetPeriod.Once) {
@@ -416,7 +416,7 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 RecordType.entries.forEachIndexed { i, t -> SegmentedButton(draft.type == t, { draft = draft.copy(type = t) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(recordTypeTitle(t), fontSize = 13.sp) } }
             }
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), placeholder = stringResource(R.string.planned_name_hint))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.planned_name_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, recordTint(draft.type), stringResource(R.string.amount), Modifier.padding(vertical = 6.dp))
         }
         FormSection {

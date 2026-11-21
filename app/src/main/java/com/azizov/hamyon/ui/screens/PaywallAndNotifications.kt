@@ -204,7 +204,11 @@ fun NotificationsScreen(onBack: () -> Unit) {
         ) {
             item {
                 Card(Modifier.fillMaxWidth(), onClick = { nav.openRoute("settings/reminders") }, padding = PaddingValues(14.dp)) {
-                    Icon(Glyphs.Gear, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.notifications_configure), color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Glyphs.Gear, contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.notifications_configure), color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
             // Предложения записей по банковским сообщениям: нажатие открывает форму, смахивание отменяет предложение.

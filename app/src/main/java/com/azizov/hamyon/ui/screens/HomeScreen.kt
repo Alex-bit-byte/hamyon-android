@@ -156,10 +156,15 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
 private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit) {
     val c = HamyonTheme.colors
     val accounts = book.sortedAccounts()
-    // Две плитки в ряд; последней идёт «+ Счёт» (null).
+    // Последней идёт «+ Счёт» (null).
     val items: List<com.azizov.hamyon.logic.Account?> = accounts + listOf(null)
+    // Столько колонок, сколько влезает плиток шириной от 150; на широких экранах (от 600 dp) от 190, чтобы имя
+    // счёта не обрезалось рядом со свободным местом (как `tileMinimum` на iPhone).
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val minimum = if (maxWidth.value > 600f) 190f else 150f
+    val columns = maxOf(1, ((maxWidth.value + 12f) / (minimum + 12f)).toInt())
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.chunked(2).forEach { row ->
+        items.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { account ->
                     if (account != null) {
@@ -181,9 +186,10 @@ private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit
                         }
                     }
                 }
-                if (row.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
             }
         }
+    }
     }
 }
 

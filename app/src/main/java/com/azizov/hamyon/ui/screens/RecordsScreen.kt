@@ -166,6 +166,14 @@ fun RecordsScreen() {
             }
             item { PeriodBar(vm.period, { vm.period = it; vm.selectedDay = null }) }
             item { SummaryCard(records, book) }
+            if (vm.calendarShown) {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        MonthCalendar(vm.period.anchor, records, book, vm.selectedDay) { vm.selectedDay = it }
+                    }
+                }
+            }
+            // Под календарём, чтобы месяц оставался на месте с записями и без них.
             if (days.isEmpty()) {
                 item {
                     Card(Modifier.fillMaxWidth()) {
@@ -174,13 +182,6 @@ fun RecordsScreen() {
                             message = stringResource(if (book.records.isEmpty()) R.string.records_empty_message else R.string.nothing_found_message),
                             icon = if (book.records.isEmpty()) "square.and.pencil" else "questionmark",
                         )
-                    }
-                }
-            }
-            if (vm.calendarShown) {
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        MonthCalendar(vm.period.anchor, records, book, vm.selectedDay) { vm.selectedDay = it }
                     }
                 }
             }

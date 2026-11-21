@@ -89,8 +89,6 @@ class BillingManager(context: Context, private val onPurchasedChanged: (Boolean)
         onPurchasedChanged(active.isNotEmpty())
     }
 
-    fun clearMessage() { messageState.value = null }
-
     companion object {
         const val PRODUCT_ID = "hamyon_plus"
     }

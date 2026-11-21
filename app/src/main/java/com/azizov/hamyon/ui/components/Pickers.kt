@@ -165,5 +165,3 @@ fun FormSection(modifier: Modifier = Modifier, title: String? = null, content: @
 @Composable
 fun accent() = HamyonTheme.colors.accent
 
-@Composable
-fun boldTitle(text: String) = Text(text, fontWeight = FontWeight.SemiBold)

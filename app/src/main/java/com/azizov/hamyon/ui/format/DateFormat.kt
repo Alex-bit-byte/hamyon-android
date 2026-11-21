@@ -39,8 +39,6 @@ fun timeOfDay(date: Instant): String = AppCalendar.current.at(date).format(fmt("
 
 fun monthTitle(date: Instant): String = cap(AppCalendar.current.at(date).format(fmt("LLLL yyyy")))
 
-fun monthName(date: Instant): String = cap(AppCalendar.current.at(date).format(fmt("LLLL")))
-
 fun monthShort(date: Instant): String = AppCalendar.current.at(date).format(fmt("LLL"))
 
 /** Название периода для переключателя. */
@@ -56,8 +54,6 @@ fun periodTitle(context: Context, period: Period): String {
         PeriodMode.Custom -> "${calendar.at(range.start).format(fmt("d MMM yy"))} – ${calendar.at(lastDay).format(fmt("d MMM yy"))}"
     }
 }
-
-fun localDate(date: Instant): LocalDate = AppCalendar.current.at(date).toLocalDate()
 
 /** «Сегодня, 14:35» или «пн, 16 ноября, 15:30»: когда был платёж, чтобы понять это, не открывая предложение. */
 fun dayAndTime(context: Context, date: Instant): String = dayTitle(context, date) + ", " + timeOfDay(date)

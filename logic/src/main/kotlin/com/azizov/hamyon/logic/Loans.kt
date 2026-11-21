@@ -149,15 +149,6 @@ fun Book.summary(loan: Loan): LoanSummary {
     )
 }
 
-/** Кредиты с платежом сегодня или раньше. */
-fun Book.dueLoans(now: Instant = Instant.now()): List<Pair<Loan, LoanInstallment>> {
-    val endOfToday = AppCalendar.current.plus(now.startOfDay, 1, ChronoUnit.DAYS)
-    return allLoans.mapNotNull { loan ->
-        val next = summary(loan).nextInstallment
-        if (next != null && next.date < endOfToday) loan to next else null
-    }
-}
-
 /** Неоплаченные платежи всех кредитов в промежутке, в основной валюте: деньги, которые планово уйдут. */
 fun Book.loanPayments(range: DateRange, accounts: Set<Id>): Minor {
     var total = 0L

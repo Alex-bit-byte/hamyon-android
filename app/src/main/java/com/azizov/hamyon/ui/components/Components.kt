@@ -128,16 +128,6 @@ fun MoneyText(
     )
 }
 
-@Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier = modifier.padding(horizontal = 4.dp),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-    )
-}
-
 /** Подсказка вместо пустого списка. */
 @Composable
 fun EmptyHint(title: String, message: String, icon: String, modifier: Modifier = Modifier) {
@@ -226,11 +216,4 @@ fun AmountLine(title: String, amount: Minor, currency: String, tint: Color = Col
     }
 }
 
-/** Контейнер для описания доступности: объединяет детей в один элемент для TalkBack. */
-fun Modifier.describe(text: String): Modifier = semantics(mergeDescendants = true) { contentDescription = text }
 
-@Composable
-fun Gap(h: Dp = 8.dp) = Spacer(Modifier.height(h))
-
-@Composable
-fun HGap(w: Dp = 8.dp) = Spacer(Modifier.width(w))

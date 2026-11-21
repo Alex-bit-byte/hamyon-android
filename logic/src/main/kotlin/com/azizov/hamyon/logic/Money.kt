@@ -63,9 +63,6 @@ object Money {
 
     fun decimal(amount: Minor): BigDecimal = BigDecimal(amount).movePointLeft(2)
 
-    /** Только для графиков и оценок, не для хранения и итогов. */
-    fun double(amount: Minor): Double = amount / 100.0
-
     /** Одна общая функция округления: до целых минимальных единиц, половина — от нуля (как на iPhone). */
     fun minor(value: BigDecimal): Minor =
         value.movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()

@@ -13,11 +13,6 @@
     <string name="bank_disclosure_title">Доступ к уведомлениям</string>
     <string name="bank_disclosure_message">Чтобы замечать сообщения банка, приложению нужен особый доступ к уведомлениям. Откроются настройки Android: найдите там приложение и включите доступ. Тексты сообщений остаются на устройстве, записи вы всегда подтверждаете сами.</string>
     <string name="bank_disclosure_open">Открыть настройки</string>
-    <string name="bank_access_granted">Доступ к уведомлениям выдан</string>
-    <string name="bank_access_missing">Доступ к уведомлениям не выдан</string>
-    <string name="bank_access_open">Открыть настройки доступа</string>
-    <string name="bank_battery_title">Если предложения не приходят</string>
-    <string name="bank_battery_message">На Xiaomi, Poco, Huawei и некоторых других телефонах система усыпляет фоновые службы. Откройте настройки приложения, включите автозапуск и поставьте «Без ограничений» в экономии заряда.</string>
     <string name="bank_battery_open">Настройки приложения</string>
     <string name="bank_test_title">Проверить сообщение</string>
     <string name="bank_test_hint">Вставьте текст банковского сообщения</string>
@@ -40,8 +35,6 @@
     <string name="bank_action_record">Записать</string>
     <string name="bank_action_cancel">Отменить</string>
     <string name="bank_suggestion_delete">Отменить предложение</string>
-    <string name="bank_service_on">Служба чтения подключена</string>
-    <string name="bank_service_off">Служба чтения не подключена. На Xiaomi и Poco включите автозапуск для приложения (кнопка «Настройки приложения» ниже) и перезапустите приложение.</string>
     <string name="bank_maker_xiaomi">Xiaomi, Redmi, Poco</string>
     <string name="bank_maker_huawei">Huawei, Honor</string>
     <string name="bank_maker_oppo">Oppo, Realme, OnePlus</string>

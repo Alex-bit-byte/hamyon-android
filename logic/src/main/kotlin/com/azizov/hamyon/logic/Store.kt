@@ -128,10 +128,6 @@ class Store(
         }
     }
 
-    fun clearLoadProblem() {
-        loadProblem = null
-    }
-
     // MARK: Настройка и копии
 
     fun setUp(base: String) = update { DefaultData.book(base) }

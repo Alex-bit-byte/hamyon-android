@@ -150,7 +150,16 @@ internal fun suggestedRecord(book: Book, s: PaymentSuggestion, cardAccounts: Map
         type = type, amount = 0, accountID = account, toAccountID = to,
         categoryID = if (type == RecordType.Transfer) null else book.lastCategoryFor(s.payee, type),
         date = s.date, payee = s.payee,
+        // Валюты сообщения нет в книге: сумму не угадать, она остаётся в примечании, а в поле вводится списанное со счёта.
+        note = if (suggestedAmountKnown(book, account, s)) "" else Money.editable(s.amount) + " " + s.currency,
     )
+}
+
+/** Можно ли подставить сумму из сообщения: валюты нет, она совпадает со счётом или есть в книге (можно пересчитать). */
+internal fun suggestedAmountKnown(book: Book, accountId: Id, s: PaymentSuggestion): Boolean {
+    val code = s.currency ?: return true
+    if (s.kind == PaymentKind.Transfer) return true
+    return code == book.currencyOf(accountId) || book.currencies.any { it.code == code }
 }
 
 /** Валюта сообщения, если она не совпадает с валютой счёта, но есть в книге: тогда сумма вводится в ней и пересчитывается. */
@@ -175,7 +184,7 @@ class RecordFormViewModel(
         date = Instant.now(),
     )
     var draft by mutableStateOf(original)
-    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { Money.editable(it.amount) } ?: Money.editable(original.originalAmount ?: original.amount))
+    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { if (suggestedAmountKnown(store.current, original.accountID, it)) Money.editable(it.amount) else "" } ?: Money.editable(original.originalAmount ?: original.amount))
     var toAmountText by mutableStateOf(original.toAmount?.let { Money.editable(it) } ?: "")
     var debitedText by mutableStateOf(if (original.originalAmount == null) "" else Money.editable(original.amount))
     var paidCurrency by mutableStateOf<String?>(suggestion?.takeIf { fromSuggestion != null }?.let { suggestedPaidCurrency(store.current, original.accountID, it) } ?: if (original.originalAmount == null) null else original.originalCurrency)

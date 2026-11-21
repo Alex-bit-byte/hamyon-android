@@ -92,7 +92,7 @@ object Notifier {
         )
         val body = listOfNotNull(
             suggestion.payee.takeIf { it.isNotEmpty() },
-            suggestion.cards.firstOrNull()?.let { context.getString(R.string.bank_notice_card, it) },
+            suggestion.cards.firstOrNull()?.let { if (it == com.azizov.hamyon.logic.BankParser.WALLET) context.getString(R.string.bank_wallet) else context.getString(R.string.bank_notice_card, it) },
         ).joinToString(" · ")
         val key = com.azizov.hamyon.logic.NoticeTarget.Suggestion(java.util.UUID.fromString(suggestion.id)).key
         val open = Intent(context, MainActivity::class.java).apply {

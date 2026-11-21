@@ -55,6 +55,7 @@ fun BankScreen(onBack: () -> Unit) {
     val settings by settingsState()
     val fmt = LocalMoneyFormat.current
     val c = HamyonTheme.colors
+    val walletWord = stringResource(R.string.bank_wallet)
     var granted by remember { mutableStateOf(BankNotificationService.accessGranted(context)) }
     var disclosure by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf(container.suggestions.list) }
@@ -102,7 +103,7 @@ fun BankScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(stringResource(R.string.bank_test_kind, stringResource(kindTitle(r.kind))))
                         Text(stringResource(R.string.bank_test_amount, fmt.money(r.amount, r.currency ?: container.store.current.baseCurrency, masked = false)), fontWeight = FontWeight.SemiBold)
-                        if (r.cards.isNotEmpty()) Text(stringResource(R.string.bank_test_card, r.cards.joinToString(", ") { "*$it" }))
+                        if (r.cards.isNotEmpty()) Text(stringResource(R.string.bank_test_card, r.cards.joinToString(", ") { if (it == BankParser.WALLET) walletWord else "*$it" }))
                         if (r.payee.isNotEmpty()) Text(stringResource(R.string.bank_test_payee, r.payee))
                         r.date?.let { Text(stringResource(R.string.bank_test_date, shortDate(it))) }
                     }

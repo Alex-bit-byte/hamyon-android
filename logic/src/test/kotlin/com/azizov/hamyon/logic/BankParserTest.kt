@@ -206,3 +206,59 @@ class CardAccountsTest {
         assertTrue(CardAccounts.parse("мусор;12=").isEmpty())
     }
 }
+
+/** Сообщения банка Эсхата (Eskhata), по образцам пользователя; номера карт и телефона изменены. */
+class EskhataMessagesTest {
+    private fun parse(text: String): ParsedPayment? { useTestCalendar(); return BankParser.parse(text) }
+
+    @Test fun walletTopUpFromAPhone() {
+        val p = assertNotNull(parse("Пополнение кошелька\nСумма: 50.00 TJS\nОтправитель: 992*****3333"))
+        assertEquals(PaymentKind.Income, p.kind)
+        assertEquals(50_00L, p.amount)
+        assertEquals("TJS", p.currency)
+        // Телефон не карта; без карты речь о кошельке.
+        assertEquals(listOf(BankParser.WALLET), p.cards)
+        assertEquals("992*****3333", p.payee)
+    }
+
+    @Test fun walletTopUpThroughAService() {
+        val p = assertNotNull(parse("Пополнение кошелька\nСервис: Душанбе Сити\nСумма: 594.00 TJS"))
+        assertEquals(PaymentKind.Income, p.kind)
+        assertEquals(594_00L, p.amount)
+        assertEquals("Душанбе Сити", p.payee)
+        val q = assertNotNull(parse("Пополнение кошелька\nСервис: Арванд\nСумма: 100.00 TJS"))
+        assertEquals(100_00L, q.amount)
+        assertEquals("Арванд", q.payee)
+    }
+
+    @Test fun cardDebitInLatinLetters() {
+        val p = assertNotNull(parse("5058***1111 SPISANIE S KARTY 70.00 TJS, 15.11.26 13:00, DOSTUPNO:96.55 TJS"))
+        assertEquals(PaymentKind.Expense, p.kind)
+        assertEquals(70_00L, p.amount)
+        assertEquals("TJS", p.currency)
+        assertEquals(listOf("1111"), p.cards)
+        assertEquals(date("2026-11-15").atZone(testZone).withHour(13).withMinute(0).withSecond(0).withNano(0).toInstant(), p.date)
+        assertEquals("", p.payee)
+    }
+
+    @Test fun cardTopUpInLatinLetters() {
+        val p = assertNotNull(parse("5058***1111 POPOLNENIE KARTY 219.33 TJS, 17.11.26 23:39, DOSTUPNO:245.88 TJS"))
+        assertEquals(PaymentKind.Income, p.kind)
+        assertEquals(219_33L, p.amount)
+        assertEquals(listOf("1111"), p.cards)
+    }
+
+    @Test fun purchaseInAnotherCurrencyWithMerchant() {
+        val p = assertNotNull(parse("4439***2222 POKUPKA 41.50 CNY, WEIXIN*Panduo platform, CN, 11.11.26 20:39, DOSTUPNO:62.54 TJS"))
+        assertEquals(PaymentKind.Expense, p.kind)
+        assertEquals(41_50L, p.amount)
+        assertEquals("CNY", p.currency)
+        assertEquals(listOf("2222"), p.cards)
+        assertEquals("WEIXIN*Panduo platform", p.payee)
+    }
+
+    @Test fun walletAccountIsRemembered() {
+        val a = java.util.UUID.randomUUID()
+        assertEquals(mapOf(BankParser.WALLET to a), CardAccounts.parse(CardAccounts.with("", BankParser.WALLET, a)))
+    }
+}

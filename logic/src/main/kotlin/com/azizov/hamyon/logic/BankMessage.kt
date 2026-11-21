@@ -33,17 +33,20 @@ data class ParseRules(
         "списан", "списание", "оплата", "оплачен", "покупка", "платеж", "платёж", "снятие", "выдача наличных", "выдача",
         "purchase", "payment", "debit", "debited", "withdrawal", "withdrawn", "spent", "charged", "paid",
         "пардохт", "харид", "ситонида",
+        // Латиницей (Эсхата и другие банки присылают так).
+        "spisanie", "spisano", "spisan", "pokupka", "oplata", "snyatie", "vydacha", "platezh",
     ),
     val incomeWords: List<String> = listOf(
         "зачислен", "зачисление", "пополнение", "пополнен", "поступление", "поступил", "получен", "возврат", "зарплата",
         "credit", "credited", "deposit", "received", "refund", "salary",
         "ворид", "пур карда", "бозгашт",
+        "popolnenie", "zachislenie", "postuplenie", "vozvrat", "zarplata",
     ),
-    val transferWords: List<String> = listOf("перевод", "переведено", "перечисление", "transfer", "интиқол", "гузаронидан"),
+    val transferWords: List<String> = listOf("перевод", "переведено", "перечисление", "transfer", "интиқол", "гузаронидан", "perevod"),
     /** С этих слов в предложении начинается остаток или баланс: числа после них не суммы платежа. */
-    val balanceWords: List<String> = listOf("баланс", "остаток", "доступно", "available", "balance", "лимит", "limit", "qoldiq", "бақия", "мондa"),
+    val balanceWords: List<String> = listOf("баланс", "остаток", "доступно", "available", "balance", "лимит", "limit", "qoldiq", "бақия", "мондa", "dostupno", "ostatok", "balans"),
     /** Слова перед названием получателя. */
-    val payeeLabels: List<String> = listOf("merchant", "мерчант", "магазин", "торговая точка", "терминал", "получатель", "отправитель", "place", "место", "точка", "описание"),
+    val payeeLabels: List<String> = listOf("merchant", "мерчант", "магазин", "торговая точка", "терминал", "получатель", "отправитель", "place", "место", "точка", "описание", "сервис", "service"),
 ) {
     companion object {
         val Default = ParseRules()
@@ -69,10 +72,22 @@ object BankParser {
     private val amountThenCurrency = Regex("(?iu)$number\\s?($currencyAlternatives)")
     private val currencyThenAmount = Regex("(?iu)($currencyAlternatives)\\s?[:=]?\\s?$number")
     private val amountAfterWord = Regex("""(?iu)(?:на сумму|сумма|сумме|amount|sum)\s*[:=]?\s*$number""")
-    private val cardPatterns = listOf(
-        Regex("""(?iu)(?<![\p{L}\d])(?:[*xх•·]{1,}\s?|карт[аыуеой]*\s*(?:№|n|#)?\s*\*?|card\s*(?:no\.?|#)?\s*\*?)(\d{4})(?!\d)"""),
-        Regex("""(?iu)[*xх•]{2,}(\d{4})(?!\d)"""),
-    )
+    /** Карты: `5058***5608` (начало, звёзды, конец), `карта *1234`, `*1234`. Телефон `992*****8778` (три цифры) картой не считается. */
+    private val maskedCard = Regex("""(?<!\d)\d{4,6}[*•xх]{2,}(\d{4})(?!\d)""")
+    private val wordCard = Regex("""(?iu)(?<![\p{L}\d*])(?:карт[аыуеой]*|card)\s*(?:№|n|#)?\s*[*xх•]*\s?(\d{4})(?!\d)""")
+    private val starCard = Regex("""(?<![\d*•])[*•]{1,}\s?(\d{4})(?!\d)""")
+    private val walletWord = Regex("""(?iu)кошел|wallet""")
+
+    /** Карта, с которой связано сообщение; «wallet», если речь о кошельке без карты. */
+    private fun cardsOf(text: String): List<String> {
+        val found = mutableListOf<Pair<Int, String>>()
+        for (p in listOf(maskedCard, wordCard, starCard)) p.findAll(text).forEach { found += it.range.first to it.groupValues[1] }
+        val cards = found.sortedBy { it.first }.map { it.second }.distinct()
+        return if (cards.isEmpty() && walletWord.containsMatchIn(text)) listOf(WALLET) else cards
+    }
+
+    /** Условное имя кошелька вместо номера карты. */
+    const val WALLET = "wallet"
     private val dateTime = Regex("""(?<!\d)(\d{2})\.(\d{2})\.(\d{2}|\d{4})[ T,]+(\d{2}):(\d{2})""")
     private val isoDateTime = Regex("""(?<!\d)(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})""")
 
@@ -110,17 +125,18 @@ object BankParser {
         currencyTokens.firstOrNull { it.first.containsMatchIn(token) }?.second
 
     /** Первая пара «сумма и валюта». Возвращает сумму, валюту и положение в тексте. */
-    private fun findAmount(text: String): Triple<Minor, String?, Int>? {
+    private class AmountHit(val amount: Minor, val currency: String?, val start: Int, val end: Int)
+
+    private fun findAmount(text: String): AmountHit? {
         val a = amountThenCurrency.find(text)
         val b = currencyThenAmount.find(text)
-        data class Hit(val amount: Minor, val currency: String?, val at: Int)
-        val hits = mutableListOf<Hit>()
-        if (a != null) parseNumber(a.groupValues[1])?.let { hits += Hit(it, currencyCodeOf(a.groupValues[2]), a.range.first) }
-        if (b != null) parseNumber(b.groupValues[2])?.let { hits += Hit(it, currencyCodeOf(b.groupValues[1]), b.range.first) }
-        hits.minByOrNull { it.at }?.let { return Triple(it.amount, it.currency, it.at) }
+        val hits = mutableListOf<AmountHit>()
+        if (a != null) parseNumber(a.groupValues[1])?.let { hits += AmountHit(it, currencyCodeOf(a.groupValues[2]), a.range.first, a.range.last + 1) }
+        if (b != null) parseNumber(b.groupValues[2])?.let { hits += AmountHit(it, currencyCodeOf(b.groupValues[1]), b.range.first, b.range.last + 1) }
+        hits.minByOrNull { it.start }?.let { return it }
         val c = amountAfterWord.find(text) ?: return null
         val amount = parseNumber(c.groupValues[1]) ?: return null
-        return Triple(amount, null, c.range.first)
+        return AmountHit(amount, null, c.range.first, c.range.last + 1)
     }
 
     private fun firstIndex(lower: String, words: List<String>): Int {
@@ -132,10 +148,19 @@ object BankParser {
         return best
     }
 
-    private fun payeeOf(text: String, kind: PaymentKind, rules: ParseRules): String {
+    private fun payeeOf(text: String, kind: PaymentKind, rules: ParseRules, amountEnd: Int = -1): String {
         val end = """(?=[,;\n]|\.(?:\s|$)|\s{2,}|\s(?:баланс|остаток|доступно|balance|available|карт[аыуеой]|card)(?![\p{L}])|$)"""
         val labels = rules.payeeLabels.joinToString("|") { Regex.escape(it) }
         Regex("(?iu)(?<![\\p{L}])(?:$labels)\\s*[:\\-]\\s*(.{2,40}?)$end").find(text)?.let { return clean(it.groupValues[1]) }
+        // «… 41.50 CNY, WEIXIN*Panduo platform, CN, 11.11.26 20:39»: название сразу после суммы через запятую.
+        if (amountEnd in 0 until text.length) {
+            val after = text.substring(amountEnd)
+            if (after.trimStart().startsWith(",")) {
+                after.split(',').drop(1).map { it.trim() }.firstOrNull { chunk ->
+                    chunk.length >= 3 && chunk.any { it.isLetter() } && !Regex("""\d{2}[./]\d{2}[./]\d{2,4}""").containsMatchIn(chunk) && !Regex("""^\p{Lu}{2}$""").matches(chunk)
+                }?.let { return clean(it) }
+            }
+        }
         // «в Магазин», «at AMAZON» (название с заглавной буквы, не время и не дата).
         val place = Regex("(?u)(?<![\\p{L}])(?:в|на|at)\\s+(\\p{Lu}[^,;\\n]{1,39}?)$end").find(text)
         if (place != null && kind != PaymentKind.Income) return clean(place.groupValues[1])
@@ -164,7 +189,10 @@ object BankParser {
     fun parse(message: String, rules: ParseRules = ParseRules.Default): ParsedPayment? {
         val text = withoutBalance(message, rules).trim()
         if (text.isEmpty()) return null
-        val (amount, currency, amountAt) = findAmount(text) ?: return null
+        val hit = findAmount(text) ?: return null
+        val amount = hit.amount
+        val currency = hit.currency
+        val amountAt = hit.start
         val lower = text.lowercase()
 
         val expenseAt = firstIndex(lower, rules.expenseWords)
@@ -172,7 +200,7 @@ object BankParser {
         val transferAt = firstIndex(lower, rules.transferWords)
         if (expenseAt < 0 && incomeAt < 0 && transferAt < 0) return null
 
-        val cards = cardPatterns.flatMap { p -> p.findAll(text).map { it.groupValues[1] }.toList() }.distinct()
+        val cards = cardsOf(text)
 
         var kind = when {
             transferAt >= 0 && (expenseAt < 0 || transferAt <= expenseAt) && (incomeAt < 0 || transferAt <= incomeAt) -> PaymentKind.Transfer
@@ -188,7 +216,7 @@ object BankParser {
         }
         // Сумма стоит в тексте после слова о движении денег или рядом: порядок слов нам не нужен, достаточно того, что оба есть.
         if (amountAt < 0) return null
-        return ParsedPayment(kind, amount, currency, cards, payeeOf(text, kind, rules), dateOf(text))
+        return ParsedPayment(kind, amount, currency, cards, payeeOf(text, kind, rules, hit.end), dateOf(text))
     }
 
     /** Отпечаток текста, чтобы одно и то же сообщение не предлагать дважды. Сам текст не хранится. */

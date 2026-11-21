@@ -121,7 +121,7 @@ object CardAccounts {
             val pieces = part.split('=', limit = 2)
             if (pieces.size != 2) return@mapNotNull null
             val id = runCatching { UUID.fromString(pieces[1].trim()) }.getOrNull() ?: return@mapNotNull null
-            pieces[0].trim().takeIf { it.length == 4 }?.let { it to id }
+            pieces[0].trim().takeIf { it.length == 4 || it == BankParser.WALLET }?.let { it to id }
         }.toMap()
 
     fun format(map: Map<String, Id>): String = map.entries.joinToString(";") { "${it.key}=${it.value}" }

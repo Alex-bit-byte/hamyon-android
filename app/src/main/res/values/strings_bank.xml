@@ -36,4 +36,5 @@
     <string name="bank_kind_income">доход</string>
     <string name="bank_kind_transfer">перевод между своими счетами</string>
     <string name="bank_blocked_note">Не читаются мессенджеры: Telegram, WhatsApp, Viber, Instagram, Messenger, VK.</string>
+    <string name="bank_wallet">кошелёк</string>
 </resources>

@@ -32,6 +32,8 @@ class BankNotificationService : NotificationListenerService() {
         ).mapNotNull { it?.toString()?.trim()?.takeIf { part -> part.isNotEmpty() } }.distinct().joinToString("\n")
         if (text.isEmpty()) return
         val pkg = sbn.packageName
+        // Одинаковые по тексту пополнения без даты в разное время — разные платежи; повторная доставка того же уведомления даёт то же время.
+        val postedAt = sbn.postTime
         scope.launch {
             val settings = SettingsRepository.load(applicationContext)
             if (!settings.bankReadEnabled) return@launch
@@ -40,7 +42,7 @@ class BankNotificationService : NotificationListenerService() {
             val container = (application as HamyonApp).container
             val book = container.store.current
             if (!book.isSetUp) return@launch
-            val suggestion = container.suggestions.add(parsed, BankParser.fingerprint(text), pkg, book) ?: return@launch
+            val suggestion = container.suggestions.add(parsed, BankParser.fingerprint(text + "|" + postedAt), pkg, book) ?: return@launch
             Notifier.postSuggestion(applicationContext, suggestion, book.baseCurrency)
         }
     }

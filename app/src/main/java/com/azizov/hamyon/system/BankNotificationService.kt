@@ -44,7 +44,11 @@ class BankNotificationService : NotificationListenerService() {
         scope.launch {
             val settings = SettingsRepository.load(applicationContext)
             if (!settings.bankReadEnabled) return@launch
-            if (pkg in ALWAYS_BLOCKED || pkg in settings.bankBlocked.split(',')) return@launch
+            val allowed = com.azizov.hamyon.logic.BankSources.allowed(
+                pkg, defaultSmsApp(applicationContext), com.azizov.hamyon.logic.BankSources.parse(settings.bankSources),
+                settings.bankReadAll, testBuild = com.azizov.hamyon.BuildConfig.DEBUG || com.azizov.hamyon.BuildConfig.TEST_PLUS,
+            )
+            if (!allowed) return@launch
             val container = (application as HamyonApp).container
             for (item in items) {
                 val parsed = BankParser.parse(item.text) ?: continue
@@ -83,12 +87,9 @@ class BankNotificationService : NotificationListenerService() {
         /** Подключена ли служба к системе сейчас: доступ выдан ещё не значит, что система её запустила (MIUI без автозапуска отказывает). */
         @Volatile var connected: Boolean = false
 
-        /** Мессенджеры: в них люди пишут «списано 100 сом» друг другу, это не банк. */
-        val ALWAYS_BLOCKED = setOf(
-            "org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram",
-            "com.whatsapp", "com.whatsapp.w4b", "com.viber.voip", "com.instagram.android",
-            "com.facebook.orca", "com.facebook.katana", "com.vkontakte.android", "com.vk.im",
-        )
+        /** SMS-приложение телефона по умолчанию (его уведомления читаются без выбора). */
+        fun defaultSmsApp(context: Context): String? =
+            try { android.provider.Telephony.Sms.getDefaultSmsPackage(context) } catch (e: Exception) { null }
 
         /** Выдан ли приложению особый доступ к уведомлениям. */
         fun accessGranted(context: Context): Boolean =

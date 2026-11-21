@@ -6,6 +6,14 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Видеть приложения, которые запускаются с экрана (для выбора, откуда читать уведомления), без права на весь список пакетов. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".HamyonApp"
         android:allowBackup="false"

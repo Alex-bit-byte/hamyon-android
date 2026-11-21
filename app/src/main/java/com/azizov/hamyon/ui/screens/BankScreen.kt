@@ -1,5 +1,9 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import com.azizov.hamyon.logic.BankSources
 import androidx.compose.foundation.layout.PaddingValues
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.size
@@ -159,6 +163,8 @@ fun BankScreen(onBack: () -> Unit) {
             message?.let { Text(it, fontSize = 13.sp, color = tint, modifier = Modifier.padding(start = 34.dp, bottom = 8.dp)) }
         }
 
+        BankSourcesSection()
+
         FormSection(title = stringResource(R.string.bank_test_title)) {
             OutlinedTextField(
                 text, { text = it; checked = false }, Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -278,5 +284,67 @@ fun BankProblemBanner(onFix: () -> Unit) {
             Text(stringResource(R.string.bank_banner_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
             Text(stringResource(R.string.bank_banner_fix), fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.accent)
         }
+    }
+}
+
+/** «Откуда читать»: SMS-приложение телефона всегда, плюс приложения, которые выбрал пользователь; выключатель «все приложения». */
+@Composable
+private fun BankSourcesSection() {
+    val container = LocalContainer.current
+    val context = LocalContext.current
+    val settings by settingsState()
+    val c = HamyonTheme.colors
+    val chosen = BankSources.parse(settings.bankSources)
+    var picking by remember { mutableStateOf(false) }
+    val pm = context.packageManager
+    fun label(pkg: String): String =
+        try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
+    val sms = BankNotificationService.defaultSmsApp(context)
+    FormSection(title = stringResource(R.string.bank_sources_title)) {
+        Text(stringResource(R.string.bank_sources_about), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Check, contentDescription = null, tint = c.income, modifier = Modifier.size(22.dp))
+            Text(stringResource(R.string.bank_sources_sms) + ": " + (sms?.let { label(it) } ?: stringResource(R.string.bank_sources_sms_unknown)), Modifier.weight(1f))
+        }
+        chosen.forEach { pkg ->
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Check, contentDescription = null, tint = c.income, modifier = Modifier.size(22.dp))
+                Text(label(pkg), Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                androidx.compose.material3.IconButton(onClick = { container.settings.update { it.copy(bankSources = BankSources.format(chosen - pkg)) } }) {
+                    androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Close, contentDescription = stringResource(R.string.bank_sources_remove))
+                }
+            }
+        }
+        TextButton(onClick = { picking = true }) { Text(stringResource(R.string.bank_sources_add)) }
+        ToggleRow(stringResource(R.string.bank_read_all), settings.bankReadAll, { on -> container.settings.update { it.copy(bankReadAll = on) } })
+    }
+    FooterText(stringResource(R.string.bank_read_all_note))
+    if (picking) {
+        val excluded = chosen.toSet() + BankSources.MESSENGERS + context.packageName
+        @Suppress("DEPRECATION")
+        val apps = remember {
+            pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+                .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+                .distinctBy { it.first }
+                .sortedBy { it.second.lowercase() }
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
+            title = { Text(stringResource(R.string.bank_sources_pick)) },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(apps.filter { it.first !in excluded }, key = { it.first }) { (pkg, name) ->
+                        Column(Modifier.fillMaxWidth().clickable {
+                            container.settings.update { it.copy(bankSources = BankSources.format(chosen + pkg)) }
+                            picking = false
+                        }.padding(vertical = 10.dp)) {
+                            Text(name)
+                            Text(pkg, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                    }
+                }
+            },
+        )
     }
 }

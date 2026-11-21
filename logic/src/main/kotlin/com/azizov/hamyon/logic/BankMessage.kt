@@ -27,30 +27,26 @@ data class ParsedPayment(
     val date: Instant? = null,
 )
 
-/** Списки слов, которые можно менять в настройках (свои слова, таджикский, транслит). */
-data class ParseRules(
+/** Слова, по которым в сообщении узнаются расход, приход, перевод, остаток и название получателя (русский, английский, таджикский, транслит). */
+internal object ParseRules {
     val expenseWords: List<String> = listOf(
         "списан", "списание", "оплата", "оплачен", "покупка", "платеж", "платёж", "снятие", "выдача наличных", "выдача",
         "purchase", "payment", "debit", "debited", "withdrawal", "withdrawn", "spent", "charged", "paid",
         "пардохт", "харид", "ситонида",
         // Латиницей (Эсхата и другие банки присылают так).
         "spisanie", "spisano", "spisan", "pokupka", "oplata", "snyatie", "vydacha", "platezh",
-    ),
+    )
     val incomeWords: List<String> = listOf(
         "зачислен", "зачисление", "пополнение", "пополнен", "поступление", "поступил", "получен", "возврат", "зарплата",
         "credit", "credited", "deposit", "received", "refund", "salary",
         "ворид", "пур карда", "бозгашт",
         "popolnenie", "zachislenie", "postuplenie", "vozvrat", "zarplata",
-    ),
-    val transferWords: List<String> = listOf("перевод", "переведено", "перечисление", "transfer", "интиқол", "гузаронидан", "perevod"),
+    )
+    val transferWords: List<String> = listOf("перевод", "переведено", "перечисление", "transfer", "интиқол", "гузаронидан", "perevod")
     /** С этих слов в предложении начинается остаток или баланс: числа после них не суммы платежа. */
-    val balanceWords: List<String> = listOf("баланс", "остаток", "доступно", "available", "balance", "лимит", "limit", "qoldiq", "бақия", "мондa", "dostupno", "ostatok", "balans"),
+    val balanceWords: List<String> = listOf("баланс", "остаток", "доступно", "available", "balance", "лимит", "limit", "qoldiq", "бақия", "мондa", "dostupno", "ostatok", "balans")
     /** Слова перед названием получателя. */
-    val payeeLabels: List<String> = listOf("merchant", "мерчант", "магазин", "торговая точка", "терминал", "получатель", "отправитель", "place", "место", "точка", "описание", "сервис", "service"),
-) {
-    companion object {
-        val Default = ParseRules()
-    }
+    val payeeLabels: List<String> = listOf("merchant", "мерчант", "магазин", "торговая точка", "терминал", "получатель", "отправитель", "place", "место", "точка", "описание", "сервис", "service")
 }
 
 object BankParser {
@@ -92,8 +88,8 @@ object BankParser {
     private val isoDateTime = Regex("""(?<!\d)(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})""")
 
     /** Оставляет в тексте то, что относится к платежу: отрезает остаток и баланс. */
-    private fun withoutBalance(text: String, rules: ParseRules): String {
-        val words = rules.balanceWords.joinToString("|") { Regex.escape(it) }
+    private fun withoutBalance(text: String): String {
+        val words = ParseRules.balanceWords.joinToString("|") { Regex.escape(it) }
         val cut = Regex("(?iu)(?<![\\p{L}\\d])(?:$words)[^\\n]*")
         // Предложение кончается новой строкой или точкой с пробелом и заглавной буквой.
         return text.split('\n').joinToString("\n") { line ->
@@ -148,9 +144,9 @@ object BankParser {
         return best
     }
 
-    private fun payeeOf(text: String, kind: PaymentKind, rules: ParseRules, amountEnd: Int = -1): String {
+    private fun payeeOf(text: String, kind: PaymentKind, amountEnd: Int = -1): String {
         val end = """(?=[,;\n]|\.(?:\s|$)|\s{2,}|\s(?:баланс|остаток|доступно|balance|available|карт[аыуеой]|card)(?![\p{L}])|$)"""
-        val labels = rules.payeeLabels.joinToString("|") { Regex.escape(it) }
+        val labels = ParseRules.payeeLabels.joinToString("|") { Regex.escape(it) }
         Regex("(?iu)(?<![\\p{L}])(?:$labels)\\s*[:\\-]\\s*(.{2,40}?)$end").find(text)?.let { return clean(it.groupValues[1]) }
         // «… 41.50 CNY, WEIXIN*Panduo platform, CN, 11.11.26 20:39»: название сразу после суммы через запятую.
         if (amountEnd in 0 until text.length) {
@@ -186,8 +182,8 @@ object BankParser {
     }
 
     /** Разбор сообщения. Null, если это не похоже на платёж: нет суммы или нет слова о движении денег. */
-    fun parse(message: String, rules: ParseRules = ParseRules.Default): ParsedPayment? {
-        val text = withoutBalance(message, rules).trim()
+    fun parse(message: String): ParsedPayment? {
+        val text = withoutBalance(message).trim()
         if (text.isEmpty()) return null
         val hit = findAmount(text) ?: return null
         val amount = hit.amount
@@ -195,9 +191,9 @@ object BankParser {
         val amountAt = hit.start
         val lower = text.lowercase()
 
-        val expenseAt = firstIndex(lower, rules.expenseWords)
-        val incomeAt = firstIndex(lower, rules.incomeWords)
-        val transferAt = firstIndex(lower, rules.transferWords)
+        val expenseAt = firstIndex(lower, ParseRules.expenseWords)
+        val incomeAt = firstIndex(lower, ParseRules.incomeWords)
+        val transferAt = firstIndex(lower, ParseRules.transferWords)
         if (expenseAt < 0 && incomeAt < 0 && transferAt < 0) return null
 
         val cards = cardsOf(text)
@@ -216,7 +212,7 @@ object BankParser {
         }
         // Сумма стоит в тексте после слова о движении денег или рядом: порядок слов нам не нужен, достаточно того, что оба есть.
         if (amountAt < 0) return null
-        return ParsedPayment(kind, amount, currency, cards, payeeOf(text, kind, rules, hit.end), dateOf(text))
+        return ParsedPayment(kind, amount, currency, cards, payeeOf(text, kind, hit.end), dateOf(text))
     }
 
     /** Отпечаток текста, чтобы одно и то же сообщение не предлагать дважды. Сам текст не хранится. */

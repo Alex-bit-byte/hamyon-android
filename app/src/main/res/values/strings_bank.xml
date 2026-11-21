@@ -72,4 +72,13 @@
     <string name="bank_when_late">SMS в %1$s</string>
     <string name="bank_when_unknown">SMS пришло: %1$s</string>
     <string name="bank_date_hint">Время взято из SMS. Если покупка была раньше, поправьте дату и время.</string>
+    <string name="bank_sources_title">Откуда читать</string>
+    <string name="bank_sources_about">Читаются уведомления SMS-приложения телефона и приложений, которые вы добавите (например, приложение банка). Остальные программы не читаются.</string>
+    <string name="bank_sources_sms">SMS-приложение телефона</string>
+    <string name="bank_sources_sms_unknown">не определено</string>
+    <string name="bank_sources_add">Добавить приложение банка</string>
+    <string name="bank_sources_pick">Выберите приложение</string>
+    <string name="bank_sources_remove">Убрать приложение</string>
+    <string name="bank_read_all">Читать все приложения</string>
+    <string name="bank_read_all_note">Включайте, только если предложения не приходят: приложение будет проверять уведомления всех программ, кроме мессенджеров, и может предлагать лишнее (реклама, игры).</string>
 </resources>

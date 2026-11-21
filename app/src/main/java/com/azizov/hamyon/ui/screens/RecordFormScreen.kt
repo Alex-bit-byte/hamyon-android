@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import kotlinx.coroutines.launch
 import com.azizov.hamyon.logic.lastCategoryFor
 import com.azizov.hamyon.logic.CardAccounts
 import com.azizov.hamyon.logic.PaymentKind
@@ -150,23 +151,15 @@ internal fun suggestedRecord(book: Book, s: PaymentSuggestion, cardAccounts: Map
         type = type, amount = 0, accountID = account, toAccountID = to,
         categoryID = if (type == RecordType.Transfer) null else book.lastCategoryFor(s.payee, type),
         date = s.date, payee = s.payee,
-        // Валюты сообщения нет в книге: сумму не угадать, она остаётся в примечании, а в поле вводится списанное со счёта.
-        note = if (suggestedAmountKnown(book, account, s)) "" else Money.editable(s.amount) + " " + s.currency,
     )
 }
 
-/** Можно ли подставить сумму из сообщения: валюты нет, она совпадает со счётом или есть в книге (можно пересчитать). */
-internal fun suggestedAmountKnown(book: Book, accountId: Id, s: PaymentSuggestion): Boolean {
-    val code = s.currency ?: return true
-    if (s.kind == PaymentKind.Transfer) return true
-    return code == book.currencyOf(accountId) || book.currencies.any { it.code == code }
-}
-
-/** Валюта сообщения, если она не совпадает с валютой счёта, но есть в книге: тогда сумма вводится в ней и пересчитывается. */
+/** Валюта сообщения, если она не совпадает с валютой счёта: тогда сумма вводится в ней и пересчитывается по курсу. */
 internal fun suggestedPaidCurrency(book: Book, accountId: Id, s: PaymentSuggestion): String? {
     val code = s.currency ?: return null
     if (s.kind == PaymentKind.Transfer) return null
-    return code.takeIf { it != book.currencyOf(accountId) && book.currencies.any { c -> c.code == code } }
+    // Валюты может не быть среди валют книги: форма предложит её добавить с курсом.
+    return code.takeIf { it != book.currencyOf(accountId) }
 }
 
 class RecordFormViewModel(
@@ -184,7 +177,7 @@ class RecordFormViewModel(
         date = Instant.now(),
     )
     var draft by mutableStateOf(original)
-    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { if (suggestedAmountKnown(store.current, original.accountID, it)) Money.editable(it.amount) else "" } ?: Money.editable(original.originalAmount ?: original.amount))
+    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { Money.editable(it.amount) } ?: Money.editable(original.originalAmount ?: original.amount))
     var toAmountText by mutableStateOf(original.toAmount?.let { Money.editable(it) } ?: "")
     var debitedText by mutableStateOf(if (original.originalAmount == null) "" else Money.editable(original.amount))
     var paidCurrency by mutableStateOf<String?>(suggestion?.takeIf { fromSuggestion != null }?.let { suggestedPaidCurrency(store.current, original.accountID, it) } ?: if (original.originalAmount == null) null else original.originalCurrency)
@@ -246,6 +239,7 @@ class RecordFormViewModel(
         val amount = Money.parse(amountText)?.takeIf { it > 0 }
         if (amount == null) { problem = R.string.err_amount; return false }
         if (book.account(draft.accountID) == null) { problem = R.string.err_account; return false }
+        if (draft.type != RecordType.Transfer && paidInOtherCurrency && book.currencies.none { it.code == typedCurrency }) { problem = R.string.err_currency_missing; return false }
         if (draft.type != RecordType.Transfer && book.category(draft.categoryID) == null) { problem = R.string.err_category; return false }
         var record = draft.copy(amount = amount, originalAmount = null, originalCurrency = null)
         if (record.type != RecordType.Transfer && paidInOtherCurrency) {
@@ -382,7 +376,10 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
                         )
                         Text(CurrencyCatalog.symbol(vm.typedCurrency), Modifier.padding(start = 10.dp), fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (draft.type != RecordType.Transfer && book.currencies.size > 1) {
+                    if (draft.type != RecordType.Transfer && (book.currencies.size > 1 || vm.paidInOtherCurrency)) {
+                        if (vm.paidInOtherCurrency && book.currencies.none { it.code == vm.typedCurrency }) {
+                            MissingCurrencyCard(vm.typedCurrency, vm.fromCurrency)
+                        }
                         DropdownRow(
                             title = stringResource(R.string.currency_label, vm.typedCurrency), value = "",
                             options = book.currencies.map { it.code to "${it.code} · ${CurrencyCatalog.name(it.code)}" },
@@ -674,5 +671,38 @@ fun LabelPickerDialog(selection: List<Id>, onChange: (List<Id>) -> Unit, onDismi
                 ) { Text(stringResource(R.string.add)) }
             }
         }
+    }
+}
+
+/** Валюты платежа нет среди валют книги: добавить её с курсом из интернета или ввести курс вручную. */
+@Composable
+private fun MissingCurrencyCard(code: String, accountCurrency: String) {
+    val container = LocalContainer.current
+    val nav = LocalNavigator.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.rates_currency_missing, code), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.TextButton(
+            enabled = !loading,
+            onClick = {
+                loading = true; message = context.getString(R.string.rates_updating)
+                scope.launch {
+                    val rates = com.azizov.hamyon.system.RatesClient.fetch()
+                    loading = false
+                    // Курс считается к основной валюте книги, как у остальных валют.
+                    val value = rates?.rate(code, container.store.current.baseCurrency)
+                    message = when {
+                        rates == null -> context.getString(R.string.rates_failed)
+                        value == null -> context.getString(R.string.rates_unknown_code, code)
+                        else -> { container.store.setRate(code, value); null }
+                    }
+                }
+            },
+        ) { Text(stringResource(R.string.rates_add_currency, code)) }
+        androidx.compose.material3.TextButton(onClick = { nav.openRoute("currencyForm/$code") }) { Text(stringResource(R.string.rates_enter_manually)) }
+        message?.let { Text(it, fontSize = 12.sp, color = if (loading) MaterialTheme.colorScheme.onSurfaceVariant else HamyonTheme.colors.expense) }
     }
 }

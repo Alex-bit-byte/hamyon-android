@@ -208,4 +208,17 @@
     <string name="about_footer">Приложение ведёт учёт личных финансов без банков и рекламы. Резервную копию можно сохранить в Настройки → Данные.</string>
     <string name="widgets_title">Главная</string>
     <string name="stats_rotate">Повернуть экран</string>
+    <string name="rates_update_all">Обновить курсы из интернета</string>
+    <string name="rates_update_one">Взять курс из интернета</string>
+    <string name="rates_updating">Загружаем курсы…</string>
+    <string name="rates_done">Обновлено валют: %2$d (курсы на %1$s)</string>
+    <string name="rates_none">Нечего обновлять: добавьте валюту.</string>
+    <string name="rates_missing">Источник не знает: %1$s. Курс остаётся прежним.</string>
+    <string name="rates_failed">Не удалось загрузить курсы. Проверьте интернет или введите курс вручную.</string>
+    <string name="rates_unknown_code">В источнике нет валюты %1$s. Введите курс вручную.</string>
+    <string name="rates_footer">Курсы рыночные (открытый источник currency-api, обновляется раз в день), не курс вашего банка. Загрузка только по этой кнопке; в запросе нет данных о вас и ваших деньгах. Курс всегда можно поправить вручную.</string>
+    <string name="rates_add_currency">Добавить %1$s с курсом из интернета</string>
+    <string name="rates_enter_manually">Ввести курс вручную</string>
+    <string name="rates_currency_missing">Валюты %1$s ещё нет среди ваших валют, а без курса сумму не пересчитать.</string>
+    <string name="err_currency_missing">Сначала добавьте валюту %1$s и её курс.</string>
 </resources>

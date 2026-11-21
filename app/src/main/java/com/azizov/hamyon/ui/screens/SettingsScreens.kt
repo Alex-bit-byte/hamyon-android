@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import kotlinx.coroutines.launch
+import com.azizov.hamyon.logic.applyRates
 import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
@@ -603,6 +605,11 @@ fun CurrenciesManager(onBack: () -> Unit) {
     val nav = LocalNavigator.current
     val book by bookState()
     var addMenu by remember { mutableStateOf(false) }
+    val container = LocalContainer.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     SubScreen(stringResource(R.string.settings_currencies), onBack) { padding ->
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             FormSection {
@@ -626,6 +633,26 @@ fun CurrenciesManager(onBack: () -> Unit) {
                 }
             }
             FooterText(stringResource(R.string.currency_others_footer))
+            FormSection {
+                TextButton(
+                    onClick = {
+                        if (book.currencies.none { it.code != book.baseCurrency }) { status = context.getString(R.string.rates_none); return@TextButton }
+                        loading = true; status = context.getString(R.string.rates_updating)
+                        scope.launch {
+                            val rates = com.azizov.hamyon.system.RatesClient.fetch()
+                            loading = false
+                            status = if (rates == null) context.getString(R.string.rates_failed) else {
+                                val result = container.store.applyRates(rates)
+                                context.getString(R.string.rates_done, rates.date, result.updated.size) +
+                                    (if (result.missing.isNotEmpty()) "\n" + context.getString(R.string.rates_missing, result.missing.joinToString(", ")) else "")
+                            }
+                        }
+                    },
+                    enabled = !loading, modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.rates_update_all)) }
+                status?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
+            }
+            FooterText(stringResource(R.string.rates_footer))
         }
     }
 }
@@ -642,6 +669,10 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
     var confirmBase by remember { mutableStateOf(false) }
     val typed: BigDecimal? = rateText.replace(',', '.').filter { !it.isWhitespace() }.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
     val used = book.accounts.any { it.currency == code }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var loading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
     FormScreen(CurrencyCatalog.name(code), onBack, onSave = {
         if (typed == null) problem = true else { container.store.setRate(code, typed); onBack() }
     }) {
@@ -652,6 +683,23 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
                 Text(CurrencyCatalog.symbol(book.baseCurrency), fontSize = 18.sp)
             }
         }
+        FormSection {
+            TextButton(
+                onClick = {
+                    loading = true; status = context.getString(R.string.rates_updating)
+                    scope.launch {
+                        val rates = com.azizov.hamyon.system.RatesClient.fetch()
+                        loading = false
+                        val value = rates?.rate(code, book.baseCurrency)
+                        if (value == null) status = context.getString(if (rates == null) R.string.rates_failed else R.string.rates_unknown_code, code)
+                        else { rateText = java.text.DecimalFormat("0.######", java.text.DecimalFormatSymbols(Locale("ru"))).format(value); status = context.getString(R.string.rates_done, rates.date, 1) }
+                    }
+                },
+                enabled = !loading, modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.rates_update_one)) }
+            status?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
+        }
+        FooterText(stringResource(R.string.rates_footer))
         FormSection {
             TextButton(onClick = { confirmBase = true }, enabled = typed != null, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.currency_make_base)) }
         }

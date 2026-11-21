@@ -91,6 +91,7 @@ object Notifier {
             amount,
         )
         val body = listOfNotNull(
+            com.azizov.hamyon.ui.format.dayAndTime(context, suggestion.date),
             suggestion.payee.takeIf { it.isNotEmpty() },
             suggestion.cards.firstOrNull()?.let { if (it == com.azizov.hamyon.logic.BankParser.WALLET) context.getString(R.string.bank_wallet) else context.getString(R.string.bank_notice_card, it) },
         ).joinToString(" · ")

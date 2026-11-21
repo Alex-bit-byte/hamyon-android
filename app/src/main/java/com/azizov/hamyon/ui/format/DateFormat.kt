@@ -58,3 +58,6 @@ fun periodTitle(context: Context, period: Period): String {
 }
 
 fun localDate(date: Instant): LocalDate = AppCalendar.current.at(date).toLocalDate()
+
+/** «Сегодня, 14:35» или «пн, 16 ноября, 15:30»: когда был платёж, чтобы понять это, не открывая предложение. */
+fun dayAndTime(context: Context, date: Instant): String = dayTitle(context, date) + ", " + timeOfDay(date)

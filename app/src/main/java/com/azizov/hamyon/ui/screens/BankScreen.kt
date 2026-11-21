@@ -202,6 +202,7 @@ fun BankScreen(onBack: () -> Unit) {
                         TextButton(onClick = { nav.openRoute("record?suggestion=${s.id}") }, Modifier.weight(1f)) {
                             Text(
                                 stringResource(kindTitle(s.kind)).replaceFirstChar { it.uppercase() } + " · " + fmt.money(s.amount, s.currency ?: container.store.current.baseCurrency, masked = false) +
+                                    " · " + com.azizov.hamyon.ui.format.dayAndTime(context, s.date) +
                                     (s.payee.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )

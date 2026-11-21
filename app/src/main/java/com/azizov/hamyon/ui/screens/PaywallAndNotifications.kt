@@ -230,7 +230,13 @@ fun NotificationsScreen(onBack: () -> Unit) {
                                 ),
                                 fontWeight = FontWeight.SemiBold,
                             )
-                            if (suggestion.payee.isNotEmpty()) Text(suggestion.payee, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                listOfNotNull(
+                                    com.azizov.hamyon.ui.format.dayAndTime(context, suggestion.date),
+                                    suggestion.payee.takeIf { it.isNotEmpty() },
+                                ).joinToString(" · "),
+                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }

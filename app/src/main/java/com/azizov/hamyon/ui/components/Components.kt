@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,18 +42,33 @@ import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import kotlin.math.abs
 
-/** Мягкий градиент с двумя бледными цветными пятнами, общий для всех экранов. */
+/**
+ * Мягкий градиент с двумя бледными цветными пятнами, общий для всех экранов.
+ * Фон рисуется в отдельном слое и кэшируется: при прокрутке содержимого он не перерисовывается заново
+ * (три градиента на весь экран на каждый кадр давали заметные рывки).
+ */
 @Composable
 fun AppBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = HamyonTheme.colors
     val glow = if (c.black) 0.15f else 1f
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(c.top, c.bottom)))
-            .background(Brush.radialGradient(listOf(c.accent.copy(alpha = 0.22f * glow), Color.Transparent), center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 1100f))
-            .background(Brush.radialGradient(listOf(c.balance.copy(alpha = 0.14f * glow), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1400f, 2600f), radius = 1300f)),
-    ) { content() }
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithCache {
+                    val base = Brush.verticalGradient(listOf(c.top, c.bottom))
+                    val spotOne = Brush.radialGradient(listOf(c.accent.copy(alpha = 0.22f * glow), Color.Transparent), center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 1100f)
+                    val spotTwo = Brush.radialGradient(listOf(c.balance.copy(alpha = 0.14f * glow), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1400f, 2600f), radius = 1300f)
+                    onDrawBehind {
+                        drawRect(base)
+                        drawRect(spotOne)
+                        drawRect(spotTwo)
+                    }
+                },
+        )
+        content()
+    }
 }
 
 /** Карточка: скруглённая, с тонкой линией, как на iPhone. */

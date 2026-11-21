@@ -330,14 +330,26 @@ class BalanceForecast(
     val now: Minor,
     /** Плановые платежи до конца периода: доходы минус расходы. */
     val planned: Minor,
-    /** Обычные приходы и уходы по последним 90 дням без плановых записей, на оставшиеся дни. */
+    /** Обычные траты (не плановые платежи, долги и кредиты) на оставшиеся дни в темпе последних 30 дней: ноль или меньше. */
     val usual: Minor,
+    /** Тот же темп за день, положительная сумма. */
+    val perDay: Minor,
     val daysLeft: Int,
 ) {
-    val end: Minor get() = now + planned + usual
+    /** Что останется после плановых платежей, до обычных трат. */
+    val free: Minor get() = now + planned
+    val end: Minor get() = free + usual
+    /** Сколько можно тратить в день, чтобы закончить период с нулём. Отрицательно, если плановые платежи уже больше остатка. */
+    val allowancePerDay: Minor get() = if (daysLeft > 0) free / daysLeft.toLong() else 0
+    /** Текущий темп трат больше, чем позволяет остаток. */
+    val overspending: Boolean get() = perDay > 0 && perDay > allowancePerDay
 }
 
-/** Куда идёт учитываемый остаток к концу `range`. Null, если промежуток уже прошёл. */
+/**
+ * Куда идёт учитываемый остаток к концу `range`. Null, если промежуток уже прошёл.
+ * Число простое: остаток сейчас, плановые платежи впереди и обычные траты в темпе последних 30 дней.
+ * Деньги, которые придут вне планов, не учитываются.
+ */
 fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = Instant.now()): BalanceForecast? {
     if (range.end <= now || range.end == DateRange.Everything.end) return null
     val ids = accounts ?: statsAccountIDs
@@ -355,16 +367,20 @@ fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = In
     }
     plannedSum -= loanPayments(due, ids)
 
-    val lookBack = DateRange(calendar.plus(today, -90, ChronoUnit.DAYS), today)
-    val history = statRecords(lookBack, ids).filter { it.plannedPaymentID == null && it.debtID == null && it.loanID == null }
+    val lookBack = DateRange(calendar.plus(today, -30, ChronoUnit.DAYS), today)
+    val spending = statRecords(lookBack, ids).filter { it.type == RecordType.Expense && it.plannedPaymentID == null && it.debtID == null && it.loanID == null }
     val days = rest.days(calendar)
     var usual = 0L
-    val first = history.minOfOrNull { it.date }
+    var perDay = 0L
+    val first = spending.minOfOrNull { it.date }
     if (first != null) {
-        val span = maxOf(1, DateRange(first.startOfDay, today).days(calendar))
-        usual = (net(history).toDouble() / span.toDouble() * days.toDouble()).roundHalfAway()
+        // У нового пользователя меньше 30 дней истории: делим на реально прошедшие дни.
+        val span = minOf(30, maxOf(1, DateRange(first.startOfDay, today).days(calendar)))
+        val total = spending.sumOf { inBase(it) }
+        perDay = (total.toDouble() / span.toDouble()).roundHalfAway()
+        usual = -(total.toDouble() / span.toDouble() * days.toDouble()).roundHalfAway()
     }
-    return BalanceForecast(totalBalance(now, ids), plannedSum, usual, days)
+    return BalanceForecast(totalBalance(now, ids), plannedSum, usual, perDay, days)
 }
 
 /** Округление до целого, половина — от нуля (как `.rounded()` в Swift). */

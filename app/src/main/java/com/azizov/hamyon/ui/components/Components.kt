@@ -203,8 +203,8 @@ fun HeroAmount(caption: String, amount: Minor, currency: String, modifier: Modif
 @Composable
 fun AmountLine(title: String, amount: Minor, currency: String, tint: Color = Color.Unspecified) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.weight(1f))
+        // Длинный заголовок переносится, а сумма остаётся целиком.
+        Text(title, Modifier.weight(1f).padding(end = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         MoneyText(amount, currency, color = tint)
     }
 }

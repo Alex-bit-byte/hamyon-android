@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.lerp
 import com.azizov.hamyon.logic.AppearanceMode
 import com.azizov.hamyon.logic.ThemeColor
 
-private val LocalHamyonColors = staticCompositionLocalOf { buildColors(ThemeColor.Green, dark = false, black = false) }
+private val LocalHamyonColors = staticCompositionLocalOf { buildColors(ThemeColor.Teal, dark = false, black = false) }
 
 /** Доступ к цветам из экранов: `HamyonTheme.colors.income`. */
 object HamyonTheme {
@@ -39,7 +39,7 @@ private fun buildColors(color: ThemeColor, dark: Boolean, black: Boolean): Hamyo
     fun pick(l: Long, d: Long) = Color(0xFF000000 or (if (dark) d else l))
     return HamyonColors(
         accent = accent,
-        accentStrong = lerp(s.accentLight, Color.Black, 0.2f),
+        accentStrong = strongOf(color),
         top = if (black) Color.Black else if (dark) s.topDark else s.topLight,
         bottom = if (black) Color.Black else if (dark) s.bottomDark else s.bottomLight,
         card = card,
@@ -87,7 +87,7 @@ private fun materialScheme(c: HamyonColors): ColorScheme {
 
 @Composable
 fun HamyonTheme(
-    color: ThemeColor = ThemeColor.Green,
+    color: ThemeColor = ThemeColor.Teal,
     appearance: AppearanceMode = AppearanceMode.System,
     content: @Composable () -> Unit,
 ) {

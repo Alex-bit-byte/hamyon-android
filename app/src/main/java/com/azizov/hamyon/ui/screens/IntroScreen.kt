@@ -55,18 +55,26 @@ import com.azizov.hamyon.ui.format.IconCatalog
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import kotlinx.coroutines.launch
 
-private class IntroPage(val symbol: String?, val tint: (com.azizov.hamyon.ui.theme.HamyonColors) -> Color, val title: Int, val text: Int, val isOffer: Boolean = false)
+private class IntroPage(val symbol: String?, val tint: (Boolean) -> Color, val title: Int, val text: Int, val isOffer: Boolean = false)
+
+/** Оттенки бирюзового для значков страниц, чтобы всё приветствие было в одной цветовой семье (как на iPhone). */
+private fun shade(n: Int, dark: Boolean): Color = Color(0xFF000000 or when (n) {
+    1 -> if (dark) 0x4FB8B6 else 0x2F9C9C
+    2 -> if (dark) 0x4BA9C0 else 0x2B8FA6
+    3 -> if (dark) 0x55BFA5 else 0x34A58C
+    else -> if (dark) 0x45A0AE else 0x2A7F8C
+}.toLong())
 
 private val introPages = listOf(
-    IntroPage(null, { it.accent }, R.string.intro_0_title, R.string.intro_0_text),
-    IntroPage("creditcard.fill", { it.balance }, R.string.intro_1_title, R.string.intro_1_text),
-    IntroPage("square.and.pencil", { it.expense }, R.string.intro_2_title, R.string.intro_2_text),
-    IntroPage("chart.bar.fill", { it.income }, R.string.intro_3_title, R.string.intro_3_text),
-    IntroPage("calendar.badge.clock", { it.loan }, R.string.intro_4_title, R.string.intro_4_text),
-    IntroPage("target", { it.saving }, R.string.intro_5_title, R.string.intro_5_text),
-    IntroPage("chart.pie.fill", { it.chart }, R.string.intro_6_title, R.string.intro_6_text),
-    IntroPage("lock.shield.fill", { it.accent }, R.string.intro_7_title, R.string.intro_7_text),
-    IntroPage("sparkles", { it.loan }, R.string.intro_8_title, R.string.intro_8_text, isOffer = true),
+    IntroPage(null, { dark -> shade(1, dark) }, R.string.intro_0_title, R.string.intro_0_text),
+    IntroPage("creditcard.fill", { dark -> shade(2, dark) }, R.string.intro_1_title, R.string.intro_1_text),
+    IntroPage("square.and.pencil", { dark -> shade(3, dark) }, R.string.intro_2_title, R.string.intro_2_text),
+    IntroPage("chart.bar.fill", { dark -> shade(4, dark) }, R.string.intro_3_title, R.string.intro_3_text),
+    IntroPage("calendar.badge.clock", { dark -> shade(1, dark) }, R.string.intro_4_title, R.string.intro_4_text),
+    IntroPage("target", { dark -> shade(2, dark) }, R.string.intro_5_title, R.string.intro_5_text),
+    IntroPage("chart.pie.fill", { dark -> shade(3, dark) }, R.string.intro_6_title, R.string.intro_6_text),
+    IntroPage("lock.shield.fill", { dark -> shade(4, dark) }, R.string.intro_7_title, R.string.intro_7_text),
+    IntroPage("sparkles", { dark -> shade(1, dark) }, R.string.intro_8_title, R.string.intro_8_text, isOffer = true),
 )
 
 /** Короткие приветственные страницы: показываются один раз, перед выбором валюты (на iPhone `IntroView`). */
@@ -114,7 +122,7 @@ fun IntroScreen(onFinish: () -> Unit) {
 
 @Composable
 private fun IntroBadge(page: IntroPage, size: Int, icon: Int, radius: Int) {
-    val tint = page.tint(HamyonTheme.colors)
+    val tint = page.tint(HamyonTheme.colors.dark)
     val shape = RoundedCornerShape(radius.dp)
     Box(
         Modifier.size(size.dp)

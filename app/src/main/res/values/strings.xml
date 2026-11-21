@@ -64,7 +64,7 @@
     <string name="widget_budgets">Бюджеты</string>
     <string name="widget_goals">Цели</string>
     <string name="since_month_start">С начала месяца</string>
-    <string name="forecast_end_of_month">К концу месяца ≈ %1$s</string>
+    <string name="forecast_end_of_month">К концу месяца останется ≈ %1$s</string>
     <string name="empty_records_title">Записей пока нет</string>
     <string name="empty_records_message">Нажмите «+», чтобы записать первый расход или доход.</string>
     <string name="empty_spending_title">В этом месяце трат нет</string>

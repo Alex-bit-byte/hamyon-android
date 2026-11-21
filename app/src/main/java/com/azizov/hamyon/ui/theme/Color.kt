@@ -25,6 +25,18 @@ fun schemeOf(color: ThemeColor): SchemeColors = when (color) {
     ThemeColor.Yellow -> SchemeColors(c(0x9C7C1C), c(0xE8C85A), c(0xF4F0DE), c(0x1C1A11), c(0xEDE5C8), c(0x262216), c(0xFAF9F4), c(0x332E1F), c(0xE3DBBE), c(0x4D4630))
 }
 
+/** Насыщенный цвет для заливки кнопок с белым текстом: следует цвету темы (reference/ios-design/AppTheme.swift, `strong`). */
+fun strongOf(color: ThemeColor): Color = when (color) {
+    ThemeColor.Green -> c(0x3F6B4B)
+    ThemeColor.Blue -> c(0x2F5C99)
+    ThemeColor.Purple -> c(0x5A3F94)
+    ThemeColor.Pink -> c(0xA33D66)
+    ThemeColor.Orange -> c(0xA8651F)
+    ThemeColor.Teal -> c(0x1F7A7A)
+    ThemeColor.Red -> c(0x9E3430)
+    ThemeColor.Yellow -> c(0x7A6010)
+}
+
 /** Цвета, которые экраны берут из темы по смыслу, а не пишут сами. */
 class HamyonColors(
     val accent: Color,

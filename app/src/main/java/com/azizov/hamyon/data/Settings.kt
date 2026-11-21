@@ -31,7 +31,7 @@ data class Settings(
     val planningOrder: List<String> = emptyList(),
     val planningAsList: Boolean = false,
     val spendingAsGrid: Boolean = false,
-    val themeColor: ThemeColor = ThemeColor.Green,
+    val themeColor: ThemeColor = ThemeColor.Teal,
     val appearance: AppearanceMode = AppearanceMode.System,
     /** «Скрыть суммы»: все суммы на экране — точки. */
     val hideAmounts: Boolean = false,

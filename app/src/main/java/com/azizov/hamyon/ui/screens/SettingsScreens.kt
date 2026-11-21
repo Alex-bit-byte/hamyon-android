@@ -959,7 +959,7 @@ fun DataManager(onBack: () -> Unit) {
             onDismiss = { resetting = false },
         )
     }
-    if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), stringResource(R.string.data_reset_all_message), stringResource(R.string.data_reset_all), { store.eraseAll(); container.settings.update { it.copy(themeColor = ThemeColor.Green, appearance = AppearanceMode.System, introSeen = false) } }, { eraseAll = false })
+    if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), stringResource(R.string.data_reset_all_message), stringResource(R.string.data_reset_all), { store.eraseAll(); container.settings.update { it.copy(themeColor = ThemeColor.Teal, appearance = AppearanceMode.System, introSeen = false) } }, { eraseAll = false })
     if (pickMonth) {
         val months = book.records.map { com.azizov.hamyon.logic.AppCalendar.current.monthRange(it.date).start }.distinct().sortedDescending()
         androidx.compose.material3.AlertDialog(

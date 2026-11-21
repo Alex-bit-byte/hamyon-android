@@ -157,10 +157,10 @@ class BookTest {
         assertNull(store.current.records[2].originalAmount)
     }
 
-    @Test fun forecastAddsPlannedAndUsualMoney() {
+    @Test fun forecastIsBalancePlannedPaymentsAndSpendingPace() {
         val s = sample()
         var book = s.book.copy(accounts = listOf(s.book.accounts[0])) // только наличные, 100 TJS на старте
-        // 90 дней назад: 900 ушло и 1800 пришло без планов, то есть +10 в день.
+        // 90 дней назад: каждый день уходило 10 и приходило 20 без планов.
         val now = date("2026-11-16")
         val records = mutableListOf<Record>()
         for (back in 1..90) {
@@ -176,8 +176,14 @@ class BookTest {
         assertEquals(1000_00L, forecast.now) // 100 на старте, +10 в день, 90 дней
         assertEquals(-300_00L, forecast.planned)
         assertEquals(15, forecast.daysLeft)
-        assertEquals(150_00L, forecast.usual)
-        assertEquals(850_00L, forecast.end) // 1000 − 300 аренда + 150 обычных
+        // Темп — траты только за последние 30 дней (10 в день); приходящие деньги не учитываются.
+        assertEquals(10_00L, forecast.perDay)
+        assertEquals(-150_00L, forecast.usual)
+        assertEquals(700_00L, forecast.free)
+        assertEquals(550_00L, forecast.end) // 1000 − 300 аренда − 150 трат
+        // 700 свободно на 15 дней: можно 46,66 в день, и 10 в день укладываются.
+        assertEquals(46_66L, forecast.allowancePerDay)
+        assertFalse(forecast.overspending)
         // У прошедшего периода прогноза нет.
         assertNull(book.forecast(Period(PeriodMode.Month, date("2026-10-10")).range(), now = now))
     }

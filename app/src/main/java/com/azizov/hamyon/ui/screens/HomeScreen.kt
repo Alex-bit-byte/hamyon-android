@@ -205,6 +205,8 @@ private fun WidgetCard(widget: DashboardWidget, book: Book, onTab: (String) -> U
                     DashboardWidget.Planned -> nav.openRoute("plans/planned")
                     DashboardWidget.Budgets -> nav.openRoute("plans/budgets")
                     DashboardWidget.Goals -> nav.openRoute("plans/goals")
+                    DashboardWidget.BalanceTrend -> { StatsNav.requested = StatsPage.Balance; onTab(target) }
+                    DashboardWidget.Spending -> { StatsNav.requested = StatsPage.Spending; onTab(target) }
                     else -> onTab(target)
                 }
             }) { Text(stringResource(R.string.all)) }
@@ -242,6 +244,13 @@ private fun BalanceTrendWidget(book: Book, month: Period) {
                 stringResource(R.string.forecast_end_of_month, fmt.money(forecast.end, book.baseCurrency)),
                 fontWeight = FontWeight.SemiBold, color = if (forecast.end < 0) c.expense else c.chart,
             )
+            if (forecast.daysLeft > 0 && forecast.allowancePerDay > 0) {
+                Text(
+                    stringResource(R.string.forecast_allowance_widget, fmt.money(forecast.allowancePerDay, book.baseCurrency)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (forecast.overspending) c.loan else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         BalanceChart(points, stringResource(R.string.balance_chart))
     }

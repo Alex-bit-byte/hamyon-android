@@ -16,11 +16,11 @@
     <string name="no_expenses">Трат нет</string>
     <string name="no_incomes">Доходов нет</string>
     <string name="no_records_in_period">За выбранный период записей нет.</string>
-    <string name="forecast_end_period">Прогноз на конец периода</string>
-    <string name="forecast_now">Сейчас</string>
-    <string name="forecast_planned">Плановые платежи</string>
-    <string name="forecast_usual">Обычные доходы и траты</string>
-    <string name="forecast_note">Осталось дней: %1$d. Обычные — средний приход и уход за последние 90 дней без плановых платежей и долгов.</string>
+    <string name="forecast_end_period">К концу периода останется</string>
+    <string name="forecast_now">Сейчас на счетах</string>
+    <string name="forecast_planned">Плановые платежи впереди</string>
+    <string name="forecast_usual">Обычные траты</string>
+    <string name="forecast_note">Дней до конца периода: %1$d. Обычные траты считаются по последним 30 дням, без плановых платежей, долгов и кредитов. Доходы вне плановых платежей не учитываются.</string>
     <string name="income_and_expenses">Доходы и расходы</string>
     <string name="no_records_short">Нет записей</string>
     <string name="report_note">Проценты сравнивают с таким же периодом раньше: (сейчас − тогда) ÷ тогда.</string>
@@ -36,4 +36,11 @@
     <string name="show_more">Показать ещё</string>
     <string name="hide_word">Скрыть</string>
     <string name="plus_locked_hint">По подписке</string>
+    <string name="forecast_usual_pace">Обычные траты, ≈ %1$s в день</string>
+    <string name="forecast_allowance">Можно тратить в день</string>
+    <string name="forecast_allowance_widget">Можно тратить ≈ %1$s в день</string>
+    <string name="forecast_advice_none">Плановые платежи уже больше остатка: на обычные траты денег не хватит.</string>
+    <string name="forecast_advice_free">Свободно после плановых платежей: %1$s.</string>
+    <string name="forecast_advice_over">Сейчас вы тратите больше: %1$s в день. В таком темпе денег не хватит до конца периода.</string>
+    <string name="forecast_advice_ok">Сейчас вы тратите %1$s в день: это укладывается в остаток.</string>
 </resources>

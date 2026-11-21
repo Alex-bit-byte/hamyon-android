@@ -1,6 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
 import com.azizov.hamyon.ui.components.ActionButton
+import com.azizov.hamyon.ui.components.dismissInputOnTap
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -137,14 +138,23 @@ fun RecordsScreen() {
             }
         },
     ) { padding ->
+        // Клавиатура поиска уходит от касания мимо поля, от прокрутки списка и от кнопки «Поиск».
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val dismissInput = com.azizov.hamyon.ui.components.rememberDismissInput()
+        androidx.compose.runtime.LaunchedEffect(listState) {
+            androidx.compose.runtime.snapshotFlow { listState.isScrollInProgress }.collect { if (it) dismissInput() }
+        }
         LazyColumn(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().dismissInputOnTap(),
+            state = listState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
                 OutlinedTextField(
                     vm.search, { vm.search = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { dismissInput() }),
                     placeholder = { Text(stringResource(if (plus) R.string.search_hint_plus else R.string.search_hint_free), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                     leadingIcon = { Icon(Glyphs.Search, contentDescription = null) },
                     trailingIcon = { if (vm.search.isNotEmpty()) TextButton(onClick = { vm.search = "" }) { Icon(Glyphs.Close, contentDescription = null) } },

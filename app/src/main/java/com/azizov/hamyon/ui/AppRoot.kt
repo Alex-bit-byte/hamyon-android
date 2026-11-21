@@ -86,6 +86,11 @@ fun AppRoot() {
     container.entitlements.isPlus = com.azizov.hamyon.BuildConfig.TEST_PLUS || (com.azizov.hamyon.BuildConfig.DEBUG && settings.debugPlus) || settings.plusPurchased
     val color = if (container.entitlements.allows(settings.themeColor)) settings.themeColor else com.azizov.hamyon.logic.Entitlements.FREE_COLOR
     val appearance = if (container.entitlements.allows(settings.appearance)) settings.appearance else AppearanceMode.Dark
+    // Значок на рабочем экране следует режиму оформления в приложении: тёмный и чёрный дают тёмный значок.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(appearance, loaded != null) {
+        if (loaded != null) com.azizov.hamyon.system.LauncherIcon.apply(appContext, appearance == AppearanceMode.Dark || appearance == AppearanceMode.Black)
+    }
 
     HamyonTheme(color, appearance) {
         var splash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!splashShown) }

@@ -46,6 +46,8 @@
             </intent-filter>
         </activity-alias>
 
+        <receiver android:name=".system.SuggestionActionReceiver" android:exported="false" />
+
         <!-- Чтение уведомлений банка, чтобы предложить запись платежа (`BankNotificationService`). Нужен особый доступ, который даёт сам пользователь. -->
         <service
             android:name=".system.BankNotificationService"

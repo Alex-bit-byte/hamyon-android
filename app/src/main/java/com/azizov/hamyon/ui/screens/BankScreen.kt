@@ -128,16 +128,20 @@ fun BankScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.bank_pending_none), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
             } else {
                 pending.forEach { s ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        TextButton(onClick = { nav.openRoute("record?suggestion=${s.id}") }) {
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        TextButton(onClick = { nav.openRoute("record?suggestion=${s.id}") }, Modifier.weight(1f)) {
                             Text(
                                 stringResource(kindTitle(s.kind)).replaceFirstChar { it.uppercase() } + " · " + fmt.money(s.amount, s.currency ?: container.store.current.baseCurrency, masked = false) +
                                     (s.payee.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
+                        }
+                        androidx.compose.material3.IconButton(onClick = { container.dismissSuggestion(s.id); pending = container.suggestions.list }) {
+                            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Close, contentDescription = stringResource(R.string.bank_suggestion_delete))
                         }
                     }
                 }
-                TextButton(onClick = { container.suggestions.clear(); pending = emptyList() }) { Text(stringResource(R.string.bank_pending_clear), color = c.expense) }
+                TextButton(onClick = { container.dismissAllSuggestions(); pending = emptyList() }) { Text(stringResource(R.string.bank_pending_clear), color = c.expense) }
             }
         }
 

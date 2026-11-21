@@ -345,7 +345,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
                         done.cards.firstOrNull()?.let { cards = CardAccounts.with(cards, it, vm.draft.accountID) }
                         vm.draft.toAccountID?.let { to -> done.cards.getOrNull(1)?.let { cards = CardAccounts.with(cards, it, to) } }
                         container.settings.update { it.copy(cardAccounts = cards) }
-                        container.suggestions.remove(done.id)
+                        container.dismissSuggestion(done.id)
                     }
                     onClose()
                 }

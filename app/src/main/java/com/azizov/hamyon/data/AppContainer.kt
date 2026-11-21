@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 /** Всё, что живёт, пока живёт приложение: книга, настройки, уведомления, права. Создаётся один раз в `HamyonApp`. */
 class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val settings = SettingsRepository(context, scope)
@@ -38,6 +39,17 @@ class AppContainer(context: Context) {
         override fun load(): String? = if (file.exists()) file.readText() else null
         override fun save(text: String) = file.writeText(text)
     })
+
+    /** Предложение записи решено (записано или отменено): оно уходит из списка и из шторки уведомлений. */
+    fun dismissSuggestion(id: String) {
+        suggestions.remove(id)
+        Notifier.cancelSuggestion(appContext, id)
+    }
+
+    fun dismissAllSuggestions() {
+        suggestions.list.forEach { Notifier.cancelSuggestion(appContext, it.id) }
+        suggestions.clear()
+    }
 
     /** Права: решает, что разрешено. Экраны спрашивают у него, а не «куплено ли». */
     val entitlements = Entitlements()

@@ -100,15 +100,29 @@ object Notifier {
             putExtra(EXTRA_TARGET, key)
         }
         val pending = PendingIntent.getActivity(context, suggestion.id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // «Отменить» убирает предложение совсем: из шторки и из списка в приложении.
+        val dismiss = Intent(context, SuggestionActionReceiver::class.java).apply {
+            action = SuggestionActionReceiver.ACTION_DISMISS
+            putExtra(SuggestionActionReceiver.EXTRA_ID, suggestion.id)
+        }
+        val dismissPending = PendingIntent.getBroadcast(context, suggestion.id.hashCode() xor 0x5A5A, dismiss, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, BANK_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_add)
             .setContentTitle(title).setContentText(body.ifEmpty { null })
-            .setContentIntent(pending).setAutoCancel(true).build()
+            .setContentIntent(pending).setAutoCancel(true)
+            .addAction(0, context.getString(R.string.bank_action_record), pending)
+            .addAction(0, context.getString(R.string.bank_action_cancel), dismissPending)
+            .build()
         try {
             context.getSystemService(NotificationManager::class.java).notify(suggestion.id.hashCode(), notification)
         } catch (e: SecurityException) {
             // Разрешение отозвано между проверкой и показом.
         }
+    }
+
+    /** Убирает уведомление-предложение из шторки. */
+    fun cancelSuggestion(context: Context, id: String) {
+        context.getSystemService(NotificationManager::class.java).cancel(id.hashCode())
     }
 
     fun granted(context: Context): Boolean =
@@ -191,5 +205,19 @@ fun rememberNotificationPermission(): NotificationPermission {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     return NotificationPermission(granted) {
         if (Build.VERSION.SDK_INT >= 33 && !granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+/** Кнопка «Отменить» в уведомлении-предложении: предложение удаляется, ничего не записывается. */
+class SuggestionActionReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION_DISMISS) return
+        val id = intent.getStringExtra(EXTRA_ID) ?: return
+        (context.applicationContext as? HamyonApp)?.container?.dismissSuggestion(id) ?: Notifier.cancelSuggestion(context, id)
+    }
+
+    companion object {
+        const val ACTION_DISMISS = "com.azizov.hamyon.SUGGESTION_DISMISS"
+        const val EXTRA_ID = "suggestion"
     }
 }

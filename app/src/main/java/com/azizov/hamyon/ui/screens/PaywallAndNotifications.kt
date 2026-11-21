@@ -186,6 +186,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val fmt = LocalMoneyFormat.current
     var list by remember { mutableStateOf(container.inbox.list) }
+    var suggestions by remember { mutableStateOf(container.suggestions.list) }
     LaunchedEffect(book) {
         container.inbox.sync(book, Instant.now(), settings.remindPayments, settings.remindDebts, settings.remindLoans)
         list = container.inbox.list
@@ -194,7 +195,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
     val groups = list.groupBy { calendar.startOfDay(it.date) }.entries.sortedByDescending { it.key }
     SubScreen(
         stringResource(R.string.notifications), onBack,
-        actions = { if (list.isNotEmpty()) TextButton(onClick = { container.inbox.dismissAll(); list = container.inbox.list }) { Text(stringResource(R.string.notifications_clear)) } },
+        actions = { if (list.isNotEmpty() || suggestions.isNotEmpty()) TextButton(onClick = { container.inbox.dismissAll(); list = container.inbox.list; container.dismissAllSuggestions(); suggestions = emptyList() }) { Text(stringResource(R.string.notifications_clear)) } },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -206,24 +207,31 @@ fun NotificationsScreen(onBack: () -> Unit) {
                     Icon(Glyphs.Gear, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.notifications_configure), color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
-            // Предложения записей по банковским сообщениям: нажатие открывает форму с заполненными полями.
-            items(container.suggestions.list) { suggestion ->
-                Card(Modifier.fillMaxWidth(), onClick = { nav.openRoute("record?suggestion=${suggestion.id}") }, padding = PaddingValues(16.dp)) {
-                    Text(
-                        stringResource(
-                            when (suggestion.kind) {
-                                com.azizov.hamyon.logic.PaymentKind.Expense -> R.string.bank_notice_expense
-                                com.azizov.hamyon.logic.PaymentKind.Income -> R.string.bank_notice_income
-                                com.azizov.hamyon.logic.PaymentKind.Transfer -> R.string.bank_notice_transfer
-                            },
-                            fmt.money(suggestion.amount, suggestion.currency ?: container.store.current.baseCurrency, masked = false),
-                        ),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    if (suggestion.payee.isNotEmpty()) Text(suggestion.payee, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Предложения записей по банковским сообщениям: нажатие открывает форму, смахивание отменяет предложение.
+            items(suggestions, key = { it.id }) { suggestion ->
+                val cancel = SwipeAction(stringResource(R.string.bank_action_cancel), Glyphs.Trash, HamyonTheme.colors.expense) {
+                    container.dismissSuggestion(suggestion.id); suggestions = container.suggestions.list
+                }
+                Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+                    SwipeActionRow(trailing = listOf(cancel), fullSwipe = true) {
+                        Column(Modifier.fillMaxWidth().clickable { nav.openRoute("record?suggestion=${suggestion.id}") }.padding(16.dp)) {
+                            Text(
+                                stringResource(
+                                    when (suggestion.kind) {
+                                        com.azizov.hamyon.logic.PaymentKind.Expense -> R.string.bank_notice_expense
+                                        com.azizov.hamyon.logic.PaymentKind.Income -> R.string.bank_notice_income
+                                        com.azizov.hamyon.logic.PaymentKind.Transfer -> R.string.bank_notice_transfer
+                                    },
+                                    fmt.money(suggestion.amount, suggestion.currency ?: container.store.current.baseCurrency, masked = false),
+                                ),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            if (suggestion.payee.isNotEmpty()) Text(suggestion.payee, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
-            if (list.isEmpty()) item { Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.notifications_empty_title), stringResource(R.string.notifications_empty_message), "bell") } }
+            if (list.isEmpty() && suggestions.isEmpty()) item { Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.notifications_empty_title), stringResource(R.string.notifications_empty_message), "bell") } }
             groups.forEach { (day, notices) ->
                 item {
                     Text(

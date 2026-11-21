@@ -2,4 +2,4 @@
 <!-- Картинка значка по центру: кошелёк целиком в «безопасной зоне» круга (72 из 108). -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/icon_art"
-    android:inset="16.5%" />
+    android:inset="22%" />

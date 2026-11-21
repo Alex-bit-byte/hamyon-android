@@ -244,11 +244,11 @@ private fun BalanceTrendWidget(book: Book, month: Period) {
                 stringResource(R.string.forecast_end_of_month, fmt.money(forecast.end, book.baseCurrency)),
                 fontWeight = FontWeight.SemiBold, color = if (forecast.end < 0) c.expense else c.chart,
             )
-            if (forecast.daysLeft > 0 && forecast.allowancePerDay > 0) {
+            if (forecast.daysLeft > 0 && forecast.savings > 0) {
                 Text(
-                    stringResource(R.string.forecast_allowance_widget, fmt.money(forecast.allowancePerDay, book.baseCurrency)),
+                    stringResource(R.string.forecast_savings_widget, fmt.money(forecast.savings, book.baseCurrency)),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (forecast.overspending) c.loan else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

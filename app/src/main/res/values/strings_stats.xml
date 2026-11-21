@@ -17,10 +17,7 @@
     <string name="no_incomes">Доходов нет</string>
     <string name="no_records_in_period">За выбранный период записей нет.</string>
     <string name="forecast_end_period">К концу периода останется</string>
-    <string name="forecast_now">Сейчас на счетах</string>
-    <string name="forecast_planned">Плановые платежи впереди</string>
-    <string name="forecast_usual">Обычные траты</string>
-    <string name="forecast_note">Дней до конца периода: %1$d. Обычные траты считаются по последним 30 дням, без плановых платежей, долгов и кредитов. Доходы вне плановых платежей не учитываются.</string>
+    <string name="forecast_note">Баланс, плановые платежи, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: %1$d.</string>
     <string name="income_and_expenses">Доходы и расходы</string>
     <string name="no_records_short">Нет записей</string>
     <string name="report_note">Проценты сравнивают с таким же периодом раньше: (сейчас − тогда) ÷ тогда.</string>
@@ -36,11 +33,17 @@
     <string name="show_more">Показать ещё</string>
     <string name="hide_word">Скрыть</string>
     <string name="plus_locked_hint">По подписке</string>
-    <string name="forecast_usual_pace">Обычные траты, ≈ %1$s в день</string>
-    <string name="forecast_allowance">Можно тратить в день</string>
-    <string name="forecast_allowance_widget">Можно тратить ≈ %1$s в день</string>
-    <string name="forecast_advice_none">Плановые платежи уже больше остатка: на обычные траты денег не хватит.</string>
-    <string name="forecast_advice_free">Свободно после плановых платежей: %1$s.</string>
-    <string name="forecast_advice_over">Сейчас вы тратите больше: %1$s в день. В таком темпе денег не хватит до конца периода.</string>
-    <string name="forecast_advice_ok">Сейчас вы тратите %1$s в день: это укладывается в остаток.</string>
+    <string name="forecast_savings_widget">Можно отложить на цели ≈ %1$s</string>
+    <string name="savings_title">Сколько можно отложить на цели</string>
+    <string name="savings_on_accounts">На счетах</string>
+    <string name="savings_loans">Кредиты</string>
+    <string name="savings_debts">Долги</string>
+    <string name="savings_budgets">Бюджеты</string>
+    <string name="savings_planned_outside">Плановые платежи вне бюджетов</string>
+    <string name="savings_uncovered">Остальные траты вне бюджетов</string>
+    <string name="savings_remainder">Остаток</string>
+    <string name="savings_can_put_aside">Можно отложить</string>
+    <string name="savings_share_note">Это %1$d %% остатка: остальное остаётся запасом на непредвиденное.</string>
+    <string name="savings_nothing">Откладывать пока нечего: платежи, долги и бюджеты уже больше остатка на счетах.</string>
+    <string name="savings_footer">В бюджеты входят плановые платежи, которые лежат внутри них, поэтому они не показаны отдельно и не считаются дважды. Доходы вне плановых платежей и деньги, которые должны вам, не учитываются.</string>
 </resources>

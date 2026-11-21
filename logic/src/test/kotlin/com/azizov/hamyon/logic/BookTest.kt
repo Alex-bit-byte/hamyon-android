@@ -177,13 +177,14 @@ class BookTest {
         assertEquals(-300_00L, forecast.planned)
         assertEquals(15, forecast.daysLeft)
         // Темп — траты только за последние 30 дней (10 в день); приходящие деньги не учитываются.
-        assertEquals(10_00L, forecast.perDay)
         assertEquals(-150_00L, forecast.usual)
-        assertEquals(700_00L, forecast.free)
         assertEquals(550_00L, forecast.end) // 1000 − 300 аренда − 150 трат
-        // 700 свободно на 15 дней: можно 46,66 в день, и 10 в день укладываются.
-        assertEquals(46_66L, forecast.allowancePerDay)
-        assertFalse(forecast.overspending)
+        // Нет бюджетов и долгов: все траты вне бюджетов, остаётся 550, и 20 % из них идёт на цели.
+        assertEquals(0L, forecast.budgets)
+        assertEquals(-300_00L, forecast.plannedOutside)
+        assertEquals(-150_00L, forecast.uncovered)
+        assertEquals(550_00L, forecast.remainder)
+        assertEquals(110_00L, forecast.savings)
         // У прошедшего периода прогноза нет.
         assertNull(book.forecast(Period(PeriodMode.Month, date("2026-10-10")).range(), now = now))
     }

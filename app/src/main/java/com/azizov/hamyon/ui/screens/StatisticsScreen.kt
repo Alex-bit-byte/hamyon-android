@@ -109,6 +109,38 @@ class StatisticsViewModel(mode: PeriodMode) : ViewModel() {
     var openedCategory by mutableStateOf<CategoryShare?>(null)
 }
 
+/** Сколько можно отложить на цели: остаток после всех обязательств и доля от него (как `SavingsCard` на iPhone). */
+@Composable
+private fun SavingsCard(forecast: com.azizov.hamyon.logic.BalanceForecast, currency: String) {
+    val c = HamyonTheme.colors
+    Card(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.savings_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AmountLine(stringResource(R.string.savings_on_accounts), forecast.now, currency)
+            if (forecast.loans != 0L) AmountLine(stringResource(R.string.savings_loans), forecast.loans, currency, c.expense)
+            if (forecast.debts != 0L) AmountLine(stringResource(R.string.savings_debts), forecast.debts, currency, c.expense)
+            if (forecast.budgets != 0L) AmountLine(stringResource(R.string.savings_budgets), forecast.budgets, currency, c.expense)
+            if (forecast.plannedOutside != 0L) AmountLine(stringResource(R.string.savings_planned_outside), forecast.plannedOutside, currency, if (forecast.plannedOutside < 0) c.expense else c.income)
+            if (forecast.uncovered != 0L) AmountLine(stringResource(R.string.savings_uncovered), forecast.uncovered, currency, c.expense)
+        }
+        androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 10.dp))
+        AmountLine(stringResource(R.string.savings_remainder), forecast.remainder, currency, if (forecast.remainder < 0) c.expense else androidx.compose.ui.graphics.Color.Unspecified)
+        if (forecast.savings > 0) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.savings_can_put_aside), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                MoneyText(forecast.savings, currency, color = c.income, fontSize = 20f, weight = FontWeight.Bold)
+            }
+            Text(
+                stringResource(R.string.savings_share_note, Math.round(com.azizov.hamyon.logic.BalanceForecast.SAVINGS_SHARE * 100).toInt()),
+                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+            )
+        } else {
+            Text(stringResource(R.string.savings_nothing), fontSize = 12.sp, color = c.expense, modifier = Modifier.padding(top = 8.dp))
+        }
+        Text(stringResource(R.string.savings_footer), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
 /** Динамика баланса, структура трат, обзор года и отчёт, за период и набор счетов. */
 @Composable
 fun StatisticsScreen() {
@@ -230,30 +262,9 @@ private fun BalancePage(book: Book, period: Period, ids: Set<Id>?) {
         if (forecast != null) {
             Card(Modifier.fillMaxWidth()) {
                 HeroAmount(stringResource(R.string.forecast_end_period), forecast.end, book.baseCurrency) { ChangeBadge(forecast.end, forecast.now) }
-                Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AmountLine(stringResource(R.string.forecast_now), forecast.now, book.baseCurrency)
-                    AmountLine(stringResource(R.string.forecast_planned), forecast.planned, book.baseCurrency, if (forecast.planned < 0) c.expense else c.income)
-                    AmountLine(if (forecast.perDay > 0) stringResource(R.string.forecast_usual_pace, fmt.money(forecast.perDay, book.baseCurrency)) else stringResource(R.string.forecast_usual), forecast.usual, book.baseCurrency, if (forecast.usual < 0) c.expense else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (forecast.daysLeft > 0) {
-                    androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                    val tint = if (forecast.allowancePerDay <= 0) c.expense else if (forecast.overspending) c.loan else c.income
-                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.forecast_allowance), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (forecast.allowancePerDay > 0) fmt.money(forecast.allowancePerDay, book.baseCurrency) else "—", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = tint)
-                    }
-                    Text(
-                        when {
-                            forecast.allowancePerDay <= 0 -> stringResource(R.string.forecast_advice_none)
-                            forecast.perDay == 0L -> stringResource(R.string.forecast_advice_free, fmt.money(forecast.free, book.baseCurrency))
-                            forecast.overspending -> stringResource(R.string.forecast_advice_over, fmt.money(forecast.perDay, book.baseCurrency))
-                            else -> stringResource(R.string.forecast_advice_ok, fmt.money(forecast.perDay, book.baseCurrency))
-                        },
-                        fontSize = 12.sp, color = tint, modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
                 Text(stringResource(R.string.forecast_note, forecast.daysLeft), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
+            SavingsCard(forecast, book.baseCurrency)
         }
         Card(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

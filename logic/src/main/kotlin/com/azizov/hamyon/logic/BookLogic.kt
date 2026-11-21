@@ -328,27 +328,42 @@ fun changeAgainst(current: Minor, previous: Minor): Double? {
 class BalanceForecast(
     /** Учитываемый остаток сегодня. */
     val now: Minor,
-    /** Плановые платежи до конца периода: доходы минус расходы. */
+    /** Платежи по кредитам до конца периода: ноль или меньше. */
+    val loans: Minor,
+    /** Все плановые платежи до конца периода, доходы минус расходы. */
     val planned: Minor,
-    /** Обычные траты (не плановые платежи, долги и кредиты) на оставшиеся дни в темпе последних 30 дней: ноль или меньше. */
+    /** Часть плановых расходов, лежащая внутри идущего бюджета (положительная сумма): бюджет её уже покрывает. */
+    val plannedInBudgets: Minor,
+    /** Долги, которые должен пользователь и срок которых до конца периода: ноль или меньше. */
+    val debts: Minor,
+    /** Обычные траты (не плановые платежи, долги, кредиты и вклады в цели) на оставшиеся дни в темпе 30 дней: ноль или меньше. */
     val usual: Minor,
-    /** Тот же темп за день, положительная сумма. */
-    val perDay: Minor,
+    /** Сколько ещё держат идущие бюджеты на остаток периода, плановые платежи внутри них включены: ноль или меньше. */
+    val budgets: Minor,
+    /** Траты вне бюджетов на оставшиеся дни в том же темпе: ноль или меньше. */
+    val uncovered: Minor,
     val daysLeft: Int,
 ) {
-    /** Что останется после плановых платежей, до обычных трат. */
-    val free: Minor get() = now + planned
-    val end: Minor get() = free + usual
-    /** Сколько можно тратить в день, чтобы закончить период с нулём. Отрицательно, если плановые платежи уже больше остатка. */
-    val allowancePerDay: Minor get() = if (daysLeft > 0) free / daysLeft.toLong() else 0
-    /** Текущий темп трат больше, чем позволяет остаток. */
-    val overspending: Boolean get() = perDay > 0 && perDay > allowancePerDay
+    /** Плановые платежи, которые не лежат ни в одном бюджете (со знаком: расходы отрицательные). */
+    val plannedOutside: Minor get() = planned + plannedInBudgets
+    /** Куда идёт остаток, если обычные траты продолжатся в обычном темпе. */
+    val end: Minor get() = now + loans + planned + debts + usual
+    /** Что остаётся на счетах, когда отложены все платежи, долги, бюджеты и траты вне бюджетов. */
+    val remainder: Minor get() = now + loans + debts + budgets + plannedOutside + uncovered
+    /** Сколько из остатка предлагается отложить на цели. */
+    val savings: Minor get() = if (remainder > 0) Math.floor(remainder.toDouble() * SAVINGS_SHARE).toLong() else 0
+
+    companion object {
+        /** Доля остатка, которую предлагается отложить на цели; остальное остаётся запасом. */
+        const val SAVINGS_SHARE = 0.2
+    }
 }
 
 /**
- * Куда идёт учитываемый остаток к концу `range`. Null, если промежуток уже прошёл.
- * Число простое: остаток сейчас, плановые платежи впереди и обычные траты в темпе последних 30 дней.
- * Деньги, которые придут вне планов, не учитываются.
+ * Куда идёт учитываемый остаток к концу `range` и сколько из него можно отложить на цели.
+ * Каждое обязательство считается один раз: плановый платёж берётся целиком, а бюджет только на остаток сверх
+ * плановых платежей внутри него, поэтому «интернет 100» в бюджете и платежом это 100, а не 200.
+ * Деньги, которые придут вне планов, и выданные в долг не учитываются. Null, если промежуток уже прошёл.
  */
 fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = Instant.now()): BalanceForecast? {
     if (range.end <= now || range.end == DateRange.Everything.end) return null
@@ -358,29 +373,93 @@ fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = In
     val rest = DateRange(maxOf(today, range.start), range.end)
     // Всё, что ещё не записано и не пропущено до конца периода, просроченные платежи тоже: эти деньги ещё сдвинутся.
     val due = DateRange(Instant.MIN, range.end)
+    val running = budgets.filter { now in budgetRange(it, now) }
 
     var plannedSum = 0L
+    var inBudgets = 0L
     for (payment in planned) {
         if (payment.type == RecordType.Transfer || payment.accountID !in ids) continue
         val value = toBase(payment.amount, currencyOf(payment.accountID)) * occurrences(payment, due).size.toLong()
         plannedSum += if (payment.type == RecordType.Income) value else -value
+        if (payment.type == RecordType.Expense &&
+            running.any { matches(it, RecordType.Expense, payment.accountID, payment.categoryID, payment.labelIDs) }
+        ) inBudgets += value
     }
-    plannedSum -= loanPayments(due, ids)
+
+    val loansSum = -loanPayments(due, ids)
+
+    // Долги, которые должен пользователь и вернуть до конца периода (просроченные тоже).
+    var debtsSum = 0L
+    for (debt in debts) {
+        if (debt.state != DebtState.Active || debt.direction != DebtDirection.Borrowed || debt.accountID !in ids) continue
+        val dueDate = debt.dueDate ?: continue
+        if (dueDate >= range.end) continue
+        debtsSum -= toBase(remaining(debt), currencyOf(debt.accountID))
+    }
+
+    val days = rest.days(calendar)
+    val budgetsLeft = budgetReserve(days, now)
 
     val lookBack = DateRange(calendar.plus(today, -30, ChronoUnit.DAYS), today)
-    val spending = statRecords(lookBack, ids).filter { it.type == RecordType.Expense && it.plannedPaymentID == null && it.debtID == null && it.loanID == null }
-    val days = rest.days(calendar)
+    val spending = statRecords(lookBack, ids).filter {
+        it.type == RecordType.Expense && it.plannedPaymentID == null && it.debtID == null && it.loanID == null && it.goalID == null
+    }
     var usual = 0L
-    var perDay = 0L
+    var uncovered = 0L
     val first = spending.minOfOrNull { it.date }
     if (first != null) {
         // У нового пользователя меньше 30 дней истории: делим на реально прошедшие дни.
-        val span = minOf(30, maxOf(1, DateRange(first.startOfDay, today).days(calendar)))
+        val span = minOf(30, maxOf(1, DateRange(first.startOfDay, today).days(calendar))).toDouble()
+        val outside = spending.filter { record ->
+            running.none { matches(it, record.type, record.accountID, record.categoryID, record.labelIDs) }
+        }
         val total = spending.sumOf { inBase(it) }
-        perDay = (total.toDouble() / span.toDouble()).roundHalfAway()
-        usual = -(total.toDouble() / span.toDouble() * days.toDouble()).roundHalfAway()
+        val outsideTotal = outside.sumOf { inBase(it) }
+        usual = -(total.toDouble() / span * days.toDouble()).roundHalfAway()
+        uncovered = -(outsideTotal.toDouble() / span * days.toDouble()).roundHalfAway()
     }
-    return BalanceForecast(totalBalance(now, ids), plannedSum, usual, perDay, days)
+    return BalanceForecast(
+        now = totalBalance(now, ids), loans = loansSum, planned = plannedSum, plannedInBudgets = inBudgets,
+        debts = debtsSum, usual = usual, budgets = -(budgetsLeft + inBudgets), uncovered = uncovered, daysLeft = days,
+    )
+}
+
+/**
+ * Сколько ещё позволяют потратить за `daysLeft` дней бюджеты, которые идут сейчас, не считая плановых платежей
+ * внутри них (их берут отдельно). Не меньше нуля. Бюджет целиком внутри более широкого с тем же периодом
+ * пропускается: его траты уже ограничены там.
+ */
+private fun Book.budgetReserve(daysLeft: Int, now: Instant): Minor {
+    val calendar = AppCalendar.current
+    val running = budgets.filter { now in budgetRange(it, now) }
+    var total = 0L
+    for ((index, budget) in running.withIndex()) {
+        val skipped = running.withIndex().any { (otherIndex, other) ->
+            otherIndex != index && other.period == budget.period && covers(other, budget) &&
+                (!covers(budget, other) || otherIndex < index)
+        }
+        if (skipped) continue
+        val status = status(budget, now)
+        val free = maxOf(0L, status.limit - status.spent - status.planned)
+        val left = maxOf(1, DateRange(now.startOfDay, status.range.end).days(calendar))
+        total += when (budget.period) {
+            BudgetPeriod.Month -> free
+            // Остаток этой недели и тот же недельный лимит на следующие недели.
+            BudgetPeriod.Week -> free + (budget.amount.toDouble() * maxOf(0, daysLeft - left).toDouble() / 7.0).roundHalfAway()
+            // Равномерно на то, что осталось от бюджета.
+            BudgetPeriod.Year, BudgetPeriod.Once -> (free.toDouble() * minOf(1.0, daysLeft.toDouble() / left.toDouble())).roundHalfAway()
+        }
+    }
+    return total
+}
+
+/** Верно, когда всё, что считает `narrow`, считает и `broad`. */
+private fun Book.covers(broad: Budget, narrow: Budget): Boolean {
+    val accountsOk = broad.accountIDs.isEmpty() || (narrow.accountIDs.isNotEmpty() && broad.accountIDs.containsAll(narrow.accountIDs))
+    val categoriesOk = broad.categoryIDs.isEmpty() ||
+        (narrow.categoryIDs.isNotEmpty() && expandCategories(broad.categoryIDs).containsAll(expandCategories(narrow.categoryIDs)))
+    val labelsOk = broad.labelIDs.isEmpty() || (narrow.labelIDs.isNotEmpty() && broad.labelIDs.containsAll(narrow.labelIDs))
+    return accountsOk && categoriesOk && labelsOk
 }
 
 /** Округление до целого, половина — от нуля (как `.rounded()` в Swift). */

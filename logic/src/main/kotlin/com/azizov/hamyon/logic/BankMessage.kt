@@ -236,11 +236,12 @@ fun Book.lastCategoryFor(payee: String, type: RecordType): Id? {
 }
 
 /**
- * Уже есть такая же запись (тот же тип, та же сумма) вблизи этого времени: человек успел внести её сам,
- * предлагать ещё раз не нужно. Записи, созданные из прежних предложений, не считаются: две одинаковые покупки
- * подряд (два билета по 3 сомони) остаются двумя предложениями.
+ * Запись, внесённая вручную и подходящая к сообщению (тот же тип, та же сумма) вблизи его времени: человек успел внести
+ * её сам, предлагать ещё раз не нужно. Записи из `ignoring` не берутся: это записи, созданные из предложений, и записи,
+ * которые уже «погасили» другое сообщение. Поэтому две одинаковые покупки подряд, из которых вручную внесена одна,
+ * дают одно предложение, а не ноль.
  */
-fun Book.hasSimilarRecord(kind: PaymentKind, amount: Minor, near: Instant, windowMinutes: Long = 20, ignoring: Set<String> = emptySet()): Boolean {
+fun Book.findSimilarRecord(kind: PaymentKind, amount: Minor, near: Instant, windowMinutes: Long = 20, ignoring: Set<String> = emptySet()): Record? {
     val type = when (kind) {
         PaymentKind.Expense -> RecordType.Expense
         PaymentKind.Income -> RecordType.Income
@@ -248,8 +249,11 @@ fun Book.hasSimilarRecord(kind: PaymentKind, amount: Minor, near: Instant, windo
     }
     val from = near.minusSeconds(windowMinutes * 60)
     val to = near.plusSeconds(windowMinutes * 60)
-    return records.any {
+    return records.filter {
         it.type == type && it.date in from..to && (it.amount == amount || it.originalAmount == amount) &&
             it.id.toString().uppercase() !in ignoring
-    }
+    }.minByOrNull { kotlin.math.abs(java.time.Duration.between(it.date, near).seconds) }
 }
+
+fun Book.hasSimilarRecord(kind: PaymentKind, amount: Minor, near: Instant, windowMinutes: Long = 20, ignoring: Set<String> = emptySet()): Boolean =
+    findSimilarRecord(kind, amount, near, windowMinutes, ignoring) != null

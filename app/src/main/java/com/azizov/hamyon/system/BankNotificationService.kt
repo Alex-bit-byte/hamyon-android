@@ -26,26 +26,47 @@ class BankNotificationService : NotificationListenerService() {
         // Своё пробное уведомление из мастера настройки: проверяем, что служба его видит и разбирает; предложения не создаём.
         if (sbn.packageName == packageName) { BankSetup.onTestNotification(extras); return }
         if (sbn.isOngoing) return
-        val text = listOf(
-            extras.getCharSequence(android.app.Notification.EXTRA_TITLE),
-            extras.getCharSequence(android.app.Notification.EXTRA_TEXT),
-            extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT),
-            extras.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT),
-        ).mapNotNull { it?.toString()?.trim()?.takeIf { part -> part.isNotEmpty() } }.distinct().joinToString("\n")
-        if (text.isEmpty()) return
         val pkg = sbn.packageName
-        // Одинаковые по тексту пополнения без даты в разное время — разные платежи; повторная доставка того же уведомления даёт то же время.
-        val postedAt = sbn.postTime
+        // Если уведомление несёт отдельные сообщения (SMS-приложения группируют их), каждое разбирается само по своему тексту
+        // и времени: одно и то же сообщение, показанное снова при обновлении уведомления, не даёт второго предложения,
+        // а две покупки с одинаковой суммой дают два предложения.
+        val items = messagesOf(extras).ifEmpty {
+            val joined = listOf(
+                extras.getCharSequence(android.app.Notification.EXTRA_TITLE),
+                extras.getCharSequence(android.app.Notification.EXTRA_TEXT),
+                extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT),
+                extras.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT),
+            ).mapNotNull { it?.toString()?.trim()?.takeIf { part -> part.isNotEmpty() } }.distinct().joinToString("\n")
+            // Без отдельных сообщений отпечаток включает время показа уведомления: одинаковые по тексту сообщения в разное время разные.
+            if (joined.isEmpty()) emptyList() else listOf(Item(joined, sbn.postTime))
+        }
+        if (items.isEmpty()) return
         scope.launch {
             val settings = SettingsRepository.load(applicationContext)
             if (!settings.bankReadEnabled) return@launch
             if (pkg in ALWAYS_BLOCKED || pkg in settings.bankBlocked.split(',')) return@launch
-            val parsed = BankParser.parse(text) ?: return@launch
             val container = (application as HamyonApp).container
-            val book = container.store.current
-            if (!book.isSetUp) return@launch
-            val suggestion = container.suggestions.add(parsed, BankParser.fingerprint(text + "|" + postedAt), pkg, book) ?: return@launch
-            Notifier.postSuggestion(applicationContext, suggestion, book.baseCurrency)
+            for (item in items) {
+                val parsed = BankParser.parse(item.text) ?: continue
+                val book = container.store.current
+                if (!book.isSetUp) return@launch
+                val received = java.time.Instant.ofEpochMilli(item.time)
+                val suggestion = container.suggestions.add(parsed, BankParser.fingerprint(item.text + "|" + item.time), pkg, book, received) ?: continue
+                Notifier.postSuggestion(applicationContext, suggestion, book.baseCurrency)
+            }
+        }
+    }
+
+    private class Item(val text: String, val time: Long)
+
+    /** Отдельные сообщения уведомления (стиль «переписка»): текст и время каждого. Пусто, если уведомление так не устроено. */
+    @Suppress("DEPRECATION")
+    private fun messagesOf(extras: android.os.Bundle): List<Item> {
+        val raw = extras.getParcelableArray(android.app.Notification.EXTRA_MESSAGES) ?: return emptyList()
+        return raw.mapNotNull { parcel ->
+            val bundle = parcel as? android.os.Bundle ?: return@mapNotNull null
+            val text = bundle.getCharSequence("text")?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            Item(text, bundle.getLong("time", 0L))
         }
     }
 

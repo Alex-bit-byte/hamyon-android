@@ -67,8 +67,10 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
         if (fingerprint in seen) return null
         seen[fingerprint] = now
         val date = parsed.date ?: now
-        if (book.hasSimilarRecord(parsed.kind, parsed.amount, date, ignoring = accepted.toSet())) {
-            save()
+        val manual = book.findSimilarRecord(parsed.kind, parsed.amount, date, ignoring = accepted.toSet())
+        if (manual != null) {
+            // Это сообщение о записи, которую человек уже внёс сам; одна запись гасит только одно сообщение.
+            markAccepted(manual.id.toString())
             return null
         }
         val suggestion = PaymentSuggestion(

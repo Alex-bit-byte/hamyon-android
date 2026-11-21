@@ -205,6 +205,18 @@ class SuggestionInboxTest {
         assertNull(inbox.add(parsed, "m3", "bank.app", s.book.copy(records = listOf(manual)), now.plusSeconds(610)))
     }
 
+    @Test fun oneManualRecordCancelsOnlyOneOfTwoIdenticalMessages() {
+        val s = sample()
+        // Человек внёс вручную одну из двух одинаковых покупок; пришли два сообщения.
+        val manual = Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = now)
+        val book = s.book.copy(records = listOf(manual))
+        val inbox = SuggestionInbox()
+        assertNull(inbox.add(parsed, "a1", "bank.app", book, now.plusSeconds(30)))
+        assertNotNull(inbox.add(parsed, "a2", "bank.app", book, now.plusSeconds(90)))
+        // Третье такое же сообщение: вручную внесена всего одна запись, но предложение на вторую уже есть, и это третья покупка.
+        assertNotNull(inbox.add(parsed, "a3", "bank.app", book, now.plusSeconds(150)))
+    }
+
     @Test fun targetKeyRoundTrips() {
         val id = java.util.UUID.randomUUID()
         val target = assertNotNull(NoticeTarget.parse(NoticeTarget.Suggestion(id).key))

@@ -20,3 +20,6 @@ service-account*.json
 # macOS
 .DS_Store
 *.idsig
+
+# Android Studio создаёт файл с выбором JDK 25, который подвешивает сборку (скачивает JDK)
+gradle/gradle-daemon-jvm.properties

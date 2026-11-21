@@ -27,12 +27,15 @@ class ExchangeRates(
         val from = perUsd[code.uppercase()] ?: return null
         val to = perUsd[base.uppercase()] ?: return null
         if (from.signum() <= 0 || to.signum() <= 0) return null
-        return to.divide(from, MathContext(20)).setScale(RATE_SCALE, RoundingMode.HALF_UP).takeIf { it.signum() > 0 }
+        return to.divide(from, MathContext(RATE_DIGITS, RoundingMode.HALF_UP)).takeIf { it.signum() > 0 }
     }
 
     companion object {
-        /** Знаков после запятой в курсе, как в поле ввода курса. */
-        const val RATE_SCALE = 6
+        /**
+         * Значащих цифр в курсе. Не знаков после запятой: у дешёвых валют (донг, рупия) единица стоит 0,00004 основной,
+         * и шесть знаков после запятой дали бы ошибку больше процента.
+         */
+        const val RATE_DIGITS = 8
 
         /** Разбор ответа источника; null, если это не тот файл. */
         fun parse(text: String): ExchangeRates? = try {

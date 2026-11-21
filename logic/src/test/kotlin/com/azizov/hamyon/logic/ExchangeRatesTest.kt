@@ -20,11 +20,11 @@ class ExchangeRatesTest {
     @Test fun rateBetweenAnyPair() {
         val r = assertNotNull(ExchangeRates.parse(json))
         // Основная TJS: один юань стоит 9,2 / 6,6 сомони.
-        assertEquals(BigDecimal("1.393939"), r.rate("CNY", "TJS"))
-        assertEquals(BigDecimal("9.200000"), r.rate("USD", "TJS"))
+        assertEquals(BigDecimal("1.3939394"), r.rate("CNY", "TJS"))
+        assertEquals(BigDecimal("9.2"), r.rate("USD", "TJS"))
         // Основная RUB: один сомони стоит 82 / 9,2 рубля.
-        assertEquals(BigDecimal("8.913043"), r.rate("TJS", "RUB"))
-        assertEquals(BigDecimal("1.000000"), r.rate("rub", "RUB"))
+        assertEquals(BigDecimal("8.9130435"), r.rate("TJS", "RUB"))
+        assertEquals(BigDecimal("1"), r.rate("rub", "RUB"))
         assertNull(r.rate("XYZ", "TJS"))
         assertNull(r.rate("CNY", "XYZ"))
     }
@@ -36,11 +36,21 @@ class ExchangeRatesTest {
         val result = store.applyRates(r)
         assertEquals(listOf("USD"), result.updated)
         assertEquals(listOf("XYZ"), result.missing)
-        assertEquals(BigDecimal("9.200000"), store.current.rate("USD"))
+        assertEquals(BigDecimal("9.2"), store.current.rate("USD"))
         assertEquals(BigDecimal("2"), store.current.rate("XYZ"))
         // Новая валюта по коду добавляется вместе с курсом.
         val added = store.applyRates(r, listOf("CNY"))
         assertEquals(listOf("CNY"), added.updated)
-        assertEquals(BigDecimal("1.393939"), store.current.rate("CNY"))
+        assertEquals(BigDecimal("1.3939394"), store.current.rate("CNY"))
+    }
+
+    @Test fun cheapCurrenciesKeepTheirPrecision() {
+        // 1 VND = 1 / 25300 USD = 0.000039525692: шесть знаков после запятой дали бы 0.000040 (ошибка 1,2 %).
+        val r = assertNotNull(ExchangeRates.parse("""{"date":"2026-11-20","usd":{"usd":1,"vnd":25300,"tjs":9.2}}"""))
+        val rate = assertNotNull(r.rate("VND", "USD"))
+        assertEquals(BigDecimal("0.000039525692"), rate)
+        // Миллион донгов в долларах: 39,53 USD (3953 цента); с шестью знаками было бы ровно 40,00.
+        val inUsd = Money.minor(Money.decimal(1_000_000_00L).multiply(rate))
+        assertEquals(39_53L, inUsd)
     }
 }

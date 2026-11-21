@@ -657,14 +657,15 @@ fun CurrenciesManager(onBack: () -> Unit) {
     }
 }
 
-private fun rateText(rate: BigDecimal): String =
-    java.text.DecimalFormat("0.####", java.text.DecimalFormatSymbols(Locale("ru"))).format(rate)
+/** Курс для показа: значащие цифры, а не знаки после запятой, чтобы у дешёвых валют (0,0000395) не получался ноль. */
+private fun rateText(rate: BigDecimal, digits: Int = 6): String =
+    rate.round(java.math.MathContext(digits)).stripTrailingZeros().toPlainString().replace('.', ',')
 
 @Composable
 fun CurrencyForm(code: String, onBack: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
-    var rateText by remember { mutableStateOf(book.currencies.firstOrNull { it.code == code }?.rate?.let { java.text.DecimalFormat("0.######", java.text.DecimalFormatSymbols(Locale("ru"))).format(it) } ?: "") }
+    var rateText by remember { mutableStateOf(book.currencies.firstOrNull { it.code == code }?.rate?.let { rateText(it, 8) } ?: "") }
     var problem by remember { mutableStateOf(false) }
     var confirmBase by remember { mutableStateOf(false) }
     val typed: BigDecimal? = rateText.replace(',', '.').filter { !it.isWhitespace() }.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
@@ -679,7 +680,7 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
         FormSection {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("1 $code =", fontSize = 18.sp)
-                OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 6) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95", decimals = 6, autoActivate = true)
+                OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 12) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95", decimals = 12, autoActivate = true)
                 Text(CurrencyCatalog.symbol(book.baseCurrency), fontSize = 18.sp)
             }
         }
@@ -692,7 +693,7 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
                         loading = false
                         val value = rates?.rate(code, book.baseCurrency)
                         if (value == null) status = context.getString(if (rates == null) R.string.rates_failed else R.string.rates_unknown_code, code)
-                        else { rateText = java.text.DecimalFormat("0.######", java.text.DecimalFormatSymbols(Locale("ru"))).format(value); status = context.getString(R.string.rates_done, rates.date, 1) }
+                        else { rateText = rateText(value, 8); status = context.getString(R.string.rates_done, rates.date, 1) }
                     }
                 },
                 enabled = !loading, modifier = Modifier.fillMaxWidth(),

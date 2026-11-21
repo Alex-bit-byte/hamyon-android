@@ -27,7 +27,7 @@ object RatesClient {
                 connection.setRequestProperty("Accept", "application/json")
                 try {
                     if (connection.responseCode != 200) null
-                    else ExchangeRates.parse(connection.inputStream.bufferedReader().use { it.readText() })
+                    else readLimited(connection.inputStream)?.let { ExchangeRates.parse(it) }
                 } finally {
                     connection.disconnect()
                 }
@@ -37,5 +37,20 @@ object RatesClient {
             if (rates != null) return@withContext rates
         }
         null
+    }
+
+    /** Файл курсов около 10 КБ; сломанное зеркало не должно забить память, поэтому больше мегабайта не читаем. */
+    private const val MAX_BYTES = 1_000_000
+
+    private fun readLimited(stream: java.io.InputStream): String? = stream.use { input ->
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (out.size() + count > MAX_BYTES) return null
+            out.write(buffer, 0, count)
+        }
+        out.toString(Charsets.UTF_8.name())
     }
 }

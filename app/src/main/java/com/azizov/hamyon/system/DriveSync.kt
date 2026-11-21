@@ -100,19 +100,14 @@ class DriveSync(
     private fun run(token: String): Boolean {
         val drive = DriveFiles(token)
         val file = drive.find()
-        val local = store.current
         if (file == null) {
-            if (local.isSetUp) drive.create(BookJson.encode(local))
+            if (store.current.isSetUp) drive.create(BookJson.encode(store.current))
             return true
         }
         val remote: Book = BookJson.decodeForStore(drive.download(file))
-        if (!local.isSetUp && !remote.isSetUp) return true
-        val merged = mergeBooks(local, remote)
-        if (merged != local) {
-            // Перед заменой на слитое кладём страховочную копию.
-            store.makeSnapshot(daily = false)
-            store.update(tracked = false) { merged }
-        }
+        if (!store.current.isSetUp && !remote.isSetUp) return true
+        // Слияние идёт внутри хранилища, против книги на этот момент (со страховочной копией): правки, сделанные, пока шла сеть, не теряются.
+        val merged = store.mergeRemote(remote)
         if (merged != remote) drive.update(file, BookJson.encode(merged))
         return true
     }

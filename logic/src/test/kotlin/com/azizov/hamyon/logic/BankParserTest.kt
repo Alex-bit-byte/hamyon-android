@@ -158,10 +158,11 @@ class SuggestionInboxTest {
 
     private val parsed = ParsedPayment(PaymentKind.Expense, 120_50, "TJS", listOf("1234"), "Корзина")
     private val now = java.time.Instant.parse("2026-11-21T10:00:00Z")
+    private val clock = { now.plusSeconds(3600) }
 
     @Test fun theSameMessageIsOfferedOnce() {
         val s = sample()
-        val inbox = SuggestionInbox()
+        val inbox = SuggestionInbox(clock = clock)
         assertNotNull(inbox.add(parsed, "abc", "bank.app", s.book, now))
         assertNull(inbox.add(parsed, "abc", "bank.app", s.book, now.plusSeconds(60)))
         assertEquals(1, inbox.list.size)
@@ -170,7 +171,7 @@ class SuggestionInboxTest {
     @Test fun nothingIsOfferedWhenTheRecordIsAlreadyThere() {
         val s = sample()
         val book = s.book.copy(records = listOf(Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = now)))
-        val inbox = SuggestionInbox()
+        val inbox = SuggestionInbox(clock = clock)
         assertNull(inbox.add(parsed, "abc", "bank.app", book, now))
         assertTrue(inbox.list.isEmpty())
     }
@@ -178,9 +179,9 @@ class SuggestionInboxTest {
     @Test fun savedAndRestored() {
         val s = sample()
         val storage = Memory()
-        val first = SuggestionInbox(storage)
+        val first = SuggestionInbox(storage, clock)
         val added = assertNotNull(first.add(parsed, "abc", "bank.app", s.book, now))
-        val second = SuggestionInbox(storage)
+        val second = SuggestionInbox(storage, clock)
         assertEquals(1, second.list.size)
         assertEquals("Корзина", second.get(added.id)?.payee)
         // Отпечаток помнится и после перезапуска.
@@ -191,7 +192,7 @@ class SuggestionInboxTest {
 
     @Test fun twoIdenticalPurchasesInARowAreBothOffered() {
         val s = sample()
-        val inbox = SuggestionInbox()
+        val inbox = SuggestionInbox(clock = clock)
         val first = assertNotNull(inbox.add(parsed, "m1", "bank.app", s.book, now))
         // Человек записал первую покупку из предложения.
         val record = Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = now)
@@ -210,7 +211,7 @@ class SuggestionInboxTest {
         // Человек внёс вручную одну из двух одинаковых покупок; пришли два сообщения.
         val manual = Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = now)
         val book = s.book.copy(records = listOf(manual))
-        val inbox = SuggestionInbox()
+        val inbox = SuggestionInbox(clock = clock)
         assertNull(inbox.add(parsed, "a1", "bank.app", book, now.plusSeconds(30)))
         assertNotNull(inbox.add(parsed, "a2", "bank.app", book, now.plusSeconds(90)))
         // Третье такое же сообщение: вручную внесена всего одна запись, но предложение на вторую уже есть, и это третья покупка.
@@ -296,8 +297,8 @@ class EskhataMessagesTest {
 class SuggestionDateTest {
     @Test fun dateFromTextIsFlagged() {
         val s = sample()
-        val inbox = SuggestionInbox()
         val now = java.time.Instant.parse("2026-11-21T09:00:00Z")
+        val inbox = SuggestionInbox(clock = { now.plusSeconds(60) })
         val withDate = ParsedPayment(PaymentKind.Expense, 10_00, "TJS", date = java.time.Instant.parse("2026-11-21T07:00:00Z"))
         val without = ParsedPayment(PaymentKind.Expense, 20_00, "TJS")
         val a = assertNotNull(inbox.add(withDate, "d1", "bank", s.book, now))
@@ -308,5 +309,42 @@ class SuggestionDateTest {
         assertEquals(java.time.Instant.parse("2026-11-21T07:00:00Z"), a.date)
         assertEquals(now, a.created)
         assertEquals(now, b.date)
+    }
+}
+
+class SuggestionInboxSafetyTest {
+    private val parsed = ParsedPayment(PaymentKind.Expense, 10_00, "TJS")
+    private val t0 = java.time.Instant.parse("2026-11-21T10:00:00Z")
+
+    @Test fun messageOlderThanTwoDaysIsNotOffered() {
+        val s = sample()
+        val inbox = SuggestionInbox(clock = { t0 })
+        assertNull(inbox.add(parsed, "old", "bank", s.book, t0.minusSeconds(3 * 24 * 3600)))
+        assertNotNull(inbox.add(parsed, "fresh", "bank", s.book, t0.minusSeconds(24 * 3600)))
+    }
+
+    @Test fun anOldMessageKeptInAnNotificationIsNotOfferedAgainAfterTheSeenListIsTrimmed() {
+        val s = sample()
+        var now = t0
+        val inbox = SuggestionInbox(clock = { now })
+        val messageTime = t0.minusSeconds(3600)
+        assertNotNull(inbox.add(parsed, "m", "bank", s.book, messageTime))
+        // Через сутки то же сообщение снова приходит в обновлённом уведомлении: не предлагается.
+        now = t0.plusSeconds(24 * 3600)
+        assertNull(inbox.add(parsed, "m", "bank", s.book, messageTime))
+        // Через 20 дней отпечаток уже стёрт, но сообщение давно старое и тоже не предлагается.
+        now = t0.plusSeconds(20L * 24 * 3600)
+        assertNull(inbox.add(parsed, "m", "bank", s.book, messageTime))
+    }
+
+    @Test fun readingTheListWhileAnotherThreadAddsDoesNotFail() {
+        val s = sample()
+        val inbox = SuggestionInbox(clock = { t0 })
+        var failure: Throwable? = null
+        val writer = Thread { try { for (i in 0 until 3000) inbox.add(parsed, "f$i", "bank", s.book, t0) } catch (e: Throwable) { failure = e } }
+        val reader = Thread { try { repeat(3000) { inbox.list; inbox.get("none") } } catch (e: Throwable) { failure = e } }
+        writer.start(); reader.start(); writer.join(); reader.join()
+        assertNull(failure)
+        assertEquals(3000, inbox.list.size)
     }
 }

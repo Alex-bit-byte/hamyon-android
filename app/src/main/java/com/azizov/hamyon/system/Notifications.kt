@@ -183,7 +183,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private fun fileStorage(context: Context) = object : com.azizov.hamyon.logic.NoticeStorage {
         private val f = File(context.filesDir, "inbox.json")
         override fun load(): String? = if (f.exists()) f.readText() else null
-        override fun save(text: String) = f.writeText(text)
+        override fun save(text: String) = com.azizov.hamyon.logic.writeAtomically(f, text)
     }
 
     private fun postedIds(context: Context): MutableSet<String> {
@@ -192,7 +192,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private fun savePosted(context: Context, ids: Set<String>) {
-        File(context.filesDir, "posted.txt").writeText(ids.toList().takeLast(500).joinToString("\n"))
+        com.azizov.hamyon.logic.writeAtomically(File(context.filesDir, "posted.txt"), ids.toList().takeLast(500).joinToString("\n"))
     }
 }
 

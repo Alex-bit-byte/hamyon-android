@@ -30,14 +30,14 @@ class AppContainer(context: Context) {
     val inbox = NoticeInbox(object : NoticeStorage {
         private val file = File(context.filesDir, "inbox.json")
         override fun load(): String? = if (file.exists()) file.readText() else null
-        override fun save(text: String) = file.writeText(text)
+        override fun save(text: String) = com.azizov.hamyon.logic.writeAtomically(file, text)
     })
 
     /** Предложения записей по банковским сообщениям, ещё не записанные. */
     val suggestions = com.azizov.hamyon.logic.SuggestionInbox(object : NoticeStorage {
         private val file = File(context.filesDir, "suggestions.json")
         override fun load(): String? = if (file.exists()) file.readText() else null
-        override fun save(text: String) = file.writeText(text)
+        override fun save(text: String) = com.azizov.hamyon.logic.writeAtomically(file, text)
     })
 
     /** Предложение записи решено (записано или отменено): оно уходит из списка и из шторки уведомлений. */

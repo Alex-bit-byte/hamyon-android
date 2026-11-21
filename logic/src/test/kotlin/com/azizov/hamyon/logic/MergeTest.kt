@@ -1,6 +1,7 @@
 package com.azizov.hamyon.logic
 
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -65,5 +66,23 @@ class MergeTest {
         val merged = mergeBooks(Book(), s.book, now)
         assertTrue(merged.isSetUp)
         assertEquals(s.book.accounts.size, merged.accounts.size)
+    }
+
+    @Test fun editMadeWhileSyncWasRunningIsKept() {
+        val s = sample()
+        val store = Store(null, s.book)
+        val remoteRecord = Record(type = RecordType.Expense, amount = 5_00, accountID = s.cash, categoryID = s.food, date = date("2026-11-10"), modified = date("2026-11-10"))
+        val remote = s.book.copy(records = listOf(remoteRecord))
+        // Синхронизация начала работу с этой копией книги...
+        val copyTakenAtStart = store.current
+        // ...а пока шла сеть, человек добавил запись.
+        val typed = Record(type = RecordType.Expense, amount = 7_00, accountID = s.cash, categoryID = s.food, date = date("2026-11-11"))
+        store.save(typed)
+        assertFalse(copyTakenAtStart.records.any { it.id == typed.id })
+        val merged = store.mergeRemote(remote)
+        // Новая запись не потерялась, а запись из облака добавилась.
+        assertTrue(store.current.records.any { it.id == typed.id })
+        assertTrue(store.current.records.any { it.id == remoteRecord.id })
+        assertEquals(merged, store.current)
     }
 }

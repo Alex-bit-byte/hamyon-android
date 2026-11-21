@@ -37,6 +37,7 @@ class NoticeInbox(private val storage: NoticeStorage? = null) {
     }
 
     /** Переносит в список напоминания, чьё время настало, и запоминает новое расписание. */
+    @Synchronized
     fun sync(book: Book, now: Instant = Instant.now(), payments: Boolean = true, debts: Boolean = false, loans: Boolean = true) {
         for (notice in scheduled) {
             if (notice.date <= now && notice.id !in dismissed && arrived.none { it.id == notice.id }) arrived += notice
@@ -47,6 +48,7 @@ class NoticeInbox(private val storage: NoticeStorage? = null) {
     }
 
     /** Предупреждения, которые срабатывают сразу (бюджеты). */
+    @Synchronized
     fun add(notices: List<Notice>) {
         for (notice in notices) {
             if (notice.id !in dismissed && arrived.none { it.id == notice.id }) arrived += notice
@@ -54,6 +56,7 @@ class NoticeInbox(private val storage: NoticeStorage? = null) {
         save()
     }
 
+    @Synchronized
     fun dismiss(id: String) {
         arrived.removeAll { it.id == id }
         dismissed += id
@@ -61,12 +64,14 @@ class NoticeInbox(private val storage: NoticeStorage? = null) {
     }
 
     /** То, о чём напоминали, уже сделано: его напоминания уходят. */
+    @Synchronized
     fun dismiss(target: NoticeTarget) {
         for (notice in arrived) if (notice.target == target) dismissed += notice.id
         arrived.removeAll { it.target == target }
         save()
     }
 
+    @Synchronized
     fun dismissAll() {
         for (notice in arrived) dismissed += notice.id
         arrived.clear()
@@ -74,7 +79,7 @@ class NoticeInbox(private val storage: NoticeStorage? = null) {
     }
 
     /** Новые первыми. */
-    val list: List<Notice> get() = arrived.sortedByDescending { it.date }
+    val list: List<Notice> @Synchronized get() = arrived.sortedByDescending { it.date }
 
     private fun trim(now: Instant) {
         val cutoff = now.minus(Duration.ofDays(30))

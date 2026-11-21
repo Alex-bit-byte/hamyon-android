@@ -32,7 +32,7 @@ data class PaymentSuggestion(
  * Список предложений, которые ещё не записаны и не отклонены, и недавние отпечатки сообщений.
  * Хранится в файле рядом с книгой; книга и синхронизация о нём не знают.
  */
-class SuggestionInbox(private val storage: NoticeStorage? = null) {
+class SuggestionInbox(private val storage: NoticeStorage? = null, private val clock: () -> Instant = { Instant.now() }) {
     @Serializable
     private class Saved(val pending: List<PaymentSuggestion>, val seen: Map<String, Time>, val accepted: List<String> = emptyList())
 
@@ -55,19 +55,25 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
     }
 
     /** Новые первыми. */
-    val list: List<PaymentSuggestion> get() = pending.sortedByDescending { it.created }
+    val list: List<PaymentSuggestion> @Synchronized get() = pending.sortedByDescending { it.created }
 
+    @Synchronized
     fun get(id: String): PaymentSuggestion? = pending.firstOrNull { it.id.equals(id, ignoreCase = true) }
 
     /**
      * Добавляет предложение, если такое сообщение ещё не встречалось и такой записи ещё нет в книге.
-     * Возвращает добавленное или null, если это повтор.
+     * `now` — время самого сообщения. Возвращает добавленное или null, если это повтор или сообщение слишком старое.
      */
     @Synchronized
-    fun add(parsed: ParsedPayment, fingerprint: String, source: String, book: Book, now: Instant = Instant.now()): PaymentSuggestion? {
-        trim(now)
+    fun add(parsed: ParsedPayment, fingerprint: String, source: String, book: Book, now: Instant = clock()): PaymentSuggestion? {
+        // «Видели» считается по часам телефона, а не по времени сообщения: иначе отпечаток старого сообщения, которое SMS-приложение
+        // держит в уведомлении, стирается раньше, чем оно перестаёт приходить, и сообщение предлагается заново.
+        val seenAt = clock()
+        trim(seenAt)
+        // Давнее сообщение (например, из старой переписки в том же уведомлении) предлагать уже не нужно.
+        if (now < seenAt.minus(Duration.ofDays(STALE_DAYS))) return null
         if (fingerprint in seen) return null
-        seen[fingerprint] = now
+        seen[fingerprint] = seenAt
         val date = parsed.date ?: now
         val manual = book.findSimilarRecord(parsed.kind, parsed.amount, date, ignoring = accepted.toSet())
         if (manual != null) {
@@ -122,6 +128,8 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
     }
 
     companion object {
+        /** Сообщения старше этого числа дней не предлагаются. */
+        const val STALE_DAYS = 2L
         /** Сколько дней помнить отпечаток сообщения. */
         const val SEEN_DAYS = 14L
         /** Сколько дней ждёт нерассмотренное предложение. */

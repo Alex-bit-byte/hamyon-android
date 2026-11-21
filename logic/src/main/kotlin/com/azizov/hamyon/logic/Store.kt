@@ -104,14 +104,25 @@ class Store(
         onChange?.invoke(old, next)
     }
 
+    /**
+     * Сливает книгу из облака с текущей. Слияние идёт против книги на этот самый момент, под тем же замком, что и правки:
+     * то, что человек успел добавить, пока шла сеть, не теряется. Возвращает итог слияния.
+     */
+    @Synchronized
+    fun mergeRemote(remote: Book): Book {
+        val merged = mergeBooks(current, remote)
+        if (merged != current) {
+            makeSnapshot(daily = false)
+            update(tracked = false) { merged }
+        }
+        return merged
+    }
+
     private fun save() {
         val target = file ?: return
         if (blocked != null) return
         try {
-            target.parentFile?.mkdirs()
-            val temp = File(target.parentFile, target.name + ".tmp")
-            temp.writeText(BookJson.encode(state.value))
-            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            writeAtomically(target, BookJson.encode(state.value))
         } catch (e: Exception) {
             loadProblem = StoreIssue(StoreIssue.Kind.SaveFailed, e.message ?: "")
         }

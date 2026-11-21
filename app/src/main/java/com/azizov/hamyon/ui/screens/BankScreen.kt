@@ -319,6 +319,19 @@ private fun BankSourcesSection() {
         ToggleRow(stringResource(R.string.bank_read_all), settings.bankReadAll, { on -> container.settings.update { it.copy(bankReadAll = on) } })
     }
     FooterText(stringResource(R.string.bank_read_all_note))
+    FormSection {
+        val zones = listOf("" to stringResource(R.string.bank_zone_phone)) + listOf(
+            "Asia/Dushanbe", "Asia/Tashkent", "Asia/Almaty", "Asia/Bishkek", "Asia/Ashgabat", "Asia/Baku", "Asia/Yerevan", "Europe/Moscow",
+            "Europe/Minsk", "Europe/Kyiv", "Europe/Istanbul", "Asia/Dubai", "Asia/Tbilisi", "Asia/Kolkata", "Europe/Berlin", "Europe/London", "America/New_York",
+        ).map { it to it.substringAfter('/').replace('_', ' ') + " (" + it + ")" }
+        com.azizov.hamyon.ui.components.DropdownRow(
+            title = stringResource(R.string.bank_zone_title),
+            value = zones.firstOrNull { it.first == settings.bankZone }?.second ?: settings.bankZone,
+            options = zones,
+            onSelect = { zone -> container.settings.update { it.copy(bankZone = zone) } },
+        )
+    }
+    FooterText(stringResource(R.string.bank_zone_note))
     if (picking) {
         val excluded = chosen.toSet() + BankSources.MESSENGERS + context.packageName
         @Suppress("DEPRECATION")

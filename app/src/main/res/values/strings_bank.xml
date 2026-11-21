@@ -81,4 +81,7 @@
     <string name="bank_sources_remove">Убрать приложение</string>
     <string name="bank_read_all">Читать все приложения</string>
     <string name="bank_read_all_note">Включайте, только если предложения не приходят: приложение будет проверять уведомления всех программ, кроме мессенджеров, и может предлагать лишнее (реклама, игры).</string>
+    <string name="bank_zone_title">Часовой пояс банка</string>
+    <string name="bank_zone_phone">Как на телефоне</string>
+    <string name="bank_zone_note">В каком поясе банк пишет время в SMS. Нужно, если вы в поездке или телефон стоит в другом поясе: иначе время покупки сдвинется.</string>
 </resources>

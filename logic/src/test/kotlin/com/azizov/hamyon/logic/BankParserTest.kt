@@ -348,3 +348,20 @@ class SuggestionInboxSafetyTest {
         assertEquals(3000, inbox.list.size)
     }
 }
+
+class BankZoneTest {
+    private val text = "5058***1111 SPISANIE S KARTY 10.00 TJS, 21.11.26 12:00, DOSTUPNO:1.00 TJS"
+
+    @Test fun bankTimeIsReadInTheBankZone() {
+        useTestCalendar() // пояс телефона в тестах: Душанбе, UTC+5
+        val phone = assertNotNull(BankParser.parse(text)).date
+        assertEquals(java.time.Instant.parse("2026-11-21T07:00:00Z"), phone)
+        // Телефон в другом поясе, но банк пишет по Душанбе: время платежа то же.
+        AppCalendar.current = AppCalendar(java.time.ZoneId.of("Europe/Moscow"))
+        val wrong = assertNotNull(BankParser.parse(text)).date
+        assertEquals(java.time.Instant.parse("2026-11-21T09:00:00Z"), wrong)
+        val right = assertNotNull(BankParser.parse(text, java.time.ZoneId.of("Asia/Dushanbe"))).date
+        assertEquals(java.time.Instant.parse("2026-11-21T07:00:00Z"), right)
+        useTestCalendar()
+    }
+}

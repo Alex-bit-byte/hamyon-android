@@ -49,6 +49,8 @@ data class Settings(
     val bankSources: String = "",
     /** Читать уведомления всех приложений, кроме мессенджеров. */
     val bankReadAll: Boolean = false,
+    /** Часовой пояс, в котором банк пишет время в SMS (например Asia/Dushanbe); пусто — как на телефоне. */
+    val bankZone: String = "",
     /** Автозапуск у производителя включён вручную (программно его не проверить). */
     val bankAutostartDone: Boolean = false,
     /** Какая карта к какому счёту: «1234=ID;5678=ID». Запоминается, когда пользователь записывает платёж. */
@@ -83,6 +85,7 @@ private object Keys {
     val bankRead = booleanPreferencesKey("bankReadEnabled")
     val bankSources = stringPreferencesKey("bankSources")
     val bankReadAll = booleanPreferencesKey("bankReadAll")
+    val bankZone = stringPreferencesKey("bankZone")
     val bankAutostart = booleanPreferencesKey("bankAutostartDone")
     val cardAccounts = stringPreferencesKey("cardAccounts")
     val purchased = booleanPreferencesKey("plusPurchased")
@@ -121,6 +124,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 bankReadEnabled = p[Keys.bankRead] ?: d.bankReadEnabled,
                 bankSources = p[Keys.bankSources] ?: d.bankSources,
                 bankReadAll = p[Keys.bankReadAll] ?: d.bankReadAll,
+                bankZone = p[Keys.bankZone] ?: d.bankZone,
                 bankAutostartDone = p[Keys.bankAutostart] ?: d.bankAutostartDone,
                 cardAccounts = p[Keys.cardAccounts] ?: d.cardAccounts,
                 plusPurchased = p[Keys.purchased] ?: d.plusPurchased,
@@ -167,6 +171,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.bankRead] = next.bankReadEnabled
                 p[Keys.bankSources] = next.bankSources
                 p[Keys.bankReadAll] = next.bankReadAll
+                p[Keys.bankZone] = next.bankZone
                 p[Keys.bankAutostart] = next.bankAutostartDone
                 p[Keys.cardAccounts] = next.cardAccounts
                 p[Keys.purchased] = next.plusPurchased

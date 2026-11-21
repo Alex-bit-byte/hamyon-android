@@ -169,8 +169,7 @@ object BankParser {
     private fun clean(text: String): String =
         text.replace(Regex("""\s+"""), " ").trim().trimEnd('.', ',', ';', ':', '-').take(40)
 
-    private fun dateOf(text: String): Instant? {
-        val zone = AppCalendar.current.zone
+    private fun dateOf(text: String, zone: java.time.ZoneId): Instant? {
         dateTime.find(text)?.let { m ->
             val year = m.groupValues[3].let { if (it.length == 2) 2000 + it.toInt() else it.toInt() }
             return runCatching { LocalDateTime.of(year, m.groupValues[2].toInt(), m.groupValues[1].toInt(), m.groupValues[4].toInt(), m.groupValues[5].toInt()).atZone(zone).toInstant() }.getOrNull()
@@ -181,8 +180,11 @@ object BankParser {
         return null
     }
 
-    /** Разбор сообщения. Null, если это не похоже на платёж: нет суммы или нет слова о движении денег. */
-    fun parse(message: String): ParsedPayment? {
+    /**
+     * Разбор сообщения. Null, если это не похоже на платёж: нет суммы или нет слова о движении денег.
+     * `bankZone` — часовой пояс, в котором банк пишет время в тексте; по умолчанию пояс телефона.
+     */
+    fun parse(message: String, bankZone: java.time.ZoneId? = null): ParsedPayment? {
         val text = withoutBalance(message).trim()
         if (text.isEmpty()) return null
         val hit = findAmount(text) ?: return null
@@ -212,7 +214,7 @@ object BankParser {
         }
         // Сумма стоит в тексте после слова о движении денег или рядом: порядок слов нам не нужен, достаточно того, что оба есть.
         if (amountAt < 0) return null
-        return ParsedPayment(kind, amount, currency, cards, payeeOf(text, kind, hit.end), dateOf(text))
+        return ParsedPayment(kind, amount, currency, cards, payeeOf(text, kind, hit.end), dateOf(text, bankZone ?: AppCalendar.current.zone))
     }
 
     /** Отпечаток текста, чтобы одно и то же сообщение не предлагать дважды. Сам текст не хранится. */

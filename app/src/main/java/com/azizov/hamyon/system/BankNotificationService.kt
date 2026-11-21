@@ -51,7 +51,7 @@ class BankNotificationService : NotificationListenerService() {
             if (!allowed) return@launch
             val container = (application as HamyonApp).container
             for (item in items) {
-                val parsed = BankParser.parse(item.text) ?: continue
+                val parsed = BankParser.parse(item.text, runCatching { java.time.ZoneId.of(settings.bankZone) }.getOrNull()) ?: continue
                 val book = container.store.current
                 if (!book.isSetUp) return@launch
                 val received = java.time.Instant.ofEpochMilli(item.time)

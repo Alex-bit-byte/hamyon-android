@@ -32,10 +32,12 @@ data class PaymentSuggestion(
  */
 class SuggestionInbox(private val storage: NoticeStorage? = null) {
     @Serializable
-    private class Saved(val pending: List<PaymentSuggestion>, val seen: Map<String, Time>)
+    private class Saved(val pending: List<PaymentSuggestion>, val seen: Map<String, Time>, val accepted: List<String> = emptyList())
 
     private var pending = mutableListOf<PaymentSuggestion>()
     private var seen = mutableMapOf<String, Time>()
+    /** Записи, созданные из предложений: при проверке на дубль они не считаются «внесённым вручную». */
+    private var accepted = mutableListOf<String>()
 
     init {
         storage?.load()?.let { text ->
@@ -43,6 +45,7 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
                 val saved = Json.decodeFromString(Saved.serializer(), text)
                 pending = saved.pending.toMutableList()
                 seen = saved.seen.toMutableMap()
+                accepted = saved.accepted.toMutableList()
             } catch (e: Exception) {
                 // Повреждённый список не страшен: предложения придут новые.
             }
@@ -64,7 +67,7 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
         if (fingerprint in seen) return null
         seen[fingerprint] = now
         val date = parsed.date ?: now
-        if (book.hasSimilarRecord(parsed.kind, parsed.amount, date)) {
+        if (book.hasSimilarRecord(parsed.kind, parsed.amount, date, ignoring = accepted.toSet())) {
             save()
             return null
         }
@@ -81,6 +84,14 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
     @Synchronized
     fun put(suggestion: PaymentSuggestion) {
         pending += suggestion
+        save()
+    }
+
+    /** Запись сохранена из предложения: запоминаем её, чтобы следующее такое же сообщение не считалось дублем. */
+    @Synchronized
+    fun markAccepted(recordId: String) {
+        accepted += recordId.uppercase()
+        if (accepted.size > 200) accepted = accepted.takeLast(200).toMutableList()
         save()
     }
 
@@ -103,7 +114,7 @@ class SuggestionInbox(private val storage: NoticeStorage? = null) {
     }
 
     private fun save() {
-        storage?.save(Json.encodeToString(Saved.serializer(), Saved(pending.toList(), seen.toMap())))
+        storage?.save(Json.encodeToString(Saved.serializer(), Saved(pending.toList(), seen.toMap(), accepted.toList())))
     }
 
     companion object {

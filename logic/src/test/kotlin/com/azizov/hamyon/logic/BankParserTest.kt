@@ -143,6 +143,8 @@ class BankParserTest {
         ))
         assertTrue(book.hasSimilarRecord(PaymentKind.Expense, 120_50, date("2026-11-20")))
         assertTrue(!book.hasSimilarRecord(PaymentKind.Expense, 120_50, date("2026-11-22")))
+        // Дальше 20 минут от сообщения это уже другая покупка.
+        assertTrue(!book.hasSimilarRecord(PaymentKind.Expense, 120_50, date("2026-11-20").plusSeconds(25 * 60)))
         assertTrue(!book.hasSimilarRecord(PaymentKind.Income, 120_50, date("2026-11-20")))
     }
 }
@@ -185,6 +187,22 @@ class SuggestionInboxTest {
         assertNull(second.add(parsed, "abc", "bank.app", s.book, now.plusSeconds(10)))
         second.remove(added.id)
         assertTrue(second.list.isEmpty())
+    }
+
+    @Test fun twoIdenticalPurchasesInARowAreBothOffered() {
+        val s = sample()
+        val inbox = SuggestionInbox()
+        val first = assertNotNull(inbox.add(parsed, "m1", "bank.app", s.book, now))
+        // Человек записал первую покупку из предложения.
+        val record = Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = now)
+        inbox.markAccepted(record.id.toString())
+        inbox.remove(first.id)
+        val book = s.book.copy(records = listOf(record))
+        // Пришла вторая такая же покупка (другое сообщение): она не считается дублем первой.
+        assertNotNull(inbox.add(parsed, "m2", "bank.app", book, now.plusSeconds(300)))
+        // А запись, внесённая вручную, всё ещё гасит предложение.
+        val manual = Record(type = RecordType.Expense, amount = 120_50, accountID = s.cash, categoryID = s.food, date = now.plusSeconds(600))
+        assertNull(inbox.add(parsed, "m3", "bank.app", s.book.copy(records = listOf(manual)), now.plusSeconds(610)))
     }
 
     @Test fun targetKeyRoundTrips() {

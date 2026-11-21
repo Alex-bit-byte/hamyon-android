@@ -237,9 +237,10 @@ fun Book.lastCategoryFor(payee: String, type: RecordType): Id? {
 
 /**
  * Уже есть такая же запись (тот же тип, та же сумма) вблизи этого времени: человек успел внести её сам,
- * предлагать ещё раз не нужно.
+ * предлагать ещё раз не нужно. Записи, созданные из прежних предложений, не считаются: две одинаковые покупки
+ * подряд (два билета по 3 сомони) остаются двумя предложениями.
  */
-fun Book.hasSimilarRecord(kind: PaymentKind, amount: Minor, near: Instant, windowMinutes: Long = 90): Boolean {
+fun Book.hasSimilarRecord(kind: PaymentKind, amount: Minor, near: Instant, windowMinutes: Long = 20, ignoring: Set<String> = emptySet()): Boolean {
     val type = when (kind) {
         PaymentKind.Expense -> RecordType.Expense
         PaymentKind.Income -> RecordType.Income
@@ -247,5 +248,8 @@ fun Book.hasSimilarRecord(kind: PaymentKind, amount: Minor, near: Instant, windo
     }
     val from = near.minusSeconds(windowMinutes * 60)
     val to = near.plusSeconds(windowMinutes * 60)
-    return records.any { it.type == type && it.date in from..to && (it.amount == amount || it.originalAmount == amount) }
+    return records.any {
+        it.type == type && it.date in from..to && (it.amount == amount || it.originalAmount == amount) &&
+            it.id.toString().uppercase() !in ignoring
+    }
 }

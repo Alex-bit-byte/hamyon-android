@@ -436,7 +436,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
             }
 
             FormSection {
-                PickerRow(stringResource(R.string.details), if (vm.showDetails) "▾" else "▸") { vm.showDetails = !vm.showDetails }
+                PickerRow(stringResource(R.string.details), "", expanded = vm.showDetails) { vm.showDetails = !vm.showDetails }
                 if (vm.showDetails) {
                     com.azizov.hamyon.ui.components.FormTextField(draft.payee, { vm.draft = vm.draft.copy(payee = it) }, stringResource(R.string.payee_hint))
                     com.azizov.hamyon.ui.components.FormTextField(draft.note, { vm.draft = vm.draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)

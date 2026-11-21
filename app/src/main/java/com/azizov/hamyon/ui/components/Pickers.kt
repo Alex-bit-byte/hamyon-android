@@ -45,7 +45,7 @@ import java.time.ZoneOffset
 
 /** Строка формы: значок, подпись и значение; нажатие открывает выбор. */
 @Composable
-fun PickerRow(title: String, value: String, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+fun PickerRow(title: String, value: String, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, expanded: Boolean? = null, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -57,7 +57,8 @@ fun PickerRow(title: String, value: String, modifier: Modifier = Modifier, icon:
             value, Modifier.weight(0.5f), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
             overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
-        Icon(Glyphs.Right, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        // У раскрывающихся строк стрелка поворачивается вниз, когда строка открыта.
+        Icon(if (expanded == true) Glyphs.Down else Glyphs.Right, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

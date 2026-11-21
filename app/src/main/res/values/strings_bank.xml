@@ -40,4 +40,6 @@
     <string name="bank_action_record">Записать</string>
     <string name="bank_action_cancel">Отменить</string>
     <string name="bank_suggestion_delete">Отменить предложение</string>
+    <string name="bank_service_on">Служба чтения подключена</string>
+    <string name="bank_service_off">Служба чтения не подключена. На Xiaomi и Poco включите автозапуск для приложения (кнопка «Настройки приложения» ниже) и перезапустите приложение.</string>
 </resources>

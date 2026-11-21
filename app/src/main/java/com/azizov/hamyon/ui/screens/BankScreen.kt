@@ -58,6 +58,7 @@ fun BankScreen(onBack: () -> Unit) {
     val walletWord = stringResource(R.string.bank_wallet)
     var granted by remember { mutableStateOf(BankNotificationService.accessGranted(context)) }
     var disclosure by remember { mutableStateOf(false) }
+    var connected by remember { mutableStateOf(BankNotificationService.connected) }
     var pending by remember { mutableStateOf(container.suggestions.list) }
     var text by remember { mutableStateOf("") }
     var checked by remember { mutableStateOf(false) }
@@ -68,7 +69,14 @@ fun BankScreen(onBack: () -> Unit) {
         BankNotificationService.ensureConnected(context)
         pending = container.suggestions.list
     }
-    LaunchedEffect(Unit) { pending = container.suggestions.list }
+    LaunchedEffect(Unit) {
+        pending = container.suggestions.list
+        // Состояние службы обновляется, пока экран открыт: подключение приходит не сразу.
+        while (true) {
+            connected = BankNotificationService.connected
+            kotlinx.coroutines.delay(1000)
+        }
+    }
 
     fun openAccessSettings() {
         context.startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -86,6 +94,12 @@ fun BankScreen(onBack: () -> Unit) {
                 fontSize = 13.sp, color = if (granted) c.income else c.expense, modifier = Modifier.padding(bottom = 6.dp),
             )
             if (!granted) TextButton(onClick = { openAccessSettings() }) { Text(stringResource(R.string.bank_access_open)) }
+            if (granted) {
+                Text(
+                    stringResource(if (connected) R.string.bank_service_on else R.string.bank_service_off),
+                    fontSize = 13.sp, color = if (connected) c.income else c.expense, modifier = Modifier.padding(bottom = 6.dp),
+                )
+            }
         }
         FooterText(stringResource(R.string.bank_privacy))
         FooterText(stringResource(R.string.bank_blocked_note))

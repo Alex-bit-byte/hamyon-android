@@ -47,12 +47,19 @@ class BankNotificationService : NotificationListenerService() {
         }
     }
 
+    override fun onListenerConnected() { connected = true }
+
+    override fun onListenerDisconnected() { connected = false }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
     }
 
     companion object {
+        /** Подключена ли служба к системе сейчас: доступ выдан ещё не значит, что система её запустила (MIUI без автозапуска отказывает). */
+        @Volatile var connected: Boolean = false
+
         /** Мессенджеры: в них люди пишут «списано 100 сом» друг другу, это не банк. */
         val ALWAYS_BLOCKED = setOf(
             "org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram",

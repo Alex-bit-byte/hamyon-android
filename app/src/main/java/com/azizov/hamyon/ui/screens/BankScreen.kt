@@ -1,5 +1,9 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.system.BankSetup
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings as AndroidSettings
@@ -59,6 +63,11 @@ fun BankScreen(onBack: () -> Unit) {
     var granted by remember { mutableStateOf(BankNotificationService.accessGranted(context)) }
     var disclosure by remember { mutableStateOf(false) }
     var connected by remember { mutableStateOf(BankNotificationService.connected) }
+    var postGranted by remember { mutableStateOf(BankSetup.postPermissionGranted(context)) }
+    var batteryOk by remember { mutableStateOf(BankSetup.batteryUnrestricted(context)) }
+    var testState by remember { mutableStateOf(TestState.Idle) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val postLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { postGranted = it }
     var pending by remember { mutableStateOf(container.suggestions.list) }
     var text by remember { mutableStateOf("") }
     var checked by remember { mutableStateOf(false) }
@@ -66,6 +75,8 @@ fun BankScreen(onBack: () -> Unit) {
     // Вернулись из системных настроек: доступ мог измениться.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         granted = BankNotificationService.accessGranted(context)
+        postGranted = BankSetup.postPermissionGranted(context)
+        batteryOk = BankSetup.batteryUnrestricted(context)
         BankNotificationService.ensureConnected(context)
         pending = container.suggestions.list
     }
@@ -74,12 +85,27 @@ fun BankScreen(onBack: () -> Unit) {
         // Состояние службы обновляется, пока экран открыт: подключение приходит не сразу.
         while (true) {
             connected = BankNotificationService.connected
+            granted = BankNotificationService.accessGranted(context)
+            batteryOk = BankSetup.batteryUnrestricted(context)
             kotlinx.coroutines.delay(1000)
         }
     }
 
-    fun openAccessSettings() {
-        context.startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    fun openAccessSettings() = BankSetup.openAccessSettings(context)
+
+    fun runTest() {
+        if (!BankSetup.postTest(context)) { testState = TestState.NoPost; return }
+        testState = TestState.Waiting
+        scope.launch {
+            var waited = 0
+            while (waited < 8000 && BankSetup.testSeenAt == 0L) { kotlinx.coroutines.delay(250); waited += 250 }
+            testState = when {
+                BankSetup.testSeenAt == 0L -> TestState.Fail
+                BankSetup.testParsed -> TestState.Ok
+                else -> TestState.NotParsed
+            }
+            BankSetup.cancelTest(context)
+        }
     }
 
     FormScreen(stringResource(R.string.bank_title), onBack) {
@@ -89,20 +115,49 @@ fun BankScreen(onBack: () -> Unit) {
                 if (on && !granted) disclosure = true
                 container.settings.update { it.copy(bankReadEnabled = on) }
             })
-            Text(
-                stringResource(if (granted) R.string.bank_access_granted else R.string.bank_access_missing),
-                fontSize = 13.sp, color = if (granted) c.income else c.expense, modifier = Modifier.padding(bottom = 6.dp),
-            )
-            if (!granted) TextButton(onClick = { openAccessSettings() }) { Text(stringResource(R.string.bank_access_open)) }
-            if (granted) {
-                Text(
-                    stringResource(if (connected) R.string.bank_service_on else R.string.bank_service_off),
-                    fontSize = 13.sp, color = if (connected) c.income else c.expense, modifier = Modifier.padding(bottom = 6.dp),
-                )
-            }
         }
         FooterText(stringResource(R.string.bank_privacy))
         FooterText(stringResource(R.string.bank_blocked_note))
+
+        // Мастер настройки: шаги проверяются сами и меняют вид, когда выполнены.
+        FormSection(title = stringResource(R.string.bank_wizard_title)) {
+            Text(stringResource(R.string.bank_wizard_hint), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                WizardStep(stringResource(R.string.bank_step_post), stringResource(R.string.bank_step_post_text), postGranted,
+                    stringResource(R.string.bank_action_grant)) { postLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+            }
+            WizardStep(stringResource(R.string.bank_step_access), stringResource(R.string.bank_step_access_text), granted,
+                stringResource(R.string.bank_action_open)) { openAccessSettings() }
+            if (!granted && BankSetup.mayBeRestricted(context)) {
+                Text(stringResource(R.string.bank_step_restricted), fontSize = 12.sp, color = c.expense, modifier = Modifier.padding(start = 34.dp, bottom = 4.dp))
+                TextButton(onClick = { BankSetup.openAppSettings(context) }, Modifier.padding(start = 26.dp)) { Text(stringResource(R.string.bank_battery_open)) }
+            }
+            WizardStep(stringResource(R.string.bank_step_service), stringResource(R.string.bank_step_service_text), connected && granted,
+                stringResource(R.string.bank_action_connect), enabled = granted) { BankNotificationService.ensureConnected(context) }
+            WizardStep(stringResource(R.string.bank_step_battery), stringResource(R.string.bank_step_battery_text), batteryOk,
+                stringResource(R.string.bank_action_open)) { BankSetup.openBatterySettings(context) }
+            BankSetup.maker()?.let { maker ->
+                WizardStep(stringResource(R.string.bank_step_autostart, stringResource(maker.label)), stringResource(R.string.bank_step_autostart_text), settings.bankAutostartDone,
+                    stringResource(R.string.bank_action_open)) { BankSetup.openAutostart(context) }
+                if (!settings.bankAutostartDone) {
+                    TextButton(onClick = { container.settings.update { it.copy(bankAutostartDone = true) } }, Modifier.padding(start = 26.dp)) { Text(stringResource(R.string.bank_step_autostart_done)) }
+                } else {
+                    TextButton(onClick = { container.settings.update { it.copy(bankAutostartDone = false) } }, Modifier.padding(start = 26.dp)) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+            val testDone = testState == TestState.Ok
+            WizardStep(stringResource(R.string.bank_step_test), stringResource(R.string.bank_step_test_text), testDone,
+                stringResource(R.string.bank_step_test_run), enabled = testState != TestState.Waiting) { runTest() }
+            val (message, tint) = when (testState) {
+                TestState.Idle -> null to c.income
+                TestState.Waiting -> stringResource(R.string.bank_step_test_waiting) to MaterialTheme.colorScheme.onSurfaceVariant
+                TestState.Ok -> stringResource(R.string.bank_step_test_ok) to c.income
+                TestState.NotParsed -> stringResource(R.string.bank_step_test_seen_not_parsed) to c.expense
+                TestState.Fail -> stringResource(R.string.bank_step_test_fail) to c.expense
+                TestState.NoPost -> stringResource(R.string.bank_step_test_no_post) to c.expense
+            }
+            message?.let { Text(it, fontSize = 13.sp, color = tint, modifier = Modifier.padding(start = 34.dp, bottom = 8.dp)) }
+        }
 
         FormSection(title = stringResource(R.string.bank_test_title)) {
             OutlinedTextField(
@@ -159,13 +214,6 @@ fun BankScreen(onBack: () -> Unit) {
                 TextButton(onClick = { container.dismissAllSuggestions(); pending = emptyList() }) { Text(stringResource(R.string.bank_pending_clear), color = c.expense) }
             }
         }
-
-        FormSection(title = stringResource(R.string.bank_battery_title)) {
-            Text(stringResource(R.string.bank_battery_message), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-            TextButton(onClick = {
-                context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }) { Text(stringResource(R.string.bank_battery_open)) }
-        }
     }
 
     if (disclosure) {
@@ -182,4 +230,52 @@ private fun kindTitle(kind: PaymentKind): Int = when (kind) {
     PaymentKind.Expense -> R.string.bank_kind_expense
     PaymentKind.Income -> R.string.bank_kind_income
     PaymentKind.Transfer -> R.string.bank_kind_transfer
+}
+
+private enum class TestState { Idle, Waiting, Ok, NotParsed, Fail, NoPost }
+
+/** Один шаг мастера: галочка или пустой кружок, заголовок, пояснение и кнопка, пока шаг не выполнен. */
+@Composable
+private fun WizardStep(title: String, text: String, done: Boolean, action: String, enabled: Boolean = true, onAction: () -> Unit) {
+    val c = HamyonTheme.colors
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.material3.Icon(
+            if (done) com.azizov.hamyon.ui.format.Glyphs.Check else com.azizov.hamyon.ui.format.Glyphs.Circle,
+            contentDescription = null, tint = if (done) c.income else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp).size(22.dp),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold, color = if (done) c.income else MaterialTheme.colorScheme.onSurface)
+            if (!done) {
+                Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = onAction, enabled = enabled, contentPadding = PaddingValues(0.dp)) { Text(action) }
+            }
+        }
+    }
+}
+
+/** Плашка на главной: чтение включено, но не работает. */
+@Composable
+fun BankProblemBanner(onFix: () -> Unit) {
+    val container = LocalContainer.current
+    val context = LocalContext.current
+    val settings by settingsState()
+    var problem by remember { mutableStateOf(false) }
+    // Подключение службы приходит не сразу после запуска: плашка появляется, только если за несколько секунд служба так и не ожила.
+    LaunchedEffect(settings.bankReadEnabled) {
+        problem = false
+        if (!settings.bankReadEnabled) return@LaunchedEffect
+        kotlinx.coroutines.delay(4000)
+        while (true) {
+            problem = !BankNotificationService.accessGranted(context) || !BankNotificationService.connected
+            kotlinx.coroutines.delay(2000)
+        }
+    }
+    if (problem && settings.bankReadEnabled) {
+        com.azizov.hamyon.ui.components.Card(Modifier.fillMaxWidth(), onClick = onFix) {
+            Text(stringResource(R.string.bank_banner_title), fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.expense)
+            Text(stringResource(R.string.bank_banner_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+            Text(stringResource(R.string.bank_banner_fix), fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.accent)
+        }
+    }
 }

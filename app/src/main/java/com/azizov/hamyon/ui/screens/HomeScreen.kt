@@ -131,6 +131,7 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            item { BankProblemBanner(onFix = { nav.openRoute("settings/bank") }) }
             item {
                 HeroAmount(stringResource(R.string.total_balance), book.totalBalance(), book.baseCurrency)
             }

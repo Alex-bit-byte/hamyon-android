@@ -22,8 +22,10 @@ class BankNotificationService : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (sbn.packageName == packageName || sbn.isOngoing) return
         val extras = sbn.notification?.extras ?: return
+        // Своё пробное уведомление из мастера настройки: проверяем, что служба его видит и разбирает; предложения не создаём.
+        if (sbn.packageName == packageName) { BankSetup.onTestNotification(extras); return }
+        if (sbn.isOngoing) return
         val text = listOf(
             extras.getCharSequence(android.app.Notification.EXTRA_TITLE),
             extras.getCharSequence(android.app.Notification.EXTRA_TEXT),

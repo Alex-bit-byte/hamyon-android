@@ -108,6 +108,7 @@ object Glyphs {
     val Copy = Icons.Rounded.ContentCopy
     val Left = Icons.Rounded.ChevronLeft
     val Right = Icons.Rounded.ChevronRight
+    val Circle = Icons.Rounded.RadioButtonUnchecked
     val Up = Icons.Rounded.KeyboardArrowUp
     val Down = Icons.Rounded.KeyboardArrowDown
     val ArrowUp = Icons.Rounded.ArrowUpward

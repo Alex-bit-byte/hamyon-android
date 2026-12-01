@@ -378,6 +378,28 @@ class Store(
         else book.copy(budgets = book.budgets + budget)
     }
 
+    /**
+     * Предложенные бюджеты становятся обычными месячными: у существующего новый лимит, остальные добавляются.
+     * `removing` — старые бюджеты тех же трат; удаление нельзя отменить с экрана, поэтому сначала страховочная копия.
+     */
+    fun applyBudgets(plans: List<BudgetPlan>, removing: Set<Id> = emptySet()) {
+        if (removing.isNotEmpty()) makeSnapshot(daily = false)
+        update { book ->
+            val budgets = book.budgets.filter { it.id !in removing }.toMutableList()
+            for (plan in plans) {
+                if (plan.amount <= 0) continue
+                val index = budgets.indexOfFirst { it.id == plan.existingID }
+                if (index >= 0) {
+                    val old = budgets[index]
+                    budgets[index] = old.copy(amount = plan.amount, categoryIDs = if (old.name == BudgetAdvice.restName) plan.categoryIDs else old.categoryIDs)
+                } else {
+                    budgets += Budget(name = plan.name, amount = plan.amount, categoryIDs = plan.categoryIDs, color = budgets.size)
+                }
+            }
+            book.copy(budgets = budgets)
+        }
+    }
+
     fun deleteBudget(id: Id) = update { it.copy(budgets = it.budgets.filter { b -> b.id != id }) }
 
     fun save(payment: PlannedPayment) = update { book ->

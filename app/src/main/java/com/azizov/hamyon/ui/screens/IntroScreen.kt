@@ -151,6 +151,7 @@ private fun OfferPage(page: IntroPage) {
         Glyphs.Wallet to R.string.plus_benefit_accounts, Glyphs.Grid to R.string.plus_benefit_subcategories,
         Glyphs.Palette to R.string.plus_benefit_theme, Glyphs.Stats to R.string.plus_benefit_charts,
         Glyphs.Plans to R.string.plus_benefit_plans, Glyphs.Search to R.string.plus_benefit_search,
+        Glyphs.Wand to R.string.plus_benefit_smart_budget,
         Glyphs.Photo to R.string.plus_benefit_photos, Glyphs.Table to R.string.plus_benefit_csv,
     )
     Column(

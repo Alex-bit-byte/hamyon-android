@@ -12,7 +12,7 @@ enum class AppearanceMode { System, Light, Dark, Black }
  */
 enum class PlusFeature(val freeLimit: Int? = null) {
     Accounts(3), Budgets(3), Payments(3), Goals(1), Debts(3), Loans(1),
-    Subcategories, Theme, Charts, Overview, AmountSearch, Photos, Csv,
+    Subcategories, Theme, Charts, Overview, AmountSearch, Photos, Csv, SmartBudget,
 }
 
 object PhotoLimits {

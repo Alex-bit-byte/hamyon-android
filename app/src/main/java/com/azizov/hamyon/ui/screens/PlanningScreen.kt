@@ -73,6 +73,7 @@ enum class PlanSection(val key: String) { Budgets("budgets"), Planned("planned")
 fun NavGraphBuilder.PlanRoutes(nav: NavHostController) {
     val back = { nav.popBackStack(); Unit }
     composable("plans/budgets") { BudgetsScreen(back) }
+    composable("smartBudget") { SmartBudgetScreen(back) }
     composable("plans/planned") { PlannedPaymentsScreen(back) }
     composable("plans/goals") { GoalsScreen(back) }
     composable("plans/debts") { DebtsScreen(back) }

@@ -135,6 +135,8 @@ final class Store {
         makeSnapshot(daily: false)
         update(tracked: false) { $0 = Book(); $0.deleted = [.everything(.now)] }
         PhotoStore.delete(photos)
+        // After a wipe the welcome pages are shown again, from the first one.
+        UserDefaults.standard.set(false, forKey: "introSeen")
     }
 
     /// Deletes the records dated in the month of `month`. Accounts and everything else stay.
@@ -387,6 +389,25 @@ extension Store {
     func save(_ budget: Budget) {
         update { book in
             if let index = book.budgets.firstIndex(where: { $0.id == budget.id }) { book.budgets[index] = budget } else { book.budgets.append(budget) }
+        }
+    }
+
+    /// Suggested budgets become ordinary monthly ones: an existing budget gets the new limit, others are added.
+    func applyBudgets(_ plans: [(existingID: UUID?, name: String, categoryIDs: [UUID], amount: Minor)],
+                      removing: Set<UUID> = []) {
+        // Removing budgets cannot be undone from the screen, so a safety copy comes first.
+        if !removing.isEmpty { makeSnapshot(daily: false) }
+        update { book in
+            book.budgets.removeAll { removing.contains($0.id) }
+            for plan in plans where plan.amount > 0 {
+                if let id = plan.existingID, let index = book.budgets.firstIndex(where: { $0.id == id }) {
+                    book.budgets[index].amount = plan.amount
+                    if book.budgets[index].name == BudgetAdvice.restName { book.budgets[index].categoryIDs = plan.categoryIDs }
+                } else {
+                    book.budgets.append(Budget(name: plan.name, amount: plan.amount, categoryIDs: plan.categoryIDs,
+                                               color: book.budgets.count))
+                }
+            }
         }
     }
 

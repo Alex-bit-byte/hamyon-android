@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_smart_budget">Бюджет по моим тратам</string>
+    <string name="feature_smart_budget_message">Приложение само предложит лимиты по вашим тратам за последние месяцы. Подсказка в форме бюджета бесплатна.</string>
+    <string name="plus_benefit_smart_budget">Бюджет по вашим тратам</string>
+    <string name="smart_entry_title">Бюджет по моим тратам</string>
+    <string name="smart_entry_text">Лимиты по расходам за последние месяцы</string>
+    <string name="smart_screen_title">Бюджет по тратам</string>
+    <string name="smart_create">Создать</string>
+    <string name="smart_empty_title">Пока мало данных</string>
+    <string name="smart_empty_message">Нужен хотя бы один полный месяц записей о расходах с категориями. Рекомендация появится после него.</string>
+    <string name="smart_mode_usual">Как обычно</string>
+    <string name="smart_mode_thrifty">Экономнее</string>
+    <string name="smart_mode_strict">Строго</string>
+    <string name="smart_hint_usual">Лимиты по вашим обычным тратам.</string>
+    <string name="smart_hint_thrifty">На 10 % меньше там, где траты не обязательные.</string>
+    <string name="smart_hint_strict">На 20 % меньше там, где траты не обязательные.</string>
+    <string name="smart_basis_three">Посчитано по трём последним полным месяцам.</string>
+    <string name="smart_basis_two">Есть только два полных месяца, поэтому рекомендация приблизительная.</string>
+    <string name="smart_basis_one">Есть только один полный месяц, поэтому рекомендация приблизительная.</string>
+    <string name="smart_rows_footer_usual">Отметьте, что нужно, и поправьте суммы. Мелкие и редкие траты собраны в «Остальное».</string>
+    <string name="smart_rows_footer_cut">Замок отмечает обязательную категорию: её лимит не уменьшается. Плановые платежи не режутся никогда.</string>
+    <string name="smart_typical">обычно %1$s</string>
+    <string name="smart_now">сейчас %1$s</string>
+    <string name="smart_planned">плановые %1$s</string>
+    <string name="smart_all_planned">всё плановое, не уменьшается</string>
+    <string name="smart_wider">уже в бюджете «%1$s»</string>
+    <string name="smart_selected">%1$s: выбрано</string>
+    <string name="smart_unselected">%1$s: не выбрано</string>
+    <string name="smart_essential">Обязательная, не уменьшать</string>
+    <string name="smart_reducible">Можно уменьшить</string>
+    <string name="smart_limit_label">Лимит: %1$s</string>
+    <string name="smart_replace_title">Заменить старые бюджеты</string>
+    <string name="smart_replace_footer">Включённые будут удалены, чтобы траты не считались дважды. Выключенные останутся рядом с новыми.</string>
+    <string name="smart_replace_partial">%1$s · есть категории вне списка</string>
+    <string name="smart_total">Всего по бюджетам</string>
+    <string name="smart_income">Доход в среднем за месяц</string>
+    <string name="smart_left">Остаётся</string>
+    <string name="smart_over_income">Бюджеты больше обычного дохода.</string>
+    <string name="smart_confirm_title">Заменить старые бюджеты?</string>
+    <string name="smart_confirm_message">Будут удалены: %1$s. Записи останутся, копия данных сохранится.</string>
+    <string name="smart_confirm">Заменить</string>
+    <string name="budget_typical_hint">Обычно около %1$s в месяц</string>
+    <string name="budget_typical_apply">Подставить</string>
+</resources>

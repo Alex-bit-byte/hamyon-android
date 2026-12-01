@@ -2,10 +2,10 @@
 <resources>
     <!-- Системная заставка Android 12+: тот же зелёный, без значка (кошелёк рисует сам интерфейс). -->
     <style name="Theme.Hamyon" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFEEF4FB</item>
+        <item name="android:windowBackground">#FFD0EDED</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowSplashScreenBackground">#FFEEF4FB</item>
+        <item name="android:windowSplashScreenBackground">#FFD0EDED</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
     </style>
 </resources>

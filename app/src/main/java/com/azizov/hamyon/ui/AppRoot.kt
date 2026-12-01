@@ -232,7 +232,7 @@ private fun Modifier.androidx_navigationBarsPadding(): Modifier = this.navigatio
 
 private val sheetRoutes = listOf(
     "record", "accountForm", "budgetForm", "plannedForm", "goalForm", "goalMoney", "debtForm", "repayment",
-    "loanForm", "loanExtra", "currencyForm", "categoryForm", "labelForm", "templateForm", "widgets", "paywall",
+    "loanForm", "loanExtra", "smartBudget", "currencyForm", "categoryForm", "labelForm", "templateForm", "widgets", "paywall",
 )
 
 private fun isSheet(route: String?): Boolean = route != null && sheetRoutes.any { route == it || route.startsWith("$it?") || route.startsWith("$it/") }

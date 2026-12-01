@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.logic.typicalSpending
+import com.azizov.hamyon.logic.BudgetAdvice
 import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
@@ -152,6 +154,20 @@ fun BudgetsScreen(onBack: () -> Unit) {
     val add = { if (container.entitlements.canAdd(PlusFeature.Budgets, book)) nav.openRoute("budgetForm?id=") else nav.paywall("Budgets") }
     PlanListScreen(stringResource(R.string.plans_budgets), onBack, add) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // «Бюджет по моим тратам»: по подписке; без неё замок и экран подписки.
+            item {
+                val allowed = container.entitlements.canAdd(PlusFeature.SmartBudget, book)
+                Card(Modifier.fillMaxWidth(), onClick = { if (allowed) nav.openRoute("smartBudget") else nav.paywall("SmartBudget") }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IconBadge("wand.and.stars", HamyonTheme.colors.accent, 36.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.smart_entry_title), fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.smart_entry_text), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(if (allowed) Glyphs.Right else Glyphs.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
             if (book.budgets.isEmpty()) item {
                 Card(Modifier.fillMaxWidth()) {
                     EmptyHint(stringResource(R.string.budget_empty_title), stringResource(R.string.budget_empty_message), "gauge")
@@ -254,6 +270,17 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.budget_name_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.accent, stringResource(R.string.budget_limit), Modifier.padding(vertical = 6.dp))
+            // Подсказка по прошлым тратам бесплатна.
+            if (draft.period == BudgetPeriod.Month) {
+                val fmt = LocalMoneyFormat.current
+                book.typicalSpending(draft.categoryIDs, draft.accountIDs, draft.labelIDs)?.let { typical ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Glyphs.Bulb, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.budget_typical_hint, fmt.money(typical, book.baseCurrency)), Modifier.weight(1f), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { amountText = Money.editable(BudgetAdvice.roundedUp(typical)) }) { Text(stringResource(R.string.budget_typical_apply), fontWeight = FontWeight.SemiBold) }
+                    }
+                }
+            }
             DropdownRow(stringResource(R.string.budget_period), budgetPeriodTitle(draft.period), BudgetPeriod.entries.map { it to budgetPeriodTitle(it) }, { draft = draft.copy(period = it) })
             if (draft.period == BudgetPeriod.Once) {
                 DateRow(stringResource(R.string.budget_from), draft.start ?: Instant.now()) { draft = draft.copy(start = it) }

@@ -22,8 +22,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 
 /** Фон заставки: светлый или тёмный, как LaunchBackground на iPhone. Тот же цвет у окна до загрузки (`themes.xml`). */
-val LaunchLight = Color(0xFFEEF4FB)
-val LaunchDark = Color(0xFF131D2A)
+val LaunchLight = Color(0xFFD0EDED)
+val LaunchDark = Color(0xFF162123)
 
 /**
  * Заставка, продолжающая экран запуска (просто светлый или тёмный): значок приложения появляется, чуть вырастает и тает,

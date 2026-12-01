@@ -81,6 +81,7 @@ fun featureTitle(feature: PlusFeature): String = stringResource(
         PlusFeature.AmountSearch -> R.string.feature_amount_search
         PlusFeature.Photos -> R.string.feature_photos
         PlusFeature.Csv -> R.string.feature_csv
+        PlusFeature.SmartBudget -> R.string.feature_smart_budget
     },
 )
 
@@ -95,6 +96,7 @@ fun featureMessage(feature: PlusFeature): String {
             PlusFeature.Overview -> R.string.feature_overview_message
             PlusFeature.AmountSearch -> R.string.feature_amount_search_message
             PlusFeature.Photos -> R.string.feature_photos_message
+            PlusFeature.SmartBudget -> R.string.feature_smart_budget_message
             else -> R.string.feature_csv_message
         },
     )
@@ -115,6 +117,7 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
         Glyphs.Wallet to R.string.plus_benefit_accounts, Glyphs.Grid to R.string.plus_benefit_subcategories,
         Glyphs.Palette to R.string.plus_benefit_theme,
         Glyphs.Stats to R.string.plus_benefit_charts, Glyphs.Plans to R.string.plus_benefit_plans, Glyphs.Search to R.string.plus_benefit_search,
+        Glyphs.Wand to R.string.plus_benefit_smart_budget,
         Glyphs.Photo to R.string.plus_benefit_photos, Glyphs.Table to R.string.plus_benefit_csv,
     )
     SubScreen(stringResource(R.string.settings_subscription), onBack) { padding ->

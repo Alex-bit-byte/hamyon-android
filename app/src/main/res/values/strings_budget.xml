@@ -19,7 +19,7 @@
     <string name="smart_basis_two">Есть только два полных месяца, поэтому рекомендация приблизительная.</string>
     <string name="smart_basis_one">Есть только один полный месяц, поэтому рекомендация приблизительная.</string>
     <string name="smart_rows_footer_usual">Отметьте, что нужно, и поправьте суммы. Мелкие и редкие траты собраны в «Остальное».</string>
-    <string name="smart_rows_footer_cut">Замок отмечает обязательную категорию: её лимит не уменьшается. Плановые платежи не режутся никогда.</string>
+    <string name="smart_rows_footer_cut">Замок отмечает обязательную категорию: её лимит не уменьшается. Плановые платежи не режутся никогда: если категория вся плановая, замок серый и закрыт.</string>
     <string name="smart_typical">обычно %1$s</string>
     <string name="smart_now">сейчас %1$s</string>
     <string name="smart_planned">плановые %1$s</string>

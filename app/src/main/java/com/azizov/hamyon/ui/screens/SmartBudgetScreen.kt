@@ -138,13 +138,21 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
                         item.coveredBy?.let { parts += stringResource(R.string.smart_wider, it) }
                         Text(parts.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (mode != BudgetMode.Usual && item.canBeCut) {
-                        // Касание замка просит посчитать лимит заново.
-                        IconButton(onClick = { flipped = if (item.id in flipped) flipped - item.id else flipped + item.id; typed = typed - item.id }, Modifier.size(32.dp)) {
+                    if (mode != BudgetMode.Usual) {
+                        // Замок у каждой строки. Где уменьшать нечего (всё плановое), он всегда закрыт, серый и не нажимается.
+                        val locked = !item.canBeCut || essential(item)
+                        IconButton(
+                            // Касание замка просит посчитать лимит заново.
+                            onClick = { flipped = if (item.id in flipped) flipped - item.id else flipped + item.id; typed = typed - item.id },
+                            Modifier.size(32.dp), enabled = item.canBeCut,
+                        ) {
                             Icon(
-                                if (essential(item)) Glyphs.Lock else Glyphs.LockOpen,
-                                contentDescription = stringResource(if (essential(item)) R.string.smart_essential else R.string.smart_reducible),
-                                tint = if (essential(item)) c.accent else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp),
+                                if (locked) Glyphs.Lock else Glyphs.LockOpen,
+                                contentDescription = stringResource(
+                                    if (!item.canBeCut) R.string.smart_all_planned else if (locked) R.string.smart_essential else R.string.smart_reducible,
+                                ),
+                                tint = if (locked && item.canBeCut) c.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (item.canBeCut) 1f else 0.5f),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }

@@ -1,6 +1,8 @@
 package com.azizov.hamyon.ui.components
 
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -50,7 +52,7 @@ fun TabScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
             )
         },
-        content = content,
+        content = { inner -> ClippedBelowHeader(inner, content) },
     )
 }
 
@@ -93,7 +95,7 @@ fun SubScreen(
         },
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
-        content = content,
+        content = { inner -> ClippedBelowHeader(inner, content) },
     )
     }
 }
@@ -119,3 +121,22 @@ private fun HeaderActions(actions: @Composable RowScope.() -> Unit) {
 
 private fun Modifier.androidx_clipBackground(shape: androidx.compose.ui.graphics.Shape, fill: Color, line: Color): Modifier =
     this.clip(shape).background(fill, shape).border(androidx.compose.foundation.BorderStroke(1.dp, line), shape)
+
+/**
+ * Содержимое под шапкой: при прокрутке оно скрывается по нижнему краю шапки, а не уезжает под строку состояния,
+ * как на главной. Сверху отступ 0, потому что список теперь и так начинается под шапкой.
+ */
+@Composable
+private fun ClippedBelowHeader(inner: PaddingValues, content: @Composable (PaddingValues) -> Unit) {
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().padding(top = inner.calculateTopPadding()).clipToBounds(),
+    ) {
+        content(
+            PaddingValues(
+                start = inner.calculateLeftPadding(direction), end = inner.calculateRightPadding(direction),
+                bottom = inner.calculateBottomPadding(),
+            ),
+        )
+    }
+}

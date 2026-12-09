@@ -38,6 +38,9 @@ class SavingsForecastTest {
         assertEquals(-300_00L, forecast.plannedOutside)
         assertEquals(4200_00L, forecast.remainder)
         assertEquals(840_00L, forecast.savings) // 20 % остатка
+        assertEquals(840_00L / forecast.daysLeft, forecast.savingsFor(1))
+        assertEquals(840_00L * 7 / forecast.daysLeft, forecast.savingsFor(7))
+        assertEquals(840_00L, forecast.savingsFor(Int.MAX_VALUE))
     }
 
     @Test fun aPaymentAlsoInsideABudgetCountsOnce() {

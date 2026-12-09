@@ -111,8 +111,11 @@ class StatisticsViewModel(mode: PeriodMode) : ViewModel() {
 
 /** Сколько можно отложить на цели: остаток после всех обязательств и доля от него (как `SavingsCard` на iPhone). */
 @Composable
-private fun SavingsCard(forecast: com.azizov.hamyon.logic.BalanceForecast, currency: String) {
+private fun SavingsCard(forecast: com.azizov.hamyon.logic.BalanceForecast, currency: String, month: Boolean) {
     val c = HamyonTheme.colors
+    // На сколько дней показывать «Можно отложить»: день, неделя или весь остаток периода.
+    var span by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(Int.MAX_VALUE) }
+    val spans = listOf(1 to R.string.savings_per_day, 7 to R.string.savings_per_week, Int.MAX_VALUE to if (month) R.string.savings_per_month else R.string.savings_per_period)
     Card(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.savings_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,9 +129,16 @@ private fun SavingsCard(forecast: com.azizov.hamyon.logic.BalanceForecast, curre
         androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 10.dp))
         AmountLine(stringResource(R.string.savings_remainder), forecast.remainder, currency, if (forecast.remainder < 0) c.expense else androidx.compose.ui.graphics.Color.Unspecified)
         if (forecast.savings > 0) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                spans.forEachIndexed { i, (days, title) ->
+                    SegmentedButton(selected = span == days, onClick = { span = days }, shape = SegmentedButtonDefaults.itemShape(i, spans.size)) {
+                        Text(stringResource(title), maxLines = 1, fontSize = 13.sp)
+                    }
+                }
+            }
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.savings_can_put_aside), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                MoneyText(forecast.savings, currency, color = c.income, fontSize = 20f, weight = FontWeight.Bold)
+                MoneyText(forecast.savingsFor(span), currency, color = c.income, fontSize = 20f, weight = FontWeight.Bold)
             }
             Text(
                 stringResource(R.string.savings_share_note, Math.round(com.azizov.hamyon.logic.BalanceForecast.SAVINGS_SHARE * 100).toInt()),
@@ -203,7 +213,7 @@ fun StatisticsScreen() {
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp + com.azizov.hamyon.ui.components.LocalBarInset.current),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
@@ -264,7 +274,7 @@ private fun BalancePage(book: Book, period: Period, ids: Set<Id>?) {
                 HeroAmount(stringResource(R.string.forecast_end_period), forecast.end, book.baseCurrency) { ChangeBadge(forecast.end, forecast.now) }
                 Text(stringResource(R.string.forecast_note, forecast.daysLeft), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
-            SavingsCard(forecast, book.baseCurrency)
+            SavingsCard(forecast, book.baseCurrency, period.mode == PeriodMode.Month)
         }
         Card(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

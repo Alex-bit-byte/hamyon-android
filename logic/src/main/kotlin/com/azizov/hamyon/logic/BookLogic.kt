@@ -353,6 +353,9 @@ class BalanceForecast(
     /** Сколько из остатка предлагается отложить на цели. */
     val savings: Minor get() = if (remainder > 0) Math.floor(remainder.toDouble() * SAVINGS_SHARE).toLong() else 0
 
+    /** Доля `savings`, приходящаяся на `days` дней из оставшихся; вниз, чтобы не обещать лишнего. */
+    fun savingsFor(days: Int): Minor = if (days >= daysLeft) savings else savings * days / daysLeft
+
     companion object {
         /** Доля остатка, которую предлагается отложить на цели; остальное остаётся запасом. */
         const val SAVINGS_SHARE = 0.2

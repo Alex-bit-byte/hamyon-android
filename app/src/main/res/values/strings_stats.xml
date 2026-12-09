@@ -43,6 +43,10 @@
     <string name="savings_uncovered">Остальные траты вне бюджетов</string>
     <string name="savings_remainder">Остаток</string>
     <string name="savings_can_put_aside">Можно отложить</string>
+    <string name="savings_per_day">В день</string>
+    <string name="savings_per_week">В неделю</string>
+    <string name="savings_per_month">За месяц</string>
+    <string name="savings_per_period">За период</string>
     <string name="savings_share_note">Это %1$d %% остатка: остальное остаётся запасом на непредвиденное.</string>
     <string name="savings_nothing">Откладывать пока нечего: платежи, долги и бюджеты уже больше остатка на счетах.</string>
     <string name="savings_footer">В бюджеты входят плановые платежи, которые лежат внутри них, поэтому они не показаны отдельно и не считаются дважды. Доходы вне плановых платежей и деньги, которые должны вам, не учитываются.</string>

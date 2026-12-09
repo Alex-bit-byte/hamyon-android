@@ -147,7 +147,7 @@ fun RecordsScreen() {
         LazyColumn(
             Modifier.fillMaxWidth().dismissInputOnTap(),
             state = listState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp + com.azizov.hamyon.ui.components.LocalBarInset.current),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {

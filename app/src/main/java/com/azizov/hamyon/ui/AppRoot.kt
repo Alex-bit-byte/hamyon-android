@@ -54,6 +54,10 @@ import androidx.navigation.navArgument
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.AppearanceMode
 import com.azizov.hamyon.ui.components.AppBackground
+import com.azizov.hamyon.ui.components.glass
+import com.kyant.backdrop.backdrops.layerBackdrop
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import com.azizov.hamyon.ui.format.MoneyFormat
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.screens.AccountDetailScreen
@@ -149,86 +153,39 @@ private fun MainNavigation() {
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalNavigator provides navigator) {
-        AppBackground {
-            Scaffold(
-                containerColor = Color.Transparent,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                bottomBar = { if (isTab) FloatingTabBar(nav, route) { navigator.openRecord(null, "expense", null) } },
-            ) { padding ->
-                Graph(nav, navigator, padding, isTab)
+        val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+        val barInset = 76.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        // Содержимое и фон записываются в слой, а панель вкладок лежит поверх и рисует стекло из этого слоя.
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                AppBackground {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.azizov.hamyon.ui.components.LocalBarInset provides if (isTab) barInset else 0.dp,
+                    ) {
+                        Graph(nav, navigator, PaddingValues(0.dp), isTab)
+                    }
+                }
             }
-        }
-    }
-}
-
-/**
- * Плавающая панель вкладок, как на iPhone: таблетка с четырьмя вкладками и отдельная круглая кнопка «+»,
- * на полупрозрачной подложке с тонкой линией.
- */
-@Composable
-private fun FloatingTabBar(nav: NavHostController, route: String?, onAdd: () -> Unit) {
-    val c = com.azizov.hamyon.ui.theme.HamyonTheme.colors
-    val glass = c.card.copy(alpha = 0.92f)
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
-    androidx.compose.foundation.layout.Row(
-        Modifier
-            .fillMaxWidth()
-            .androidx_navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-    ) {
-        androidx.compose.foundation.layout.Row(
-            Modifier
-                .weight(1f)
-                .shadow(8.dp, pill, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
-                .clip(pill)
-                .background(glass)
-                .border(androidx.compose.foundation.BorderStroke(1.dp, c.stroke), pill)
-                .padding(4.dp),
-        ) {
-            Destination.entries.forEach { destination ->
-                val selected = route == destination.route
-                androidx.compose.foundation.layout.Column(
-                    Modifier
-                        .weight(1f)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
-                        .background(if (selected) c.accent.copy(alpha = 0.18f) else Color.Transparent)
-                        .clickable {
-                            nav.navigate(destination.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                        .padding(vertical = 8.dp),
-                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                ) {
-                    Icon(destination.icon, contentDescription = null, tint = if (selected) c.accent else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        stringResource(destination.title), fontSize = 11.sp, maxLines = 1,
-                        color = if (selected) c.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
-                    )
+            if (isTab) {
+                androidx.compose.runtime.CompositionLocalProvider(com.azizov.hamyon.ui.components.LocalBackdrop provides backdrop) {
+                    androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+                        GlassTabBar(
+                            selectedIndex = Destination.entries.indexOfFirst { it.route == route }.coerceAtLeast(0),
+                            onSelect = { index ->
+                                nav.navigate(Destination.entries[index].route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onAdd = { navigator.openRecord(null, "expense", null) },
+                        )
+                    }
                 }
             }
         }
-        androidx.compose.foundation.layout.Box(
-            Modifier
-                .shadow(8.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
-                .size(60.dp)
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(glass)
-                .border(androidx.compose.foundation.BorderStroke(1.dp, c.stroke), androidx.compose.foundation.shape.CircleShape)
-                .clickable(onClick = onAdd),
-            contentAlignment = androidx.compose.ui.Alignment.Center,
-        ) {
-            Icon(com.azizov.hamyon.ui.format.Glyphs.Plus, contentDescription = stringResource(R.string.new_record), tint = c.accent, modifier = Modifier.size(28.dp))
-        }
     }
 }
-
-private fun Modifier.androidx_navigationBarsPadding(): Modifier = this.navigationBarsPadding()
 
 private val sheetRoutes = listOf(
     "record", "accountForm", "budgetForm", "plannedForm", "goalForm", "goalMoney", "debtForm", "repayment",

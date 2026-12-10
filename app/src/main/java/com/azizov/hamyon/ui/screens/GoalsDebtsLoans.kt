@@ -1,5 +1,11 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import com.azizov.hamyon.ui.components.PillSegments
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
@@ -22,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -143,8 +148,8 @@ fun GoalsScreen(onBack: () -> Unit) {
                                     },
                                     SwipeAction(stringResource(R.string.delete), Glyphs.Trash, c.expense) { deleting = goal },
                                 )
-                                GoalState.Active -> listOf(SwipeAction(stringResource(R.string.goal_pause), Glyphs.Pause, c.loan) { container.store.save(goal.copy(state = GoalState.Paused)) })
-                                GoalState.Paused -> listOf(SwipeAction(stringResource(R.string.goal_resume), Glyphs.Play, c.income) { container.store.save(goal.copy(state = GoalState.Active)) })
+                                GoalState.Active -> listOf(SwipeAction(stringResource(R.string.goal_pause), Glyphs.Pause, c.loan) { container.store.save(goal.copy(state = GoalState.Paused)) }, deleteSwipe { deleting = goal })
+                                GoalState.Paused -> listOf(SwipeAction(stringResource(R.string.goal_resume), Glyphs.Play, c.income) { container.store.save(goal.copy(state = GoalState.Active)) }, deleteSwipe { deleting = goal })
                             }
                             Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
                                 SwipeActionRow(leading = if (state == GoalState.Reached) emptyList() else listOf(deposit), trailing = trailing, fullSwipe = false) {
@@ -156,7 +161,7 @@ fun GoalsScreen(onBack: () -> Unit) {
                                         }
                                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             if (state != GoalState.Reached) {
-                                                if (goal.saved > 0) OutlinedButton(onClick = { nav.openRoute("goalMoney/${goal.id}?withdraw=true") }) { Text(stringResource(R.string.goal_withdraw)) }
+                                                if (goal.saved > 0) Button(onClick = { nav.openRoute("goalMoney/${goal.id}?withdraw=true") }, colors = ButtonDefaults.buttonColors(containerColor = c.stroke, contentColor = MaterialTheme.colorScheme.onSurface)) { Text(stringResource(R.string.goal_withdraw)) }
                                                 Button(onClick = { nav.openRoute("goalMoney/${goal.id}?withdraw=false") }, colors = ButtonDefaults.buttonColors(containerColor = c.savingsButton, contentColor = androidx.compose.ui.graphics.Color.White)) {
                                                     Icon(Glyphs.Plus, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.goal_deposit))
                                                 }
@@ -236,10 +241,10 @@ fun GoalMoneyScreen(id: String, withdrawStart: Boolean, onBack: () -> Unit) {
         onBack()
     }, saveLabel = stringResource(R.string.done)) {
         FormSection {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                SegmentedButton(!withdrawing, { withdrawing = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.goal_deposit)) }
-                SegmentedButton(withdrawing, { withdrawing = true }, SegmentedButtonDefaults.itemShape(1, 2), enabled = goal.saved > 0) { Text(stringResource(R.string.goal_withdraw)) }
-            }
+            PillSegments(
+                listOf(stringResource(R.string.goal_deposit), stringResource(R.string.goal_withdraw)), if (withdrawing) 1 else 0,
+                Modifier.padding(vertical = 6.dp), enabled = { it == 0 || goal.saved > 0 },
+            ) { withdrawing = it == 1 }
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.savingsButton, stringResource(R.string.goal_amount), Modifier.padding(vertical = 6.dp), autoActivate = true)
             DropdownRow(
                 stringResource(if (withdrawing) R.string.goal_to_account else R.string.goal_from_account),
@@ -272,6 +277,10 @@ fun DebtsScreen(onBack: () -> Unit) {
     val add = { if (container.entitlements.canAdd(PlusFeature.Debts, book)) nav.openRoute("debtForm?id=") else nav.paywall("Debts") }
     val active = book.debts.filter { it.state == DebtState.Active }
     val closed = book.debts.filter { it.state != DebtState.Active }
+    var deleting by remember { mutableStateOf<Debt?>(null) }
+    deleting?.let { debt ->
+        ConfirmDialog(stringResource(R.string.debt_delete_title), stringResource(R.string.debt_delete_message), stringResource(R.string.delete), { container.store.deleteDebt(debt.id) }, { deleting = null })
+    }
     ListScreen(stringResource(R.string.plans_debts), onBack, add) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (book.debts.isEmpty()) item {
@@ -284,12 +293,26 @@ fun DebtsScreen(onBack: () -> Unit) {
                 val list = active.filter { it.direction == direction }
                 if (list.isNotEmpty()) {
                     item { Text(debtDirectionTitle(direction), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    item { Card(Modifier.fillMaxWidth()) { list.forEach { DebtRow(it, book) { nav.openRoute("debt/${it.id}") } } } }
+                    item { DebtsCard(list, book, { deleting = it }) { nav.openRoute("debt/${it.id}") } }
                 }
             }
             if (closed.isNotEmpty()) {
                 item { Text(stringResource(R.string.debt_closed_section), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                item { Card(Modifier.fillMaxWidth()) { closed.forEach { DebtRow(it, book) { nav.openRoute("debt/${it.id}") } } } }
+                item { DebtsCard(closed, book, { deleting = it }) { nav.openRoute("debt/${it.id}") } }
+            }
+        }
+    }
+}
+
+/** Долги одной карточкой; каждую строку можно смахнуть влево. */
+@Composable
+private fun DebtsCard(debts: List<Debt>, book: com.azizov.hamyon.logic.Book, onDelete: (Debt) -> Unit, onOpen: (Debt) -> Unit) {
+    Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+        debts.forEach { debt ->
+            androidx.compose.runtime.key(debt.id) {
+                SwipeActionRow(trailing = listOf(deleteSwipe { onDelete(debt) })) {
+                    Box(Modifier.padding(horizontal = 16.dp)) { DebtRow(debt, book) { onOpen(debt) } }
+                }
             }
         }
     }
@@ -389,9 +412,7 @@ fun DebtForm(id: String, onBack: () -> Unit) {
     }
     FormScreen(stringResource(if (existing == null) R.string.debt_new else R.string.debt_edit), onBack, onSave = ::save) {
         FormSection {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                DebtDirection.entries.forEachIndexed { i, d -> SegmentedButton(draft.direction == d, { draft = draft.copy(direction = d) }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(debtDirectionTitle(d)) } }
-            }
+            PillSegments(DebtDirection.entries.map { debtDirectionTitle(it) }, draft.direction.ordinal, Modifier.padding(vertical = 6.dp)) { draft = draft.copy(direction = DebtDirection.entries[it]) }
             TextFieldRow(draft.person, { draft = draft.copy(person = it) }, stringResource(R.string.debt_person), autoFocus = existing == null, placeholder = stringResource(R.string.debt_person_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.loan, stringResource(R.string.debt_amount), Modifier.padding(vertical = 6.dp))
             DropdownRow(
@@ -447,6 +468,10 @@ fun LoansScreen(onBack: () -> Unit) {
     val c = HamyonTheme.colors
     val fmt = LocalMoneyFormat.current
     val add = { if (container.entitlements.canAdd(PlusFeature.Loans, book)) nav.openRoute("loanForm?id=") else nav.paywall("Loans") }
+    var deleting by remember { mutableStateOf<com.azizov.hamyon.logic.Loan?>(null) }
+    deleting?.let { loan ->
+        ConfirmDialog(stringResource(R.string.loan_delete_title, loan.name), stringResource(R.string.loan_delete_message), stringResource(R.string.delete), { container.store.deleteLoan(loan.id) }, { deleting = null })
+    }
     ListScreen(stringResource(R.string.plans_loans), onBack, add) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (book.allLoans.isEmpty()) item {
@@ -459,7 +484,8 @@ fun LoansScreen(onBack: () -> Unit) {
                 item(key = loan.id) {
                     val summary = book.summary(loan)
                     val currency = book.currencyOf(loan.accountID)
-                    Card(Modifier.fillMaxWidth(), onClick = { nav.openRoute("loan/${loan.id}") }) {
+                    SwipeDeleteCard(onDelete = { deleting = loan }) {
+                    Column(Modifier.fillMaxWidth().clickable { nav.openRoute("loan/${loan.id}") }.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             IconBadge("percent", tagColor(loan.color), 38.dp)
                             Column(Modifier.weight(1f)) {
@@ -479,6 +505,7 @@ fun LoansScreen(onBack: () -> Unit) {
                                 Text(fmt.money(next.payment, currency), fontWeight = FontWeight.SemiBold)
                             }
                         }
+                    }
                     }
                 }
             }
@@ -501,9 +528,12 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
     SubScreen(loan.name, onBack, actions = { ActionButton(onClick = { nav.openRoute("loanForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Card(Modifier.fillMaxWidth()) {
-                    HeroAmount(stringResource(R.string.loan_remaining), summary.remaining, currency)
-                    ProgressBar(summary.progress, tagColor(loan.color), Modifier.padding(vertical = 8.dp))
+                com.azizov.hamyon.ui.components.HeroCard(stringResource(R.string.loan_remaining), summary.remaining, currency) {
+                    Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f))) {
+                        Box(Modifier.fillMaxWidth(summary.progress.coerceIn(0.0, 1.0).toFloat()).height(7.dp).background(androidx.compose.ui.graphics.Color.White))
+                    }
+                }
+                Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         AmountLine(stringResource(R.string.loan_paid_principal), summary.paidPrincipal, currency, c.income)
                         AmountLine(stringResource(R.string.loan_paid_interest), summary.paidInterest, currency)
@@ -518,7 +548,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
                     Card(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.loan_next_payment) + " · " + dayTitle(androidx.compose.ui.platform.LocalContext.current, next.date), fontWeight = FontWeight.SemiBold)
                         MoneyText(next.payment, currency, fontSize = 22f, weight = FontWeight.Bold, modifier = Modifier.padding(vertical = 6.dp))
-                        Button(onClick = { container.store.payNextInstallment(loan.id); container.inbox.dismiss(NoticeTarget.Loan(loan.id)) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.loan_payment_record)) }
+                        Button(onClick = { container.store.payNextInstallment(loan.id); container.inbox.dismiss(NoticeTarget.Loan(loan.id)) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.loan_payment_record)) }
                         TextButton(onClick = { nav.openRoute("loanExtra/$id") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.loan_extra)) }
                     }
                 }

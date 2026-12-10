@@ -182,26 +182,16 @@ fun RecordRow(
 fun AccountTile(account: Account, balance: Minor, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = HamyonTheme.colors
     val fmt = LocalMoneyFormat.current
-    val tint = tagColor(account.color)
-    Card(modifier, onClick = onClick, padding = androidx.compose.foundation.layout.PaddingValues(start = 22.dp, top = 14.dp, end = 14.dp, bottom = 14.dp)) {
+    Card(modifier, onClick = onClick, radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Box {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = (-14).dp)
-                    .width(4.dp)
-                    .height(44.dp)
-                    .clip(CircleShape)
-                    .background(tint),
-            )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AccountBadge(account, 28.dp)
-                    Text(account.name, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    AccountBadge(account, 34.dp)
+                    Text(account.name, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (account.excludedFromStats) Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
-                    fmt.money(balance, account.currency), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    fmt.money(balance, account.currency), fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -214,7 +204,7 @@ fun AccountTile(account: Account, balance: Minor, modifier: Modifier = Modifier,
 fun AccountBadge(account: Account, size: androidx.compose.ui.unit.Dp = 36.dp) {
     val tint = tagColor(account.color)
     Box(
-        Modifier.width(size).height(size).clip(CircleShape).background(tint.copy(alpha = 0.18f)),
+        Modifier.width(size).height(size).clip(CircleShape).background(tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
     ) { androidx.compose.material3.Icon(IconCatalog.accountKind(account.kind), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f)) }
 }

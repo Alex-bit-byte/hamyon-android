@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.fabSurface
+import com.azizov.hamyon.ui.components.PillSegments
 import kotlinx.coroutines.launch
 import com.azizov.hamyon.logic.applyRates
 import com.azizov.hamyon.ui.components.ActionButton
@@ -148,6 +150,7 @@ fun NavGraphBuilder.SettingsRoutes(nav: NavHostController) {
     composable("settings/security") { SecuritySettings(back) }
     composable("settings/data") { DataManager(back) }
     composable("settings/about") { AboutScreen(back) }
+    composable("settings/quick") { QuickAccessScreen(back) }
     composable("accountForm?id={id}", listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" })) {
         AccountForm(it.arguments?.getString("id").orEmpty(), back)
     }
@@ -237,6 +240,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Item(stringResource(R.string.settings_general), "slider.horizontal.3", tagColor(1), route = "settings/general")
                 Item(stringResource(R.string.settings_home), "square.grid.2x2.fill", tagColor(2), stringResource(R.string.settings_widgets), "widgets")
                 Item(stringResource(R.string.settings_theme), "paintpalette", c.accent, colorTitle(settings.themeColor), "settings/theme")
+                Item(stringResource(R.string.quick_access), "bolt.fill", tagColor(4), stringResource(R.string.quick_access_value), "settings/quick")
             }
             FormSection {
                 Item(stringResource(R.string.settings_accounts), "wallet.bifold", tagColor(0), book.accounts.size.toString(), "settings/accounts")
@@ -319,14 +323,9 @@ fun ThemeSettings(onBack: () -> Unit) {
             }
         }
         FormSection(title = stringResource(R.string.theme_mode)) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                AppearanceMode.entries.forEachIndexed { i, mode ->
-                    SegmentedButton(
-                        selected = settings.appearance == mode,
-                        onClick = { if (ent.allows(mode)) container.settings.update { it.copy(appearance = mode) } else nav.paywall("Theme") },
-                        shape = SegmentedButtonDefaults.itemShape(i, AppearanceMode.entries.size),
-                    ) { Text(appearanceTitle(mode), fontSize = 12.sp, maxLines = 1) }
-                }
+            PillSegments(AppearanceMode.entries.map { appearanceTitle(it) }, settings.appearance.ordinal, Modifier.padding(vertical = 8.dp)) { i ->
+                val mode = AppearanceMode.entries[i]
+                if (ent.allows(mode)) container.settings.update { it.copy(appearance = mode) } else nav.paywall("Theme")
             }
         }
     }
@@ -440,7 +439,9 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
         account.name, onBack,
         actions = { ActionButton(onClick = { nav.openRoute("accountForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } },
         floatingActionButton = {
-            androidx.compose.material3.FloatingActionButton(onClick = { nav.openRecord(null, "expense", id) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
+            Box(Modifier.size(62.dp).fabSurface().clickable { nav.openRecord(null, "expense", id) }, contentAlignment = Alignment.Center) {
+                Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add), tint = Color.White, modifier = Modifier.size(30.dp))
+            }
         },
     ) { padding ->
         androidx.compose.foundation.lazy.LazyColumn(
@@ -449,18 +450,23 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Card(Modifier.fillMaxWidth(), onClick = { nav.openRoute("accountForm?id=$id") }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        AccountBadge(account, 40.dp)
-                        Column {
-                            Text(accountKindTitle(account.kind), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (account.excludedFromStats) Text(stringResource(R.string.not_in_stats), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.azizov.hamyon.ui.components.HeroCard(
+                    stringResource(R.string.balance), book.balance(accountId), account.currency,
+                    Modifier.clickable { nav.openRoute("accountForm?id=$id") },
+                    header = {
+                        Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+                                Icon(com.azizov.hamyon.ui.format.IconCatalog.accountKind(account.kind), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                            }
+                            Text(accountKindTitle(account.kind), color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
-                    }
-                    HeroAmount(stringResource(R.string.balance), book.balance(accountId), account.currency, Modifier.padding(top = 8.dp))
-                    if (account.currency != book.baseCurrency) {
-                        Text("≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    },
+                ) {
+                    val note = listOfNotNull(
+                        if (account.currency != book.baseCurrency) "≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency) else null,
+                        if (account.excludedFromStats) stringResource(R.string.not_in_stats) else null,
+                    ).joinToString(" · ")
+                    if (note.isNotEmpty()) Text(note, fontSize = 13.sp, color = Color.White.copy(alpha = 0.82f))
                 }
             }
             item { PeriodBar(period, { period = it }) }
@@ -738,10 +744,7 @@ fun CategoriesManager(onBack: () -> Unit) {
         actions = { ActionButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=") }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } },
     ) { padding ->
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(kind == CategoryKind.Expense, { kind = CategoryKind.Expense }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.categories_expense)) }
-                SegmentedButton(kind == CategoryKind.Income, { kind = CategoryKind.Income }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.categories_income)) }
-            }
+            PillSegments(listOf(stringResource(R.string.categories_expense), stringResource(R.string.categories_income)), if (kind == CategoryKind.Expense) 0 else 1) { kind = if (it == 0) CategoryKind.Expense else CategoryKind.Income }
             book.topCategories(kind).forEach { category ->
                 FormSection {
                     ListRow(
@@ -877,12 +880,9 @@ fun TemplateForm(id: String, onBack: () -> Unit) {
     }) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                RecordType.entries.forEachIndexed { i, t ->
-                    SegmentedButton(draft.type == t, { draft = draft.copy(type = t, categoryID = if (t == RecordType.Transfer) null else draft.categoryID) }, SegmentedButtonDefaults.itemShape(i, 3)) {
-                        Text(com.azizov.hamyon.ui.components.recordTypeTitle(t), fontSize = 13.sp)
-                    }
-                }
+            PillSegments(RecordType.entries.map { com.azizov.hamyon.ui.components.recordTypeTitle(it) }, draft.type.ordinal, Modifier.padding(vertical = 6.dp)) { i ->
+                val t = RecordType.entries[i]
+                draft = draft.copy(type = t, categoryID = if (t == RecordType.Transfer) null else draft.categoryID)
             }
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.amount), Modifier.padding(vertical = 6.dp))
         }

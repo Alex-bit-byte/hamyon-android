@@ -49,6 +49,8 @@ fun Modifier.glass(
         backdrop = backdrop,
         shape = { shape },
         layerBlock = layerBlock,
+        // Кант еле заметный: яркий выбивается на тёмном фоне.
+        highlight = { com.kyant.backdrop.highlight.Highlight.Default.copy(alpha = 0.25f) },
         effects = {
             vibrancy()
             blur(28f.dp.toPx())

@@ -23,3 +23,8 @@ service-account*.json
 
 # Android Studio создаёт файл с выбором JDK 25, который подвешивает сборку (скачивает JDK)
 gradle/gradle-daemon-jvm.properties
+
+# Макеты: в репозитории генератор и тёмные картинки, остальное получается из него
+design/redesign/*.html
+design/redesign/*.png
+!design/redesign/*-temnaya.png

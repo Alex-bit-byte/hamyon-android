@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.BorderStroke
@@ -42,33 +43,10 @@ import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import kotlin.math.abs
 
-/**
- * Мягкий градиент с двумя бледными цветными пятнами, общий для всех экранов.
- * Фон рисуется в отдельном слое и кэшируется: при прокрутке содержимого он не перерисовывается заново
- * (три градиента на весь экран на каждый кадр давали заметные рывки).
- */
+/** Ровный фон, общий для всех экранов. */
 @Composable
 fun AppBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val c = HamyonTheme.colors
-    val glow = if (c.black) 0.15f else 1f
-    Box(modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithCache {
-                    val base = Brush.verticalGradient(listOf(c.top, c.bottom))
-                    val spotOne = Brush.radialGradient(listOf(c.accent.copy(alpha = 0.22f * glow), Color.Transparent), center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 1100f)
-                    val spotTwo = Brush.radialGradient(listOf(c.balance.copy(alpha = 0.14f * glow), Color.Transparent), center = androidx.compose.ui.geometry.Offset(1400f, 2600f), radius = 1300f)
-                    onDrawBehind {
-                        drawRect(base)
-                        drawRect(spotOne)
-                        drawRect(spotTwo)
-                    }
-                },
-        )
-        content()
-    }
+    Box(modifier.fillMaxSize().background(HamyonTheme.colors.top)) { content() }
 }
 
 /** Карточка: скруглённая, с тонкой линией, как на iPhone. */
@@ -77,15 +55,19 @@ fun Card(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
+    radius: Dp = 26.dp,
+    color: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val c = HamyonTheme.colors
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(radius)
+    val shade = Color(0x33203A5A)
     Column(
         modifier
+            // Тень только в светлой теме: на тёмном фоне карточки отделяет сам цвет.
+            .then(if (c.dark) Modifier else Modifier.shadow(5.dp, shape, ambientColor = shade, spotColor = shade))
             .clip(shape)
-            .background(c.card, shape)
-            .border(BorderStroke(1.dp, c.stroke), shape)
+            .background(color ?: c.card, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
     ) { content() }
@@ -98,7 +80,7 @@ fun IconBadge(icon: String, tint: Color, size: Dp = 36.dp, modifier: Modifier = 
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(tint.copy(alpha = 0.18f)),
+            .background(tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f))
@@ -155,14 +137,14 @@ fun ProgressBar(value: Double, tint: Color, modifier: Modifier = Modifier, warnA
     Box(
         modifier
             .fillMaxWidth()
-            .height(8.dp)
+            .height(7.dp)
             .clip(CircleShape)
-            .background(tint.copy(alpha = 0.16f)),
+            .background(c.stroke),
     ) {
         Box(
             Modifier
                 .fillMaxWidth(value.coerceIn(0.0, 1.0).toFloat())
-                .height(8.dp)
+                .height(7.dp)
                 .clip(CircleShape)
                 .background(color),
         )
@@ -191,15 +173,16 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
     }
 }
 
-/** Крупная сумма с подписью, как «Общий баланс» на главной. */
+/** Крупная сумма с подписью: копейки и валюта помельче. */
 @Composable
 fun HeroAmount(caption: String, amount: Minor, currency: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            Text(caption, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            MoneyText(
-                amount, currency, fontSize = 34f, weight = FontWeight.Bold,
-                color = if (amount < 0) HamyonTheme.colors.expense else MaterialTheme.colorScheme.onSurface,
+            Text(caption, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SplitAmount(
+                LocalMoneyFormat.current.money(amount, currency), 32.sp,
+                if (amount < 0) HamyonTheme.colors.expense else MaterialTheme.colorScheme.onSurface,
+                MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         trailing()

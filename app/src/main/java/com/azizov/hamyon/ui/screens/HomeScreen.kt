@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -133,7 +138,7 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
         ) {
             item { BankProblemBanner(onFix = { nav.openRoute("settings/bank") }) }
             item {
-                HeroAmount(stringResource(R.string.total_balance), book.totalBalance(), book.baseCurrency)
+                com.azizov.hamyon.ui.components.HeroCard(stringResource(R.string.total_balance), book.totalBalance(), book.baseCurrency)
             }
             item { AccountsGrid(book, onOpenAccount, onAddAccount) }
             items(book.widgets) { widget -> WidgetCard(widget, book, onTab) }
@@ -171,19 +176,27 @@ private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit
                     if (account != null) {
                         AccountTile(account, book.balance(account.id), Modifier.weight(1f)) { onOpen(account.id.toString()) }
                     } else {
-                        Column(
+                        // Высоту берёт у невидимой копии обычной плитки, чтобы «+ Счёт» был вровень с остальными.
+                        Box(
                             Modifier
                                 .weight(1f)
-                                .heightIn(min = 96.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(c.accent.copy(alpha = 0.08f))
-                                .border(BorderStroke(1.5.dp, c.accent.copy(alpha = 0.5f)), RoundedCornerShape(20.dp))
-                                .clickable(onClick = onAdd),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(c.soft)
+                                .border(BorderStroke(1.5.dp, c.accent), RoundedCornerShape(22.dp)),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add_account), tint = c.accent, modifier = Modifier.size(28.dp))
-                            Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
+                            if (accounts.isNotEmpty()) {
+                                Box(Modifier.alpha(0f).clearAndSetSemantics {}) { AccountTile(accounts.first(), 0L, Modifier.fillMaxWidth()) {} }
+                            } else {
+                                Spacer(Modifier.heightIn(min = 90.dp))
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(28.dp))
+                                Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
+                            }
+                            // Нажатие ловит слой сверху: иначе его забирает невидимая копия плитки.
+                            val addLabel = stringResource(R.string.add_account)
+                            Box(Modifier.matchParentSize().clickable(onClick = onAdd).semantics { contentDescription = addLabel })
                         }
                     }
                 }
@@ -241,8 +254,14 @@ private fun BalanceTrendWidget(book: Book, month: Period) {
     val now = book.totalBalance()
     val forecast = remember(book) { book.forecast(range) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MoneyText(now, book.baseCurrency, fontSize = 22f, weight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) {
+                com.azizov.hamyon.ui.components.SplitAmount(
+                    com.azizov.hamyon.ui.format.LocalMoneyFormat.current.money(now, book.baseCurrency), 30.sp,
+                    if (now < 0) HamyonTheme.colors.expense else MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ChangeBadge(now, previous)
         }
         Text(stringResource(R.string.since_month_start), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

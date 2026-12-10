@@ -1,16 +1,15 @@
 package com.azizov.hamyon.ui
 
+import androidx.compose.ui.graphics.Color
+import com.azizov.hamyon.ui.components.fabSurface
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.horizontalDrag
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +48,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import com.azizov.hamyon.R
 import com.azizov.hamyon.ui.components.LocalBackdrop
 import com.azizov.hamyon.ui.components.glass
@@ -69,7 +75,7 @@ import kotlin.math.roundToInt
  * тянуть пальцем по панели, а при отпускании она встаёт на ближайшую вкладку.
  */
 @Composable
-fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) {
+fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -> Unit) {
     val c = HamyonTheme.colors
     val tabs = Destination.entries
     val count = tabs.size
@@ -79,7 +85,7 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.weight(1f).glass(pill).padding(4.dp)) {
+        Box(Modifier.weight(1f).glass(pill, tint = c.bar).padding(4.dp)) {
             BoxWithConstraints {
                 val density = LocalDensity.current
                 val tabWidthPx = with(density) { maxWidth.toPx() } / count
@@ -153,13 +159,13 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) 
                                     layerBlock = place,
                                     // В покое капля рисует только свой цвет: иначе сквозь неё виден нерасфокусированный экран.
                                     onDrawBackdrop = { drawBackdrop -> if (press.value > 0.05f) drawBackdrop() },
-                                    onDrawSurface = { drawRect(c.accent.copy(alpha = 0.18f)) },
+                                    onDrawSurface = { drawRect(c.soft.copy(alpha = 1f - 0.7f * press.value)) },
                                 ),
                             )
                         } else {
                             Box(
                                 Modifier.fillMaxHeight().width(dropWidth).graphicsLayer(place)
-                                    .clip(dropShape).background(c.accent.copy(alpha = 0.18f)),
+                                    .clip(dropShape).background(c.soft),
                             )
                         }
                     }
@@ -189,18 +195,71 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit) 
                 }
             }
         }
-        val source = remember { MutableInteractionSource() }
-        val pressed by source.collectIsPressedAsState()
-        val scale by animateFloatAsState(if (pressed) 1.18f else 1f, spring(0.55f, 500f), label = "plus")
-        Box(
-            Modifier
-                .size(60.dp)
-                .glass(CircleShape) { scaleX = scale; scaleY = scale }
-                .clip(CircleShape)
-                .clickable(interactionSource = source, indication = null, onClick = onAdd),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Glyphs.Plus, contentDescription = stringResource(R.string.new_record), tint = c.accent, modifier = Modifier.size(28.dp))
-        }
+        AddButton(onAdd, quick, onQuick)
+    }
+}
+
+/**
+ * «+»: нажатие открывает новую запись, удержание — быстрый доступ. Не отпуская палец, его ведут
+ * на нужную кнопку; если отпустить мимо, меню остаётся открытым и кнопки нажимаются обычным касанием.
+ */
+@Composable
+private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (pressed) 1.18f else 1f, spring(0.55f, 500f), label = "plus")
+    val add by rememberUpdatedState(onAdd)
+    val run by rememberUpdatedState(onQuick)
+    val haptic = LocalHapticFeedback.current
+    var topLeft by remember { mutableStateOf(Offset.Zero) }
+    val label = stringResource(R.string.new_record)
+    val menuLabel = stringResource(R.string.quick_access)
+
+    fun open() {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        quick.open = true
+    }
+
+    Box(
+        Modifier
+            .size(62.dp)
+            .onGloballyPositioned {
+                topLeft = it.positionInRoot()
+                quick.anchor = topLeft + Offset(it.size.width / 2f, it.size.height / 2f)
+            }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = label
+                onClick { add(); true }
+                onLongClick(menuLabel) { open(); true }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    pressed = true
+                    // true — отпустили сразу, false — жест забрали, null — держат: открываем меню.
+                    val tapped = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() != null }
+                    if (tapped == true) add()
+                    if (tapped == null) {
+                        open()
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            change.consume()
+                            val hit = quickHit(quick.anchor, topLeft + change.position)
+                            if (hit != quick.hovered) {
+                                if (hit != null) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                quick.hovered = hit
+                            }
+                            if (!change.pressed) break
+                        }
+                        quick.hovered?.let { quick.close(); run(it) }
+                    }
+                    pressed = false
+                }
+            }
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .fabSurface(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Glyphs.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
     }
 }

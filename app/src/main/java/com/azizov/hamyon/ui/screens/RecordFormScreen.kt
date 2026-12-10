@@ -291,7 +291,7 @@ class RecordFormViewModel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecordFormScreen(recordId: String, type: String, accountId: String, suggestionId: String = "", onClose: () -> Unit) {
+fun RecordFormScreen(recordId: String, type: String, accountId: String, suggestionId: String = "", pickTemplate: Boolean = false, onClose: () -> Unit) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
     val book by bookState()
@@ -311,6 +311,11 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
             }
         },
     )
+    // Новую запись приложение ведёт по шагам; исправление и запись по сообщению банка — одна форма.
+    if (vm.isNew && vm.suggestion == null) {
+        RecordWizard(vm, book, onClose, pickTemplate)
+        return
+    }
     val draft = vm.draft
     val c = HamyonTheme.colors
     var confirmDelete by remember { mutableStateOf(false) }
@@ -518,7 +523,7 @@ fun OutlinedAmountField(
 }
 
 @Composable
-private fun PhotoSection(vm: RecordFormViewModel) {
+internal fun PhotoSection(vm: RecordFormViewModel) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
     val context = LocalContext.current
@@ -681,7 +686,7 @@ fun LabelPickerDialog(selection: List<Id>, onChange: (List<Id>) -> Unit, onDismi
 
 /** Валюты платежа нет среди валют книги: добавить её с курсом из интернета или ввести курс вручную. */
 @Composable
-private fun MissingCurrencyCard(code: String, accountCurrency: String) {
+internal fun MissingCurrencyCard(code: String, accountCurrency: String) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
     val context = androidx.compose.ui.platform.LocalContext.current

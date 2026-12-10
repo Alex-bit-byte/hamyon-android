@@ -63,6 +63,8 @@ data class Settings(
     val lastSyncAt: Long = 0,
     /** Адрес аккаунта Google, с которым идёт синхронизация. */
     val syncAccount: String = "",
+    /** Кнопки быстрого доступа через запятую (см. QuickActions); пусто — рекомендуемые. */
+    val quickActions: String = "",
 )
 
 private object Keys {
@@ -92,6 +94,7 @@ private object Keys {
     val syncEnabled = booleanPreferencesKey("syncEnabled")
     val lastSync = androidx.datastore.preferences.core.longPreferencesKey("lastSyncAt")
     val syncAccount = stringPreferencesKey("syncAccount")
+    val quickActions = stringPreferencesKey("quickActions")
 }
 
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
@@ -131,6 +134,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 syncEnabled = p[Keys.syncEnabled] ?: d.syncEnabled,
                 lastSyncAt = p[Keys.lastSync] ?: d.lastSyncAt,
                 syncAccount = p[Keys.syncAccount] ?: d.syncAccount,
+                quickActions = p[Keys.quickActions] ?: d.quickActions,
             )
         }
     }
@@ -178,6 +182,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.syncEnabled] = next.syncEnabled
                 p[Keys.lastSync] = next.lastSyncAt
                 p[Keys.syncAccount] = next.syncAccount
+                p[Keys.quickActions] = next.quickActions
             }
         }
     }

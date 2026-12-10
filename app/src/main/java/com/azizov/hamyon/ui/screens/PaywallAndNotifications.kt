@@ -113,13 +113,6 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
     val message by container.billing.message.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { container.billing.connect() }
     val c = HamyonTheme.colors
-    val benefits = listOf(
-        Glyphs.Wallet to R.string.plus_benefit_accounts, Glyphs.Grid to R.string.plus_benefit_subcategories,
-        Glyphs.Palette to R.string.plus_benefit_theme,
-        Glyphs.Stats to R.string.plus_benefit_charts, Glyphs.Plans to R.string.plus_benefit_plans, Glyphs.Search to R.string.plus_benefit_search,
-        Glyphs.Wand to R.string.plus_benefit_smart_budget,
-        Glyphs.Photo to R.string.plus_benefit_photos, Glyphs.Table to R.string.plus_benefit_csv,
-    )
     SubScreen(stringResource(R.string.settings_subscription), onBack) { padding ->
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -127,22 +120,16 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                Text(stringResource(R.string.plus_title), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    com.azizov.hamyon.ui.components.BrandIcon(52.dp)
+                    Text(stringResource(R.string.plus_title), fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
+                }
                 if (feature != null) {
-                    Text(featureTitle(feature), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+                    Text(featureTitle(feature), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
                     Text(featureMessage(feature), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            item {
-                Card(Modifier.fillMaxWidth()) {
-                    benefits.forEach { (icon, text) ->
-                        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(icon, contentDescription = null, tint = HamyonTheme.colors.accent)
-                            Text(stringResource(text))
-                        }
-                    }
-                }
-            }
+            item { PlusBento() }
             item { Text(stringResource(R.string.plus_free_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (settings.plusPurchased) {
                 item { Text(stringResource(R.string.plus_active), fontWeight = FontWeight.SemiBold, color = c.income) }

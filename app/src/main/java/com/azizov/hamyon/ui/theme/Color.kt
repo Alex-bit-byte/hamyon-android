@@ -25,16 +25,30 @@ fun schemeOf(color: ThemeColor): SchemeColors = when (color) {
     ThemeColor.Yellow -> SchemeColors(c(0x9C7C1C), c(0xE8C85A), c(0xF4F0DE), c(0x1C1A11), c(0xEDE5C8), c(0x262216), c(0xFAF9F4), c(0x332E1F), c(0xE3DBBE), c(0x4D4630))
 }
 
+/** Акцент темы: в тёмной яркий, в светлой насыщенный. */
+fun accentOf(color: ThemeColor, dark: Boolean): Color = c(
+    when (color) {
+        ThemeColor.Green -> if (dark) 0x5DD39E else 0x2E9E6B
+        ThemeColor.Blue -> if (dark) 0x6EA8FF else 0x3B7DD8
+        ThemeColor.Purple -> if (dark) 0xA78BFA else 0x7C5CD6
+        ThemeColor.Pink -> if (dark) 0xF472B6 else 0xD4588A
+        ThemeColor.Orange -> if (dark) 0xFDA45C else 0xD9701F
+        ThemeColor.Teal -> if (dark) 0x2DD4BF else 0x0F9D96
+        ThemeColor.Red -> if (dark) 0xF87171 else 0xD64A3A
+        ThemeColor.Yellow -> if (dark) 0xFACC15 else 0x9C7C1C
+    },
+)
+
 /** Насыщенный цвет для заливки кнопок с белым текстом: следует цвету темы (reference/ios-design/AppTheme.swift, `strong`). */
 fun strongOf(color: ThemeColor): Color = when (color) {
-    ThemeColor.Green -> c(0x3F6B4B)
-    ThemeColor.Blue -> c(0x2F5C99)
-    ThemeColor.Purple -> c(0x5A3F94)
-    ThemeColor.Pink -> c(0xA33D66)
-    ThemeColor.Orange -> c(0xA8651F)
-    ThemeColor.Teal -> c(0x1F7A7A)
-    ThemeColor.Red -> c(0x9E3430)
-    ThemeColor.Yellow -> c(0x7A6010)
+    ThemeColor.Green -> c(0x278255)
+    ThemeColor.Blue -> c(0x2F6BC4)
+    ThemeColor.Purple -> c(0x6A4BC4)
+    ThemeColor.Pink -> c(0xB83F72)
+    ThemeColor.Orange -> c(0xB85F14)
+    ThemeColor.Teal -> c(0x0C857F)
+    ThemeColor.Red -> c(0xB83B2C)
+    ThemeColor.Yellow -> c(0x7F6410)
 }
 
 /** Цвета, которые экраны берут из темы по смыслу, а не пишут сами. */
@@ -46,6 +60,20 @@ class HamyonColors(
     val bottom: Color,
     val card: Color,
     val stroke: Color,
+    /** Плашка выбранного варианта в переключателе. */
+    val segment: Color,
+    /** Приглушённый текст: подписи, неактивные вкладки. */
+    val mute: Color,
+    /** Бледная подложка акцента: выбранная вкладка, «+ Счёт». */
+    val soft: Color,
+    /** Панель вкладок. */
+    val bar: Color,
+    /** Заливка кнопок «Записать», «Внести». */
+    val button: Color,
+    /** Градиент крупной плашки с суммой. */
+    val hero: List<Color>,
+    /** Градиент круглой «+». */
+    val fab: List<Color>,
     val black: Boolean,
     val dark: Boolean,
     val income: Color,
@@ -60,11 +88,27 @@ class HamyonColors(
 
 /** Цвета ярлыков счетов и категорий (индекс хранится в данных): reference/ios-design/Components.swift, AppColors. */
 object AppColors {
-    private val light = listOf(0x4C8561L, 0xB0703C, 0x5F7FA6, 0x8A6BB0, 0xA9833F, 0xBA6657, 0x4A9A9A, 0xC06A8C, 0x6E8B3D, 0x5B7488, 0x8C5A3C, 0x7A7A86)
-    private val dark = listOf(0x8FC5A0L, 0xE2A774, 0x9DB8DA, 0xBCA5DD, 0xD6B170, 0xE0897A, 0x7CCBC9, 0xE49DBB, 0xA9C67A, 0x9DB3C2, 0xC99878, 0xB4B4BE)
+    private val light = listOf(0x3E9A6BL, 0xCD7B35, 0x3B7DD8, 0x8A66C9, 0xC48A1E, 0xD9604E, 0x2FA3A0, 0xCE5C86, 0x6E9B2F, 0x5F7F9C, 0x9A6544, 0x8A8A99)
+    private val dark = light
     val count: Int get() = light.size
     fun color(index: Int, dark: Boolean): Color {
         val i = ((index % count) + count) % count
         return c(if (dark) this.dark[i] else light[i])
     }
 }
+
+/** Яркие заливки кнопок быстрого доступа: на всех темах на них читается белый значок. */
+fun quickColor(action: com.azizov.hamyon.logic.QuickAction): Color = c(
+    when (action) {
+        com.azizov.hamyon.logic.QuickAction.Expense -> 0xDC5845
+        com.azizov.hamyon.logic.QuickAction.Income -> 0x2E9E6B
+        com.azizov.hamyon.logic.QuickAction.Transfer -> 0x7C5CD6
+        com.azizov.hamyon.logic.QuickAction.Debt -> 0xC98A1B
+        com.azizov.hamyon.logic.QuickAction.Budget -> 0x0F9D96
+        com.azizov.hamyon.logic.QuickAction.Planned -> 0x5B7488
+        com.azizov.hamyon.logic.QuickAction.Goal -> 0x3B7DD8
+        com.azizov.hamyon.logic.QuickAction.Loan -> 0xC0443E
+        com.azizov.hamyon.logic.QuickAction.Account -> 0x4E9A66
+        com.azizov.hamyon.logic.QuickAction.Template -> 0x8C5A3C
+    },
+)

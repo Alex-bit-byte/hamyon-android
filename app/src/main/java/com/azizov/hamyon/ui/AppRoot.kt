@@ -155,6 +155,10 @@ private fun MainNavigation() {
     androidx.compose.runtime.CompositionLocalProvider(LocalNavigator provides navigator) {
         val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
         val barInset = 76.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val quick = remember { QuickMenuState() }
+        val settings by settingsState()
+        val quickActions = remember(settings.quickActions) { com.azizov.hamyon.logic.QuickActions.parse(settings.quickActions) }
+        LaunchedEffect(isTab) { if (!isTab) quick.close() }
         // Содержимое и фон записываются в слой, а панель вкладок лежит поверх и рисует стекло из этого слоя.
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
@@ -179,9 +183,12 @@ private fun MainNavigation() {
                                 }
                             },
                             onAdd = { navigator.openRecord(null, "expense", null) },
+                            quick = quick,
+                            onQuick = { runQuickAction(quickActions[it], container, navigator) },
                         )
                     }
                 }
+                QuickMenuOverlay(quick, quickActions) { runQuickAction(it, container, navigator) }
             }
         }
     }
@@ -266,12 +273,13 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
         }
         composable("widgets") { WidgetSettingsScreen(onBack = { nav.popBackStack() }) }
         composable(
-            "record?id={id}&type={type}&account={account}&suggestion={suggestion}",
+            "record?id={id}&type={type}&account={account}&suggestion={suggestion}&template={template}",
             listOf(
                 navArgument("id") { type = NavType.StringType; defaultValue = "" },
                 navArgument("type") { type = NavType.StringType; defaultValue = "" },
                 navArgument("account") { type = NavType.StringType; defaultValue = "" },
                 navArgument("suggestion") { type = NavType.StringType; defaultValue = "" },
+                navArgument("template") { type = NavType.StringType; defaultValue = "" },
             ),
         ) {
             RecordFormScreen(
@@ -279,6 +287,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
                 type = it.arguments?.getString("type").orEmpty(),
                 accountId = it.arguments?.getString("account").orEmpty(),
                 suggestionId = it.arguments?.getString("suggestion").orEmpty(),
+                pickTemplate = it.arguments?.getString("template") == "1",
                 onClose = { nav.popBackStack() },
             )
         }

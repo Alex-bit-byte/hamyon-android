@@ -133,7 +133,7 @@ fun PlanningScreen() {
             Triple(
                 stringResource(R.string.plans_goals),
                 if (active.isEmpty()) stringResource(R.string.goals_line_empty) else stringResource(R.string.goals_line_saved, fmt.money(active.sumOf { it.saved }, book.baseCurrency)),
-                "flag.fill" to c.savingsButton,
+                "flag.fill" to c.chart,
             )
         }
         PlanSection.Debts -> {

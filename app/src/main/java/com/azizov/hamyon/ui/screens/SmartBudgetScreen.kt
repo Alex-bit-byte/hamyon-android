@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.PillSegments
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,13 +108,7 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
             return@FormScreen
         }
         val modes = listOf(BudgetMode.Usual to R.string.smart_mode_usual, BudgetMode.Thrifty to R.string.smart_mode_thrifty, BudgetMode.Strict to R.string.smart_mode_strict)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            modes.forEachIndexed { index, (value, title) ->
-                SegmentedButton(selected = mode == value, onClick = { mode = value; typed = emptyMap() }, shape = SegmentedButtonDefaults.itemShape(index, modes.size)) {
-                    Text(stringResource(title), maxLines = 1)
-                }
-            }
-        }
+        PillSegments(modes.map { stringResource(it.second) }, modes.indexOfFirst { it.first == mode }) { mode = modes[it].first; typed = emptyMap() }
         val hint = stringResource(when (mode) { BudgetMode.Usual -> R.string.smart_hint_usual; BudgetMode.Thrifty -> R.string.smart_hint_thrifty; BudgetMode.Strict -> R.string.smart_hint_strict })
         val basis = stringResource(when (advice.months) { 3 -> R.string.smart_basis_three; 2 -> R.string.smart_basis_two; else -> R.string.smart_basis_one })
         FooterText("$hint $basis")

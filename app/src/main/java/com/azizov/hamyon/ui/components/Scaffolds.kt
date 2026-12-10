@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,10 +47,10 @@ fun TabScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(title, fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
                 actions = { HeaderActions(actions) },
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+                colors = headerColors(),
             )
         },
         content = { inner -> ClippedBelowHeader(inner, content) },
@@ -78,19 +79,23 @@ fun SubScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                title = { Text(title, maxLines = 1, fontSize = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (sheet) {
                         androidx.compose.material3.TextButton(onClick = onBack) { Text(stringResource(R.string.cancel)) }
                     } else {
-                        IconButton(onClick = onBack) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.padding(horizontal = 8.dp).size(42.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(com.azizov.hamyon.ui.theme.HamyonTheme.colors.card),
+                        ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                         }
                     }
                 },
                 actions = { HeaderActions(actions) },
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+                colors = headerColors(),
             )
         },
         bottomBar = bottomBar,
@@ -114,13 +119,20 @@ private fun HeaderActions(actions: @Composable RowScope.() -> Unit) {
     androidx.compose.foundation.layout.Row(
         Modifier
             .padding(end = 8.dp)
-            .androidx_clipBackground(pill, c.card.copy(alpha = 0.92f), c.stroke),
+            .clip(pill)
+            .background(c.card),
         verticalAlignment = Alignment.CenterVertically,
     ) { actions() }
 }
 
-private fun Modifier.androidx_clipBackground(shape: androidx.compose.ui.graphics.Shape, fill: Color, line: Color): Modifier =
-    this.clip(shape).background(fill, shape).border(androidx.compose.foundation.BorderStroke(1.dp, line), shape)
+/** Прозрачная шапка; значки того же цвета, что и заголовок. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun headerColors() = TopAppBarDefaults.topAppBarColors(
+    containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent,
+    actionIconContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+    navigationIconContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+)
 
 /**
  * Содержимое под шапкой: при прокрутке оно скрывается по нижнему краю шапки, а не уезжает под строку состояния,

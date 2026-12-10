@@ -1,0 +1,118 @@
+package com.azizov.hamyon.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.azizov.hamyon.logic.Minor
+import com.azizov.hamyon.ui.format.LocalMoneyFormat
+import com.azizov.hamyon.ui.theme.HamyonTheme
+
+/** Переключатель в одну дорожку: выбранный вариант приподнят плашкой. */
+@Composable
+fun PillSegments(
+    titles: List<String>,
+    selected: Int,
+    modifier: Modifier = Modifier,
+    enabled: (Int) -> Boolean = { true },
+    onSelect: (Int) -> Unit,
+) {
+    val c = HamyonTheme.colors
+    Row(
+        modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(18.dp))
+            .background(c.stroke.copy(alpha = if (c.dark) 0.65f else 1f)).padding(4.dp),
+    ) {
+        titles.forEachIndexed { index, title ->
+            val on = index == selected
+            Box(
+                Modifier.weight(1f).fillMaxHeight()
+                    .then(if (on) Modifier.shadow(2.dp, RoundedCornerShape(14.dp)) else Modifier)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (on) c.segment else Color.Transparent)
+                    .selectable(on, enabled = enabled(index), role = Role.Tab) { onSelect(index) }
+                    .padding(horizontal = 4.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
+                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled(index)) 1f else 0.4f),
+                )
+            }
+        }
+    }
+}
+
+/** Сумма: целая часть крупно, копейки и валюта помельче. */
+@Composable
+fun SplitAmount(text: String, size: TextUnit, color: Color, minor: Color) {
+    // Всё после запятой (или после последней цифры, если копеек нет) пишется мельче.
+    val comma = text.lastIndexOf(',')
+    val cut = if (comma >= 0) comma else text.indexOfLast { it.isDigit() }.let { if (it < 0) text.length else it + 1 }
+    Text(
+        buildAnnotatedString {
+            append(text.take(cut))
+            withStyle(SpanStyle(fontSize = size * 0.52f, color = minor)) { append(text.drop(cut)) }
+        },
+        color = color, fontSize = if (cut > 11) size * 0.8f else size, fontWeight = FontWeight.Bold, maxLines = 1,
+    )
+}
+
+/** Главная сумма экрана на цветной плашке. */
+@Composable
+fun HeroCard(
+    caption: String,
+    amount: Minor,
+    currency: String,
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit = {},
+    content: @Composable () -> Unit = {},
+) {
+    val c = HamyonTheme.colors
+    val shape = RoundedCornerShape(30.dp)
+    Column(
+        modifier.fillMaxWidth()
+            .shadow(14.dp, shape, ambientColor = c.hero[1], spotColor = c.hero[1])
+            .clip(shape)
+            .background(Brush.linearGradient(0f to c.hero[0], 0.55f to c.hero[1], 1f to c.hero[2]))
+            .padding(horizontal = 22.dp, vertical = 20.dp),
+    ) {
+        header()
+        Text(caption, fontSize = 13.sp, color = Color.White.copy(alpha = 0.82f))
+        SplitAmount(LocalMoneyFormat.current.money(amount, currency), 40.sp, Color.White, Color.White.copy(alpha = 0.75f))
+        content()
+    }
+}
+
+/** Заливка кнопки «+»: скруглённый квадрат с градиентом и свечением. */
+@Composable
+fun Modifier.fabSurface(): Modifier {
+    val c = HamyonTheme.colors
+    val shape = RoundedCornerShape(24.dp)
+    return shadow(12.dp, shape, ambientColor = c.fab[0], spotColor = c.fab[0]).clip(shape).background(Brush.linearGradient(c.fab))
+}

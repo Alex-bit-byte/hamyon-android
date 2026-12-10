@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.PillSegments
 import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
@@ -129,13 +130,7 @@ private fun SavingsCard(forecast: com.azizov.hamyon.logic.BalanceForecast, curre
         androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 10.dp))
         AmountLine(stringResource(R.string.savings_remainder), forecast.remainder, currency, if (forecast.remainder < 0) c.expense else androidx.compose.ui.graphics.Color.Unspecified)
         if (forecast.savings > 0) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                spans.forEachIndexed { i, (days, title) ->
-                    SegmentedButton(selected = span == days, onClick = { span = days }, shape = SegmentedButtonDefaults.itemShape(i, spans.size)) {
-                        Text(stringResource(title), maxLines = 1, fontSize = 13.sp)
-                    }
-                }
-            }
+            PillSegments(spans.map { stringResource(it.second) }, spans.indexOfFirst { it.first == span }, Modifier.padding(top = 8.dp)) { span = spans[it].first }
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.savings_can_put_aside), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                 MoneyText(forecast.savingsFor(span), currency, color = c.income, fontSize = 20f, weight = FontWeight.Bold)
@@ -217,27 +212,19 @@ fun StatisticsScreen() {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    val pages = StatsPage.entries
-                    pages.forEachIndexed { i, p ->
-                        SegmentedButton(
-                            selected = vm.page == p, onClick = { vm.page = p },
-                            shape = SegmentedButtonDefaults.itemShape(i, pages.size),
-                        ) {
-                            Text(
-                                stringResource(
-                                    when (p) {
-                                        StatsPage.Balance -> R.string.stats_balance
-                                        StatsPage.Spending -> R.string.stats_spending
-                                        StatsPage.Flow -> R.string.stats_overview
-                                        StatsPage.Report -> R.string.stats_report
-                                    },
-                                ),
-                                maxLines = 1, fontSize = 13.sp,
-                            )
-                        }
-                    }
-                }
+                PillSegments(
+                    StatsPage.entries.map { p ->
+                        stringResource(
+                            when (p) {
+                                StatsPage.Balance -> R.string.stats_balance
+                                StatsPage.Spending -> R.string.stats_spending
+                                StatsPage.Flow -> R.string.stats_overview
+                                StatsPage.Report -> R.string.stats_report
+                            },
+                        )
+                    },
+                    vm.page.ordinal,
+                ) { vm.page = StatsPage.entries[it] }
             }
             if (vm.page != StatsPage.Flow) item { PeriodBar(vm.period, { vm.period = it }) }
             when (vm.page) {
@@ -294,10 +281,7 @@ private fun SpendingPage(book: Book, vm: StatisticsViewModel, ids: Set<Id>?, asG
     val total = book.total(type, range, ids)
     val previous = book.total(type, vm.period.previous(calendar).range(calendar), ids)
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(!vm.showIncome, { vm.showIncome = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.expenses)) }
-            SegmentedButton(vm.showIncome, { vm.showIncome = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.incomes)) }
-        }
+        PillSegments(listOf(stringResource(R.string.expenses), stringResource(R.string.incomes)), if (vm.showIncome) 1 else 0) { vm.showIncome = it == 1 }
         Card(Modifier.fillMaxWidth()) {
             HeroAmount(stringResource(if (vm.showIncome) R.string.received_in_period else R.string.spent_in_period), total, book.baseCurrency) {
                 if (vm.period.mode != PeriodMode.All) ChangeBadge(total, previous, growthIsGood = vm.showIncome)

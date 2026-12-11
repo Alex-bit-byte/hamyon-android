@@ -1,5 +1,9 @@
 package com.azizov.hamyon.ui
 
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import com.azizov.hamyon.ui.components.fabSurface
 import android.os.Build
@@ -70,22 +74,47 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
+ * Прокрутка вниз убирает панель вкладок вместе с «+» за нижний край, прокрутка вверх возвращает.
+ */
+class BarCollapse(private val thresholdPx: Float) : NestedScrollConnection {
+    var minimized by mutableStateOf(false)
+    private var travel = 0f
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        // Тянут вниз у самого верха списка — панель тоже возвращается.
+        val dy = if (consumed.y != 0f) consumed.y else available.y.coerceAtLeast(0f)
+        if (dy != 0f) {
+            if ((dy > 0f) != (travel > 0f)) travel = 0f
+            travel += dy
+            if (travel < -thresholdPx) minimized = true
+            if (travel > thresholdPx) minimized = false
+        }
+        return Offset.Zero
+    }
+}
+
+/**
  * Плавающая панель вкладок в стиле Liquid Glass, как на iPhone: стеклянная таблетка и отдельная кнопка «+».
  * Выбранную вкладку отмечает стеклянная «капля»: при нажатии она приподнимается и увеличивается, её можно
  * тянуть пальцем по панели, а при отпускании она встаёт на ближайшую вкладку.
  */
 @Composable
-fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -> Unit) {
+fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -> Unit, collapse: BarCollapse) {
     val c = HamyonTheme.colors
     val tabs = Destination.entries
     val count = tabs.size
     val pill = RoundedCornerShape(32.dp)
+    // «+» той же высоты, что панель: она зависит от размера шрифта, поэтому берётся с экрана.
+    var barHeight by remember { mutableStateOf(0) }
+    val folded by animateFloatAsState(if (collapse.minimized) 1f else 0f, spring(0.85f, 380f), label = "fold")
     Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+        // Сдвиг на всю высоту с запасом под тень; касания уезжают вместе со слоем.
+        Modifier.fillMaxWidth().graphicsLayer { translationY = size.height * 1.15f * folded }
+            .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.weight(1f).glass(pill, tint = c.bar).padding(4.dp)) {
+        Box(Modifier.weight(1f).onSizeChanged { barHeight = it.height }.glass(pill, tint = c.bar).padding(4.dp)) {
             BoxWithConstraints {
                 val density = LocalDensity.current
                 val tabWidthPx = with(density) { maxWidth.toPx() } / count
@@ -181,12 +210,12 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, 
                                         this.selected = index == selectedIndex
                                         onClick { onSelect(index); true }
                                     }
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(destination.icon, contentDescription = null, tint = tint)
                                 Text(
-                                    stringResource(destination.title), fontSize = 11.sp, maxLines = 1, color = tint,
+                                    stringResource(destination.title), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, color = tint,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                 )
                             }
@@ -195,16 +224,16 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, 
                 }
             }
         }
-        AddButton(onAdd, quick, onQuick)
+        AddButton(onAdd, quick, onQuick, with(LocalDensity.current) { if (barHeight > 0) barHeight.toDp() else 58.dp })
     }
 }
 
 /**
  * «+»: нажатие открывает новую запись, удержание — быстрый доступ. Не отпуская палец, его ведут
- * на нужную кнопку; если отпустить мимо, меню остаётся открытым и кнопки нажимаются обычным касанием.
+ * на нужную кнопку; меню живёт, пока палец на экране. С TalkBack оно остаётся открытым и кнопки нажимаются касанием.
  */
 @Composable
-private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -> Unit) {
+private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -> Unit, size: Dp) {
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (pressed) 1.18f else 1f, spring(0.55f, 500f), label = "plus")
     val add by rememberUpdatedState(onAdd)
@@ -221,10 +250,11 @@ private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -
 
     Box(
         Modifier
-            .size(62.dp)
+            .size(size)
             .onGloballyPositioned {
                 topLeft = it.positionInRoot()
                 quick.anchor = topLeft + Offset(it.size.width / 2f, it.size.height / 2f)
+                quick.buttonSize = it.size.height
             }
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -251,7 +281,9 @@ private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -
                             }
                             if (!change.pressed) break
                         }
-                        quick.hovered?.let { quick.close(); run(it) }
+                        val hit = quick.hovered
+                        quick.close()
+                        hit?.let(run)
                     }
                     pressed = false
                 }

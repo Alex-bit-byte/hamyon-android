@@ -1,5 +1,8 @@
 package com.azizov.hamyon.ui
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.CompositingStrategy
 import com.azizov.hamyon.ui.components.fabSurface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
@@ -14,7 +17,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -60,7 +62,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -144,6 +145,8 @@ class QuickMenuState {
     var open by mutableStateOf(false)
     var hovered by mutableStateOf<Int?>(null)
     var anchor by mutableStateOf(Offset.Zero)
+    /** Сторона кнопки «+» в пикселях: крестик поверх затемнения такой же. */
+    var buttonSize by mutableStateOf(0)
 
     fun close() {
         open = false
@@ -212,6 +215,8 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
 
         actions.forEachIndexed { index, action ->
             key(index) {
+                // Плашка надписи под тему: в светлой белая с тёмным текстом, в тёмной наоборот.
+                val dark = HamyonTheme.colors.dark
                 // Кнопки вылетают из «+» по очереди.
                 val fly = remember { Animatable(0f) }
                 LaunchedEffect(state.open) {
@@ -227,15 +232,16 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
                 val center = density.quickCenter(anchor, index)
                 val at = anchor + (center - anchor) * fly.value
                 val color = quickColor(action)
-                val width = with(density) { 96.dp.toPx() }
                 val half = with(density) { 31.dp.toPx() }
                 val title = stringResource(action.shortTitle)
-                Column(
+                Box(
                     Modifier
-                        .offset { IntOffset((at.x - width / 2).roundToInt(), (at.y - half).roundToInt()) }
-                        .width(96.dp)
-                        .graphicsLayer { alpha = fly.value.coerceIn(0f, 1f) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .offset { IntOffset((at.x - half).roundToInt(), (at.y - half).roundToInt()) }
+                        .size(62.dp)
+                        .graphicsLayer {
+                            alpha = fly.value.coerceIn(0f, 1f)
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
                 ) {
                     Box(
                         Modifier
@@ -248,12 +254,18 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
                             .clickable { state.close(); onRun(action) },
                         contentAlignment = Alignment.Center,
                     ) { Icon(action.icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(28.dp)) }
+                    // Надпись над кнопкой: под ней её закрывал бы палец.
                     Text(
-                        title, color = Color.White, fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.Center,
+                        title, color = if (selected || dark) Color.White else Color(0xFF0E1726), fontSize = 12.sp, maxLines = 1, softWrap = false,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = if (selected) 10.dp else 5.dp)
+                        modifier = Modifier.align(Alignment.TopCenter)
+                            .layout { measurable, _ ->
+                                val label = measurable.measure(Constraints())
+                                val gap = (if (selected) 11.dp else 4.dp).roundToPx()
+                                layout(0, 0) { label.place(-label.width / 2, -label.height - gap) }
+                            }
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) color else Color.Black.copy(alpha = 0.45f))
+                            .background(if (selected) color else if (dark) Color.Black.copy(alpha = 0.7f) else Color.White)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
@@ -261,11 +273,11 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
         }
 
         // «+» поверх затемнения, повёрнутый в крестик.
-        val half = with(density) { 31.dp.toPx() }
+        val half = state.buttonSize / 2f
         Box(
             Modifier
                 .offset { IntOffset((anchor.x - half).roundToInt(), (anchor.y - half).roundToInt()) }
-                .size(62.dp)
+                .size(with(density) { state.buttonSize.toDp() })
                 .fabSurface()
                 .clickable { state.close() },
             contentAlignment = Alignment.Center,

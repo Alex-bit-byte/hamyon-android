@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -159,9 +160,12 @@ private fun MainNavigation() {
         val settings by settingsState()
         val quickActions = remember(settings.quickActions) { com.azizov.hamyon.logic.QuickActions.parse(settings.quickActions) }
         LaunchedEffect(isTab) { if (!isTab) quick.close() }
+        val foldAfter = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+        val collapse = remember { BarCollapse(foldAfter) }
+        LaunchedEffect(route) { collapse.minimized = false }
         // Содержимое и фон записываются в слой, а панель вкладок лежит поверх и рисует стекло из этого слоя.
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().nestedScroll(collapse).layerBackdrop(backdrop)) {
                 AppBackground {
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.azizov.hamyon.ui.components.LocalBarInset provides if (isTab) barInset else 0.dp,
@@ -185,6 +189,7 @@ private fun MainNavigation() {
                             onAdd = { navigator.openRecord(null, "expense", null) },
                             quick = quick,
                             onQuick = { runQuickAction(quickActions[it], container, navigator) },
+                            collapse = collapse,
                         )
                     }
                 }

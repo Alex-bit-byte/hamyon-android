@@ -142,28 +142,28 @@ private fun QuickDemo(slots: List<QuickAction>) {
         kotlinx.coroutines.delay(250)
         fly.animateTo(1f, spring(0.6f, 220f))
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(18.dp)).background(c.top)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(256.dp).clip(RoundedCornerShape(18.dp)).background(c.top)) {
         // Центр «+» в правом нижнем углу; точки дуги — как у настоящего меню.
         val plusX = maxWidth.value - 48f
-        val plusY = 230f - 46f
+        val plusY = 256f - 46f
         val places = listOf(-14f to -138f, -102f to -104f, -150f to -26f)
         slots.forEachIndexed { index, action ->
             val (dx, dy) = places[index]
             Column(
                 Modifier
-                    .offset((plusX + dx * fly.value - 40f).dp, (plusY + dy * fly.value - 26f).dp)
+                    .offset((plusX + dx * fly.value - 40f).dp, (plusY + dy * fly.value - 46f).dp)
                     .width(80.dp)
                     .graphicsLayer { alpha = fly.value.coerceIn(0f, 1f) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Text(stringResource(action.shortTitle), fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Spacer(Modifier.height(4.dp))
                 Box {
                     ActionBadge(action, 52)
                     Box(Modifier.align(Alignment.TopEnd).size(20.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         Text("${index + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = quickColor(action))
                     }
                 }
-                Spacer(Modifier.height(3.dp))
-                Text(stringResource(action.shortTitle), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         Box(

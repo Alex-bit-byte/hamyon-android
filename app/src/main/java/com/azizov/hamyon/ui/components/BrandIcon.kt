@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.components
 
+import com.azizov.hamyon.ui.theme.HamyonTheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,7 +18,7 @@ import com.azizov.hamyon.R
 fun BrandIcon(size: Dp, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(size * 0.225f)
     Image(
-        painterResource(R.drawable.brand_icon), contentDescription = null,
+        painterResource(if (HamyonTheme.colors.dark) R.drawable.brand_icon_dark else R.drawable.brand_icon), contentDescription = null,
         modifier = modifier.size(size).shadow(size * 0.08f, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f)).clip(shape),
     )
 }

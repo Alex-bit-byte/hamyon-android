@@ -1,5 +1,7 @@
 package com.azizov.hamyon
 
+import com.azizov.hamyon.system.LauncherIcon
+import com.azizov.hamyon.logic.AppearanceMode
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
@@ -19,6 +21,19 @@ import kotlinx.coroutines.launch
 class MainActivity : FragmentActivity() {
     /** Когда приложение ушло из переднего плана; короткий возврат не просит вход снова. */
     private var leftAt: Instant? = null
+    /** Открыт чужой экран (выбор файла, вход, настройки телефона) и приложение ждёт возврата. */
+    private var away = false
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        away = true
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        away = false
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +71,19 @@ class MainActivity : FragmentActivity() {
         leftAt = Instant.now()
         // Приложение уходит в фон и может быть закрыто: всё, что ждёт записи, ложится на диск сейчас.
         (application as HamyonApp).container.store.flush()
+        applyLauncherIcon()
+    }
+
+    /**
+     * Значок на рабочем экране следует режиму оформления: тёмный и чёрный дают тёмный значок. Смена значка
+     * закрывает окно приложения, поэтому делается только когда пользователь из него уже вышел.
+     */
+    private fun applyLauncherIcon() {
+        val container = (application as HamyonApp).container
+        val settings = container.settings.settings.value ?: return
+        if (away || isChangingConfigurations) return
+        val appearance = if (container.entitlements.allows(settings.appearance)) settings.appearance else AppearanceMode.Dark
+        LauncherIcon.apply(applicationContext, appearance == AppearanceMode.Dark || appearance == AppearanceMode.Black)
     }
 
     override fun onStart() {

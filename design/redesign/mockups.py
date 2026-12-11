@@ -23,8 +23,8 @@ def badge(name, color, size=40):
 
 
 def brand(size, extra=""):
-    folder = "drawable-night-nodpi" if DARK else "drawable-nodpi"
-    return (f'<img src="../../app/src/main/res/{folder}/brand_icon.png" style="width:{size}px;height:{size}px;'
+    name = "brand_icon_dark" if DARK else "brand_icon"
+    return (f'<img src="../../app/src/main/res/drawable-nodpi/{name}.png" style="width:{size}px;height:{size}px;'
             f'border-radius:{size * .225:.0f}px;position:relative;box-shadow:0 18px 36px -14px rgba(0,0,0,.35);{extra}">')
 
 

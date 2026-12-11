@@ -2,7 +2,7 @@
 <resources>
     <!-- Тема окна до загрузки Compose: светлая; сам интерфейс красит HamyonTheme. -->
     <style name="Theme.Hamyon" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFD0EDED</item>
+        <item name="android:windowBackground">#FFF3F5F8</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

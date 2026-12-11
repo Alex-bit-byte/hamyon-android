@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.splashDestination
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,10 +66,13 @@ fun OnboardingScreen() {
         Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        com.azizov.hamyon.ui.components.BrandIcon(84.dp)
-                        Text("Finance", fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.onb_subtitle), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        com.azizov.hamyon.ui.components.BrandIcon(84.dp, Modifier.splashDestination())
+                        Text("Finance", fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(R.string.onb_subtitle), fontSize = 13.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 item {
@@ -83,9 +86,9 @@ fun OnboardingScreen() {
                                     Column(
                                         Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(if (selected) c.accent.copy(alpha = 0.18f) else c.card)
-                                            .border(BorderStroke(if (selected) 2.dp else 1.dp, if (selected) c.accent else c.stroke), RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(if (selected) c.soft else c.stroke.copy(alpha = if (c.dark) 0.65f else 1f))
+                                            .border(BorderStroke(2.dp, if (selected) c.accent else androidx.compose.ui.graphics.Color.Transparent), RoundedCornerShape(16.dp))
                                             .clickable { base = entry.code }
                                             .padding(12.dp),
                                     ) {
@@ -100,14 +103,9 @@ fun OnboardingScreen() {
                 }
             }
             Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(
-                    onClick = { container.store.setUp(base) },
-                    modifier = Modifier.fillMaxWidth().padding(),
-                    colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White),
-                    contentPadding = PaddingValues(16.dp),
-                ) { Text(stringResource(R.string.onb_start), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                com.azizov.hamyon.ui.components.PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base) }
                 TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.onb_restore))
+                    Text(stringResource(R.string.onb_restore), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

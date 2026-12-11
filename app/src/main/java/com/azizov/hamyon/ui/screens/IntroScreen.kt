@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.splashDestination
+import com.azizov.hamyon.ui.components.PrimaryButton
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -87,21 +89,16 @@ fun IntroScreen(onFinish: () -> Unit) {
     val last = pager.currentPage == introPages.size - 1
     AppBackground {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onFinish, enabled = !last, modifier = Modifier.alpha(if (last) 0f else 1f)) {
-                    Text(stringResource(R.string.intro_skip), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { index ->
                 val page = introPages[index]
                 if (page.isOffer) OfferPage(page) else SimplePage(page)
             }
-            Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 introPages.indices.forEach { i ->
                     val on = i == pager.currentPage
                     Box(
-                        Modifier.padding(horizontal = 4.dp).height(7.dp).width(if (on) 20.dp else 7.dp)
-                            .clip(CircleShape).background(if (on) c.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)),
+                        Modifier.padding(horizontal = 3.dp).height(7.dp).width(if (on) 22.dp else 7.dp)
+                            .clip(CircleShape).background(if (on) c.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
                     )
                 }
             }
@@ -110,12 +107,17 @@ fun IntroScreen(onFinish: () -> Unit) {
                     Text(stringResource(R.string.plus_debug_enable), color = c.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Button(
-                onClick = { if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 12.dp).heightIn(min = 52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = Color.White),
-            ) { Text(stringResource(if (last) R.string.intro_continue_free else R.string.intro_next), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+            PrimaryButton(stringResource(if (last) R.string.intro_continue_free else R.string.intro_next), Modifier.padding(horizontal = 24.dp)) {
+                if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+            }
+            // «Пропустить» под кнопкой; на странице с подпиской его нет, и бенто получает всю высоту.
+            if (!last) {
+                TextButton(onClick = onFinish, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp, bottom = 8.dp)) {
+                    Text(stringResource(R.string.intro_skip), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                Spacer(Modifier.height(12.dp))
+            }
         }
     }
 }
@@ -136,39 +138,27 @@ private fun IntroBadge(page: IntroPage, size: Int, icon: Int, radius: Int) {
 @Composable
 private fun SimplePage(page: IntroPage) {
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        if (page.symbol != null) IntroBadge(page, 120, 54, 28) else BrandIcon(132.dp)
-        Spacer(Modifier.height(26.dp))
-        Text(stringResource(page.title), fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(page.text), fontSize = 20.sp, lineHeight = 28.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(48.dp))
+        if (page.symbol != null) IntroBadge(page, 130, 58, 30) else BrandIcon(150.dp, Modifier.splashDestination())
+        Spacer(Modifier.height(64.dp))
+        Text(stringResource(page.title), fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(page.text), fontSize = 16.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
+/** Предложение подписки: те же плитки бенто, что на экране «Подписка Плюс». */
 @Composable
 private fun OfferPage(page: IntroPage) {
-    val benefits = listOf(
-        Glyphs.Wallet to R.string.plus_benefit_accounts, Glyphs.Grid to R.string.plus_benefit_subcategories,
-        Glyphs.Palette to R.string.plus_benefit_theme, Glyphs.Stats to R.string.plus_benefit_charts,
-        Glyphs.Plans to R.string.plus_benefit_plans, Glyphs.Search to R.string.plus_benefit_search,
-        Glyphs.Wand to R.string.plus_benefit_smart_budget,
-        Glyphs.Photo to R.string.plus_benefit_photos, Glyphs.Table to R.string.plus_benefit_csv,
-    )
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IntroBadge(page, 76, 34, 20)
-        Text(stringResource(page.title), fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text(stringResource(page.text), fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Card(Modifier.fillMaxWidth()) {
-            benefits.forEach { (icon, text) ->
-                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(icon, contentDescription = null, tint = HamyonTheme.colors.accent)
-                    Text(stringResource(text))
-                }
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            BrandIcon(48.dp)
+            Text(stringResource(page.title), fontSize = 30.sp, fontWeight = FontWeight.Bold)
         }
-        Text(stringResource(R.string.intro_offer_note), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(page.text), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        PlusBento()
+        Text(stringResource(R.string.intro_offer_note), fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }

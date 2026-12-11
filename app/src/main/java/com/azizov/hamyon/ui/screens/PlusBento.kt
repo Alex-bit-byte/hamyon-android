@@ -51,7 +51,10 @@ fun PlusBento() {
                 Title(R.string.plus_benefit_accounts, Color.White)
             }
             Tile {
-                Text("300", fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = c.accent)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("300", Modifier.alignByBaseline(), fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = c.accent)
+                    Text(stringResource(R.string.plus_unit_mb), Modifier.alignByBaseline(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.accent)
+                }
                 Title(R.string.plus_benefit_photos)
             }
         }

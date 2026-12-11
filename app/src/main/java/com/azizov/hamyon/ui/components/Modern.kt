@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,4 +117,18 @@ fun Modifier.fabSurface(): Modifier {
     val c = HamyonTheme.colors
     val shape = RoundedCornerShape(24.dp)
     return shadow(12.dp, shape, ambientColor = c.fab[0], spotColor = c.fab[0]).clip(shape).background(Brush.linearGradient(c.fab))
+}
+
+/** Главная кнопка экрана: градиент и свечение, как «+». */
+@Composable
+fun PrimaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        modifier.fillMaxWidth()
+            .shadow(12.dp, shape, ambientColor = c.fab[0], spotColor = c.fab[0]).clip(shape).background(Brush.linearGradient(c.fab))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
 }

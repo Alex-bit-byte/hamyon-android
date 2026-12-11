@@ -1,5 +1,13 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.reorderable
+import com.azizov.hamyon.ui.components.rememberReorderState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.azizov.hamyon.ui.components.ActionButton
@@ -162,45 +170,62 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
 private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit) {
     val c = HamyonTheme.colors
     val accounts = book.sortedAccounts()
-    // Последней идёт «+ Счёт» (null).
-    val items: List<com.azizov.hamyon.logic.Account?> = accounts + listOf(null)
+    val byId = accounts.associateBy { it.id }
+    // Удержать плитку и перетащить — поменять счета местами; порядок тот же, что в «Настройки → Счета».
+    val container = LocalContainer.current
+    val reorder = rememberReorderState(accounts.map { it.id }) { container.store.moveAccounts(it) }
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(reorder.dragged) { if (reorder.dragged != null) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
     // Столько колонок, сколько влезает плиток шириной от 150; на широких экранах (от 600 dp) от 190, чтобы имя
     // счёта не обрезалось рядом со свободным местом (как `tileMinimum` на iPhone).
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
     val minimum = if (maxWidth.value > 600f) 190f else 150f
     val columns = maxOf(1, ((maxWidth.value + 12f) / (minimum + 12f)).toInt())
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { account ->
-                    if (account != null) {
-                        AccountTile(account, book.balance(account.id), Modifier.weight(1f)) { onOpen(account.id.toString()) }
-                    } else {
-                        // Высоту берёт у невидимой копии обычной плитки, чтобы «+ Счёт» был вровень с остальными.
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(c.soft)
-                                .border(BorderStroke(1.5.dp, c.accent), RoundedCornerShape(22.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (accounts.isNotEmpty()) {
-                                Box(Modifier.alpha(0f).clearAndSetSemantics {}) { AccountTile(accounts.first(), 0L, Modifier.fillMaxWidth()) {} }
-                            } else {
-                                Spacer(Modifier.heightIn(min = 90.dp))
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(28.dp))
-                                Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
-                            }
-                            // Нажатие ловит слой сверху: иначе его забирает невидимая копия плитки.
-                            val addLabel = stringResource(R.string.add_account)
-                            Box(Modifier.matchParentSize().clickable(onClick = onAdd).semantics { contentDescription = addLabel })
-                        }
+    Layout(
+        content = {
+            reorder.items.forEach { id ->
+                val account = byId[id] ?: return@forEach
+                key(id) {
+                    AccountTile(account, book.balance(id), Modifier.reorderable(reorder, id)) {
+                        // Отпускание после перетаскивания не должно открывать счёт.
+                        if (reorder.dragged == null) onOpen(id.toString())
                     }
                 }
-                repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+            }
+            // Последней идёт «+ Счёт».
+            // Высоту берёт у невидимой копии обычной плитки, чтобы «+ Счёт» был вровень с остальными.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(c.soft)
+                    .border(BorderStroke(1.5.dp, c.accent), RoundedCornerShape(22.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (accounts.isNotEmpty()) {
+                    Box(Modifier.alpha(0f).clearAndSetSemantics {}) { AccountTile(accounts.first(), 0L, Modifier.fillMaxWidth()) {} }
+                } else {
+                    Spacer(Modifier.heightIn(min = 90.dp))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(28.dp))
+                    Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
+                }
+                // Нажатие ловит слой сверху: иначе его забирает невидимая копия плитки.
+                val addLabel = stringResource(R.string.add_account)
+                Box(Modifier.matchParentSize().clickable(onClick = onAdd).semantics { contentDescription = addLabel })
+            }
+        },
+    ) { measurables, constraints ->
+        val gap = 12.dp.roundToPx()
+        val cell = (constraints.maxWidth - gap * (columns - 1)) / columns
+        val rows = measurables.map { it.measure(Constraints.fixedWidth(cell)) }.chunked(columns)
+        val heights = rows.map { row -> row.maxOf { it.height } }
+        layout(constraints.maxWidth, heights.sum() + gap * (rows.size - 1)) {
+            var y = 0
+            rows.forEachIndexed { index, row ->
+                row.forEachIndexed { column, tile -> tile.placeRelative(column * (cell + gap), y) }
+                y += heights[index] + gap
             }
         }
     }

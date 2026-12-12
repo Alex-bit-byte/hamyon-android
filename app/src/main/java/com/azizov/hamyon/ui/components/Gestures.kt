@@ -147,7 +147,7 @@ private fun ActionButton(action: SwipeAction, width: Float, onClick: () -> Unit)
  * Рисует круглый значок со стрелкой, который становится плюсом, когда порог пройден.
  */
 @Composable
-fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, indicatorTop: androidx.compose.ui.unit.Dp = 0.dp, onAdd: () -> Unit, content: @Composable () -> Unit) {
+fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, onAdd: () -> Unit, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     // Порог выше прежнего: случайная прокрутка к началу списка форму не открывает.
     val threshold = with(density) { 120.dp.toPx() }
@@ -218,7 +218,7 @@ fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, indicatorT
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = indicatorTop + 8.dp)
+                    .padding(top = 8.dp)
                     .scale(if (armed) 1.12f else 0.6f + 0.4f * progress)
                     .graphicsLayer { alpha = minOf(1f, pull / (threshold * 0.6f)) }
                     .size(46.dp)

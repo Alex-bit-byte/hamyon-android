@@ -30,7 +30,7 @@ private fun buildColors(color: ThemeColor, dark: Boolean, black: Boolean): Hamyo
     val bright = accentOf(color, true)
     fun rgb(v: Long) = Color(0xFF000000 or v)
     fun pick(l: Long, d: Long) = rgb(if (dark) d else l)
-    val bg = if (black) Color.Black else pick(0xF3F5F8, 0x0C1117)
+    val bg = if (black) Color.Black else pick(0xF4F6F3, 0x0C1117)
     val card = if (black) rgb(0x14171C) else pick(0xFFFFFF, 0x171F29)
     return HamyonColors(
         accent = accent,
@@ -45,7 +45,8 @@ private fun buildColors(color: ThemeColor, dark: Boolean, black: Boolean): Hamyo
         bar = if (black) rgb(0x161B22) else pick(0xFFFFFF, 0x1E2834),
         // У жёлтой темы белый текст на ярком акценте не читается.
         button = if (color == ThemeColor.Yellow) strongOf(color) else accent,
-        hero = listOf(lerp(base, Color.Black, 0.3f), base, lerp(base, bright, 0.85f)),
+        // Как в 2.0: насыщенный цвет темы, без ухода в яркий край.
+        hero = strongOf(color).let { listOf(lerp(it, Color.Black, 0.35f), it, lerp(it, Color.White, 0.12f)) },
         fab = listOf(base, lerp(base, bright, 0.7f)),
         black = black,
         dark = dark,

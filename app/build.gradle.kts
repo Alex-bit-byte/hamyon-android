@@ -13,8 +13,8 @@ android {
         applicationId = "com.azizov.hamyon"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0"
+        versionCode = 5
+        versionName = "1.7"
     }
 
     // Ключ подписи лежит вне репозитория: файл keystore.properties в корне проекта (он в .gitignore).

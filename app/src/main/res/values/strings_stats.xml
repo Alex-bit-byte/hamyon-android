@@ -33,7 +33,6 @@
     <string name="show_more">Показать ещё</string>
     <string name="hide_word">Скрыть</string>
     <string name="plus_locked_hint">По подписке</string>
-    <string name="forecast_savings_widget">Можно отложить на цели ≈ %1$s</string>
     <string name="savings_title">Сколько можно отложить на цели</string>
     <string name="savings_on_accounts">На счетах</string>
     <string name="savings_loans">Кредиты</string>

@@ -100,22 +100,22 @@ fun HeroCard(
     currency: String,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
-    /** Плашка во всю ширину, вплотную под шапкой: скруглён только низ. */
+    /** Во всю ширину под шапкой, без своей заливки: фон за ней рисует сам экран. */
     flush: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
     val c = HamyonTheme.colors
-    val shape = if (flush) RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp) else RoundedCornerShape(30.dp)
+    val shape = RoundedCornerShape(30.dp)
+    val brush = heroBrush()
     Column(
         modifier.fillMaxWidth()
-            .then(if (flush) Modifier else Modifier.shadow(14.dp, shape, ambientColor = c.hero[1], spotColor = c.hero[1]))
-            .clip(shape)
-            .background(heroBrush())
+            .then(if (flush) Modifier else Modifier.shadow(14.dp, shape, ambientColor = c.hero[1], spotColor = c.hero[1]).clip(shape).background(brush))
             .padding(start = if (flush) 18.dp else 22.dp, end = 22.dp, top = if (flush) 8.dp else 20.dp, bottom = if (flush) 24.dp else 20.dp),
     ) {
         header()
         Text(caption, fontSize = 13.sp, color = Color.White.copy(alpha = 0.82f))
-        SplitAmount(LocalMoneyFormat.current.money(amount, currency), 40.sp, Color.White, Color.White.copy(alpha = 0.75f))
+        // На главной сумма крупнее, как в 2.0.
+        SplitAmount(LocalMoneyFormat.current.money(amount, currency), if (flush) 52.sp else 40.sp, Color.White, Color.White.copy(alpha = 0.75f))
         content()
     }
 }

@@ -63,8 +63,8 @@ fun TabScreen(
 val HeroHeaderHeight = 64.dp
 
 /**
- * Шапка главной: стоит на месте. Пока под ней плашка баланса, она того же зелёного цвета;
- * когда баланс уезжает ([faded] от 0 до 1), обесцвечивается в обычный фон, а текст темнеет.
+ * Шапка главной: стоит на месте и своей заливки не имеет — зелёный фон за ней рисует экран.
+ * Когда фон тает ([faded] от 0 до 1), текст темнеет.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,19 +72,16 @@ fun HeroHeader(title: String, faded: Float, actions: @Composable RowScope.() -> 
     val c = com.azizov.hamyon.ui.theme.HamyonTheme.colors
     // Цвет текста меняется разом: посередине перехода серое на бледно-зелёном не читается.
     val ink = if (faded < 0.5f) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-    Box(Modifier.background(c.top)) {
-        Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - faded }.background(heroBrush()))
-        TopAppBar(
-            title = { Text(title, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
-            actions = { HeaderActions(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), c.card, faded), actions) },
-            expandedHeight = HeroHeaderHeight,
-            windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent,
-                titleContentColor = ink, actionIconContentColor = ink,
-            ),
-        )
-    }
+    TopAppBar(
+        title = { Text(title, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+        actions = { HeaderActions(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), c.card, faded), actions) },
+        expandedHeight = HeroHeaderHeight,
+        windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent,
+            titleContentColor = ink, actionIconContentColor = ink,
+        ),
+    )
 }
 
 /** Вложенный экран: стрелка назад, заголовок и действия; учитывает все системные панели. */

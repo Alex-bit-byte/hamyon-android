@@ -279,17 +279,20 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
             }
         },
     ) {
+        // У каждой вкладки своя непрозрачная подложка: уходящий экран живёт ещё пару кадров и без неё просвечивает.
         composable(Destination.Home.route) {
-            HomeScreen(
-                onOpenAccount = { nav.navigate("account/$it") },
-                onAddAccount = { nav.navigate("accountForm?id=") },
-                onCustomize = { nav.navigate("widgets") },
-                onTab = goTab,
-            )
+            AppBackground {
+                HomeScreen(
+                    onOpenAccount = { nav.navigate("account/$it") },
+                    onAddAccount = { nav.navigate("accountForm?id=") },
+                    onCustomize = { nav.navigate("widgets") },
+                    onTab = goTab,
+                )
+            }
         }
-        composable(Destination.Records.route) { RecordsScreen() }
-        composable(Destination.Statistics.route) { StatisticsScreen() }
-        composable(Destination.Plans.route) { PlanningScreen() }
+        composable(Destination.Records.route) { AppBackground { RecordsScreen() } }
+        composable(Destination.Statistics.route) { AppBackground { StatisticsScreen() } }
+        composable(Destination.Plans.route) { AppBackground { PlanningScreen() } }
         composable("account/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
             AccountDetailScreen(it.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
         }

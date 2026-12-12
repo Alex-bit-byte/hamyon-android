@@ -56,6 +56,103 @@
 
         <receiver android:name=".system.SuggestionActionReceiver" android:exported="false" />
 
+        <!-- Виджет рабочего стола: баланс, график и калькулятор. -->
+        <receiver
+            android:name=".system.BalanceWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_balance_info" />
+        </receiver>
+
+        <receiver
+            android:name=".system.TrendWidget"
+            android:exported="false"
+            android:label="@string/widget_trend_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_trend_info" />
+        </receiver>
+
+        <receiver
+            android:name=".system.QuickWidget"
+            android:exported="false"
+            android:label="@string/widget_quick_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_info" />
+        </receiver>
+
+        <receiver
+            android:name=".system.TodayWidget"
+            android:exported="false"
+            android:label="@string/widget_today_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+
+        <receiver
+            android:name=".system.ForecastWidget"
+            android:exported="false"
+            android:label="@string/widget_forecast_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_forecast_info" />
+        </receiver>
+
+        <receiver
+            android:name=".system.PaymentsWidget"
+            android:exported="false"
+            android:label="@string/widget_payments_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_payments_info" />
+        </receiver>
+
+        <receiver
+            android:name=".system.BudgetsWidget"
+            android:exported="false"
+            android:label="@string/widget_budgets_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_budgets_info" />
+        </receiver>
+
+        <receiver
+            android:name=".system.AddWidget"
+            android:exported="false"
+            android:label="@string/widget_add_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_add_info" />
+        </receiver>
+
         <!-- Чтение уведомлений банка, чтобы предложить запись платежа (`BankNotificationService`). Нужен особый доступ, который даёт сам пользователь. -->
         <service
             android:name=".system.BankNotificationService"

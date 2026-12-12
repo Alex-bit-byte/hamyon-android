@@ -1,5 +1,6 @@
 package com.azizov.hamyon
 
+import com.azizov.hamyon.system.WidgetRequest
 import com.azizov.hamyon.system.LauncherIcon
 import com.azizov.hamyon.logic.AppearanceMode
 import android.content.Intent
@@ -40,6 +41,8 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         val container = (application as HamyonApp).container
         handleIntent(intent, container)
+        // Только при первом открытии: пересозданный экран и возврат из недавних не открывают форму ещё раз.
+        if (savedInstanceState == null) handleWidgetIntent(intent, container)
         setContent {
             CompositionLocalProvider(LocalContainer provides container) {
                 AppRoot()
@@ -60,10 +63,17 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent, (application as HamyonApp).container)
+        handleWidgetIntent(intent, (application as HamyonApp).container)
     }
 
     private fun handleIntent(intent: Intent?, container: com.azizov.hamyon.data.AppContainer) {
         intent?.getStringExtra(Notifier.EXTRA_TARGET)?.let { container.pendingTarget.value = it }
+    }
+
+    /** Нажатия на виджетах. Значения из намерения проверяются: активити открыта для других приложений. */
+    private fun handleWidgetIntent(intent: Intent?, container: com.azizov.hamyon.data.AppContainer) {
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        container.pendingWidget.value = WidgetRequest.from(this, intent) ?: return
     }
 
     override fun onStop() {

@@ -170,6 +170,15 @@ private fun MainNavigation() {
             container.pendingTarget.value = null
         }
     }
+    val widget by container.pendingWidget.collectAsStateWithLifecycle()
+    LaunchedEffect(widget) {
+        when (val request = widget ?: return@LaunchedEffect) {
+            is com.azizov.hamyon.system.WidgetRequest.Record -> nav.navigate("record?type=${request.type}&amount=${request.amount}") { launchSingleTop = true }
+            is com.azizov.hamyon.system.WidgetRequest.Quick -> runQuickAction(request.action, container, navigator)
+            is com.azizov.hamyon.system.WidgetRequest.Screen -> navigator.openRoute(request.route)
+        }
+        container.pendingWidget.value = null
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalNavigator provides navigator) {
         val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
         val barInset = 76.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -298,13 +307,14 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
         }
         composable("widgets") { WidgetSettingsScreen(onBack = { nav.popBackStack() }) }
         composable(
-            "record?id={id}&type={type}&account={account}&suggestion={suggestion}&template={template}",
+            "record?id={id}&type={type}&account={account}&suggestion={suggestion}&template={template}&amount={amount}",
             listOf(
                 navArgument("id") { type = NavType.StringType; defaultValue = "" },
                 navArgument("type") { type = NavType.StringType; defaultValue = "" },
                 navArgument("account") { type = NavType.StringType; defaultValue = "" },
                 navArgument("suggestion") { type = NavType.StringType; defaultValue = "" },
                 navArgument("template") { type = NavType.StringType; defaultValue = "" },
+                navArgument("amount") { type = NavType.StringType; defaultValue = "" },
             ),
         ) {
             RecordFormScreen(
@@ -313,6 +323,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
                 accountId = it.arguments?.getString("account").orEmpty(),
                 suggestionId = it.arguments?.getString("suggestion").orEmpty(),
                 pickTemplate = it.arguments?.getString("template") == "1",
+                startAmount = it.arguments?.getString("amount").orEmpty(),
                 onClose = { nav.popBackStack() },
             )
         }

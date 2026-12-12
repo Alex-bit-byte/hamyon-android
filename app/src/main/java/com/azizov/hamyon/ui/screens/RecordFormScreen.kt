@@ -168,6 +168,8 @@ class RecordFormViewModel(
     val suggestion: PaymentSuggestion? = null,
     /** Карты, уже привязанные к счетам (из настроек). */
     cardAccounts: Map<String, Id> = emptyMap(),
+    /** Сумма, уже набранная в калькуляторе виджета. */
+    startAmount: String = "",
 ) : ViewModel() {
     val isNew = existing == null
     private val fromSuggestion: Record? = if (existing == null) suggestion?.let { suggestedRecord(store.current, it, cardAccounts) } else null
@@ -177,7 +179,7 @@ class RecordFormViewModel(
         date = Instant.now(),
     )
     var draft by mutableStateOf(original)
-    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { Money.editable(it.amount) } ?: Money.editable(original.originalAmount ?: original.amount))
+    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { Money.editable(it.amount) } ?: Money.editable(original.originalAmount ?: original.amount).ifEmpty { Money.sanitize(startAmount) })
     var toAmountText by mutableStateOf(original.toAmount?.let { Money.editable(it) } ?: "")
     var debitedText by mutableStateOf(if (original.originalAmount == null) "" else Money.editable(original.amount))
     var paidCurrency by mutableStateOf<String?>(suggestion?.takeIf { fromSuggestion != null }?.let { suggestedPaidCurrency(store.current, original.accountID, it) } ?: if (original.originalAmount == null) null else original.originalCurrency)
@@ -291,7 +293,7 @@ class RecordFormViewModel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecordFormScreen(recordId: String, type: String, accountId: String, suggestionId: String = "", pickTemplate: Boolean = false, onClose: () -> Unit) {
+fun RecordFormScreen(recordId: String, type: String, accountId: String, suggestionId: String = "", pickTemplate: Boolean = false, startAmount: String = "", onClose: () -> Unit) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
     val book by bookState()
@@ -299,14 +301,14 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
     val existing = remember(recordId) { recordId.takeIf { it.isNotEmpty() }?.let { id -> container.store.current.records.firstOrNull { it.id.toString() == id } } }
     val suggestion = remember(suggestionId) { suggestionId.takeIf { it.isNotEmpty() }?.let { container.suggestions.get(it) } }
     val vm: RecordFormViewModel = viewModel(
-        key = "record-$recordId-$type-$accountId-$suggestionId",
+        key = "record-$recordId-$type-$accountId-$suggestionId-$startAmount",
         factory = viewModelFactory {
             initializer {
                 RecordFormViewModel(
                     container.store, container.photos, existing,
                     when (type) { "income" -> RecordType.Income; "transfer" -> RecordType.Transfer; else -> RecordType.Expense },
                     accountId.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() },
-                    suggestion, CardAccounts.parse(container.settings.current.cardAccounts),
+                    suggestion, CardAccounts.parse(container.settings.current.cardAccounts), startAmount,
                 )
             }
         },

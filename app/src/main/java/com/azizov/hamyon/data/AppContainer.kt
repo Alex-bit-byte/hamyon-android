@@ -13,6 +13,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -63,6 +64,9 @@ class AppContainer(context: Context) {
     /** Куда перейти по нажатию на уведомление (ключ цели), пока экран не обработал. */
     val pendingTarget = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
+    /** Что попросил виджет на рабочем столе, пока экран это не открыл. */
+    val pendingWidget = kotlinx.coroutines.flow.MutableStateFlow<com.azizov.hamyon.system.WidgetRequest?>(null)
+
     /** Заблокировано ли приложение (вход по отпечатку, лицу или коду устройства). */
     val locked = kotlinx.coroutines.flow.MutableStateFlow(false)
 
@@ -83,6 +87,13 @@ class AppContainer(context: Context) {
             if (s.syncEnabled) {
                 sync.startWatching()
                 sync.silent()
+            }
+        }
+        // Виджет на рабочем столе следует за записями и настройками (тема, скрытые суммы).
+        scope.launch {
+            kotlinx.coroutines.flow.combine(store.book, settings.settings) { book, s -> book to s }.collectLatest {
+                kotlinx.coroutines.delay(300)
+                com.azizov.hamyon.system.refreshWidgets(appContext)
             }
         }
         Notifier.createChannel(context)

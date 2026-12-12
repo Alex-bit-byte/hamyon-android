@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView android:id="@+id/image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+
+    <LinearLayout android:id="@+id/zones" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:visibility="gone">
+        <TextView android:id="@+id/zone0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+        <TextView android:id="@+id/zone1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+        <TextView android:id="@+id/zone2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+        <TextView android:id="@+id/zone3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/zone_bottom" android:layout_width="match_parent" android:layout_height="60dp" android:layout_gravity="bottom" android:visibility="gone" />
+
+    <TextView android:id="@+id/zone_eye" android:layout_width="56dp" android:layout_height="52dp" android:layout_gravity="top|end" android:contentDescription="@string/widget_eye" android:visibility="gone" />
+</FrameLayout>

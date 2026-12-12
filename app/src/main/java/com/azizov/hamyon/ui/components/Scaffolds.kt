@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clipToBounds
@@ -48,13 +50,41 @@ fun TabScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title, fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
-                actions = { HeaderActions(actions) },
+                actions = { HeaderActions(com.azizov.hamyon.ui.theme.HamyonTheme.colors.card, actions) },
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 colors = headerColors(),
             )
         },
         content = { inner -> ClippedBelowHeader(inner, content) },
     )
+}
+
+/** Высота шапки главной без строки состояния. */
+val HeroHeaderHeight = 64.dp
+
+/**
+ * Шапка главной: стоит на месте. Пока под ней плашка баланса, она того же зелёного цвета;
+ * когда баланс уезжает ([faded] от 0 до 1), обесцвечивается в обычный фон, а текст темнеет.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HeroHeader(title: String, faded: Float, actions: @Composable RowScope.() -> Unit) {
+    val c = com.azizov.hamyon.ui.theme.HamyonTheme.colors
+    // Цвет текста меняется разом: посередине перехода серое на бледно-зелёном не читается.
+    val ink = if (faded < 0.5f) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+    Box(Modifier.background(c.top)) {
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - faded }.background(heroBrush()))
+        TopAppBar(
+            title = { Text(title, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+            actions = { HeaderActions(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), c.card, faded), actions) },
+            expandedHeight = HeroHeaderHeight,
+            windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent,
+                titleContentColor = ink, actionIconContentColor = ink,
+            ),
+        )
+    }
 }
 
 /** Вложенный экран: стрелка назад, заголовок и действия; учитывает все системные панели. */
@@ -93,7 +123,7 @@ fun SubScreen(
                         }
                     }
                 },
-                actions = { HeaderActions(actions) },
+                actions = { HeaderActions(com.azizov.hamyon.ui.theme.HamyonTheme.colors.card, actions) },
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 colors = headerColors(),
             )
@@ -113,14 +143,13 @@ fun ActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bo
 
 /** Подложка под значками шапки: полупрозрачная таблетка с тонкой линией, как на iPhone. Пустая группа не видна. */
 @Composable
-private fun HeaderActions(actions: @Composable RowScope.() -> Unit) {
-    val c = com.azizov.hamyon.ui.theme.HamyonTheme.colors
+private fun HeaderActions(background: Color, actions: @Composable RowScope.() -> Unit) {
     val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
     androidx.compose.foundation.layout.Row(
         Modifier
             .padding(end = 8.dp)
             .clip(pill)
-            .background(c.card),
+            .background(background),
         verticalAlignment = Alignment.CenterVertically,
     ) { actions() }
 }

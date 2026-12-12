@@ -5,13 +5,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.CompositingStrategy
 import com.azizov.hamyon.ui.components.fabSurface
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,9 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -156,7 +151,7 @@ class QuickMenuState {
 
 /** Углы кнопок от вертикали (влево) и расстояние от «+»: дуга под большим пальцем. */
 private val QuickAngles = listOf(6.0, 41.0, 76.0)
-private const val QUICK_RADIUS = 156f
+private const val QUICK_RADIUS = 184f
 
 /** Центр кнопки номер `index` в пикселях. */
 fun Density.quickCenter(anchor: Offset, index: Int): Offset {
@@ -171,8 +166,8 @@ fun Density.quickHit(anchor: Offset, finger: Offset): Int? =
         ?.takeIf { (quickCenter(anchor, it) - finger).getDistance() < 52.dp.toPx() }
 
 /**
- * Слой меню поверх всего экрана: затемнение, три цветные кнопки, вылетающие из «+», и перемычка
- * от «+» к кнопке под пальцем.
+ * Слой меню поверх всего экрана: затемнение, три цветные кнопки, вылетающие из «+».
+ * Кнопка под пальцем увеличивается и красит подпись в свой цвет.
  */
 @Composable
 fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (QuickAction) -> Unit) {
@@ -182,7 +177,6 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
     BackHandler(state.open) { state.close() }
     val density = LocalDensity.current
     val anchor = state.anchor
-    val accent = HamyonTheme.colors.accentStrong
     val closeLabel = stringResource(R.string.quick_menu_close)
 
     Box(
@@ -191,28 +185,6 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
             .clickable(remember { MutableInteractionSource() }, indication = null) { state.close() }
             .semantics { contentDescription = closeLabel },
     ) {
-        // Перемычка: вырастает из «+» и переезжает за пальцем с кнопки на кнопку.
-        val end = remember { Animatable(anchor, Offset.VectorConverter) }
-        val grow = remember { Animatable(0f) }
-        val hovered = state.hovered
-        val target = hovered?.let { density.quickCenter(anchor, it) }
-        LaunchedEffect(target) {
-            if (target != null) {
-                if (grow.value == 0f) end.snapTo(target) else end.animateTo(target, spring(0.72f, 520f))
-            }
-        }
-        LaunchedEffect(target != null) { grow.animateTo(if (target != null) 1f else 0f, spring(0.7f, 420f)) }
-        val lineColor by animateColorAsState(hovered?.let { quickColor(actions[it]) } ?: accent, tween(160), label = "link")
-        Canvas(Modifier.fillMaxSize()) {
-            val g = grow.value.coerceIn(0f, 1.1f)
-            if (g > 0.01f) {
-                val to = anchor + (end.value - anchor) * g
-                val brush = Brush.linearGradient(listOf(accent, lineColor), start = anchor, end = to)
-                drawLine(brush, anchor, to, strokeWidth = 26.dp.toPx(), cap = StrokeCap.Round, alpha = 0.28f)
-                drawLine(brush, anchor, to, strokeWidth = 12.dp.toPx(), cap = StrokeCap.Round)
-            }
-        }
-
         actions.forEachIndexed { index, action ->
             key(index) {
                 // Плашка надписи под тему: в светлой белая с тёмным текстом, в тёмной наоборот.
@@ -227,7 +199,7 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
                         fly.animateTo(0f, tween(130))
                     }
                 }
-                val selected = hovered == index
+                val selected = state.hovered == index
                 val grown by animateFloatAsState(if (selected) 1.22f else 1f, spring(0.5f, 500f), label = "hover")
                 val center = density.quickCenter(anchor, index)
                 val at = anchor + (center - anchor) * fly.value

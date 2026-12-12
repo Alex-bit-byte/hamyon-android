@@ -104,16 +104,19 @@ fun AppRoot() {
         // Значки в системных панелях следуют теме приложения; экран при смене темы не пересоздаётся.
         val dark = com.azizov.hamyon.ui.theme.HamyonTheme.colors.dark
         val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
-        androidx.compose.runtime.LaunchedEffect(dark, activity) {
+        val heroShown = remember { androidx.compose.runtime.mutableStateOf(false) }
+        var splash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!splashShown) }
+        androidx.compose.runtime.LaunchedEffect(dark, activity, heroShown.value, splash) {
             val clear = android.graphics.Color.TRANSPARENT
             val bars = if (dark) androidx.activity.SystemBarStyle.dark(clear) else androidx.activity.SystemBarStyle.light(clear, clear)
-            activity?.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            // Над цветным верхом главной часы и значки всегда белые.
+            val top = if (heroShown.value && !splash) androidx.activity.SystemBarStyle.dark(clear) else bars
+            activity?.enableEdgeToEdge(statusBarStyle = top, navigationBarStyle = bars)
         }
-        var splash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!splashShown) }
         val format = remember(settings.showDecimals, settings.hideAmounts) { MoneyFormat(settings.showDecimals, settings.hideAmounts) }
         val splashTarget = remember { com.azizov.hamyon.ui.components.SplashTarget(splashShown) }
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalMoneyFormat provides format, com.azizov.hamyon.ui.components.LocalSplashTarget provides splashTarget,
+            LocalMoneyFormat provides format, com.azizov.hamyon.ui.screens.LocalHeroStatusBar provides heroShown, com.azizov.hamyon.ui.components.LocalSplashTarget provides splashTarget,
         ) {
             Box(Modifier.fillMaxSize()) {
             if (loaded == null) {

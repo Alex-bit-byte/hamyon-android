@@ -52,7 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -201,7 +201,7 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, 
                     Row {
                         tabs.forEachIndexed { index, destination ->
                             val selected = index == shown
-                            val tint = if (selected) c.accent else MaterialTheme.colorScheme.onSurfaceVariant
+                            val tint = if (selected) c.accent else MaterialTheme.colorScheme.onSurface
                             Column(
                                 Modifier
                                     .weight(1f)
@@ -228,8 +228,11 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, 
     }
 }
 
+/** Насколько увести палец от точки касания, чтобы меню открылось без ожидания: больше случайного дрожания. */
+private val SwipeToMenu = 12.dp
+
 /**
- * «+»: нажатие открывает новую запись, удержание — быстрый доступ. Не отпуская палец, его ведут
+ * «+»: нажатие открывает новую запись, удержание или свайп от кнопки — быстрый доступ. Не отпуская палец, его ведут
  * на нужную кнопку; меню живёт, пока палец на экране. С TalkBack оно остаётся открытым и кнопки нажимаются касанием.
  */
 @Composable
@@ -266,13 +269,31 @@ private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     pressed = true
-                    // true — отпустили сразу, false — жест забрали, null — держат: открываем меню.
-                    val tapped = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { waitForUpOrCancellation() != null }
-                    if (tapped == true) add()
-                    if (tapped == null) {
-                        open()
+                    // true — отпустили сразу, false — жест забрали или повели пальцем, null — держат на месте.
+                    var swiped: PointerInputChange? = null
+                    val tapped = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            if (!change.pressed) {
+                                change.consume()
+                                return@withTimeoutOrNull true
+                            }
+                            if ((change.position - down.position).getDistance() > SwipeToMenu.toPx()) {
+                                swiped = change
+                                break
+                            }
+                        }
+                        false
+                    }
+                    if (tapped == true) add()
+                    // Меню открывается и после удержания, и сразу, как только палец повели от «+».
+                    if (tapped == null || swiped != null) {
+                        open()
+                        var first = swiped
+                        while (true) {
+                            val change = first ?: awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            first = null
                             change.consume()
                             val hit = quickHit(quick.anchor, topLeft + change.position)
                             if (hit != quick.hovered) {

@@ -85,6 +85,13 @@ fun SplitAmount(text: String, size: TextUnit, color: Color, minor: Color) {
     )
 }
 
+/** Заливка верха главной: по горизонтали, чтобы шапка и плашка баланса сходились без шва. */
+@Composable
+fun heroBrush(): Brush {
+    val c = HamyonTheme.colors
+    return Brush.horizontalGradient(0f to c.hero[0], 0.55f to c.hero[1], 1f to c.hero[2])
+}
+
 /** Главная сумма экрана на цветной плашке. */
 @Composable
 fun HeroCard(
@@ -93,16 +100,18 @@ fun HeroCard(
     currency: String,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
+    /** Плашка во всю ширину, вплотную под шапкой: скруглён только низ. */
+    flush: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
     val c = HamyonTheme.colors
-    val shape = RoundedCornerShape(30.dp)
+    val shape = if (flush) RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp) else RoundedCornerShape(30.dp)
     Column(
         modifier.fillMaxWidth()
-            .shadow(14.dp, shape, ambientColor = c.hero[1], spotColor = c.hero[1])
+            .then(if (flush) Modifier else Modifier.shadow(14.dp, shape, ambientColor = c.hero[1], spotColor = c.hero[1]))
             .clip(shape)
-            .background(Brush.linearGradient(0f to c.hero[0], 0.55f to c.hero[1], 1f to c.hero[2]))
-            .padding(horizontal = 22.dp, vertical = 20.dp),
+            .background(heroBrush())
+            .padding(start = if (flush) 18.dp else 22.dp, end = 22.dp, top = if (flush) 8.dp else 20.dp, bottom = if (flush) 24.dp else 20.dp),
     ) {
         header()
         Text(caption, fontSize = 13.sp, color = Color.White.copy(alpha = 0.82f))

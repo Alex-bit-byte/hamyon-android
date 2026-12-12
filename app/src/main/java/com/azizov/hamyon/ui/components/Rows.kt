@@ -182,16 +182,16 @@ fun RecordRow(
 fun AccountTile(account: Account, balance: Minor, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = HamyonTheme.colors
     val fmt = LocalMoneyFormat.current
-    Card(modifier, onClick = onClick, radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+    Card(modifier, onClick = onClick, radius = 18.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 9.dp)) {
         Box {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AccountBadge(account, 34.dp)
+                    AccountBadge(account, 26.dp)
                     Text(account.name, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (account.excludedFromStats) Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
-                    fmt.money(balance, account.currency), fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    fmt.money(balance, account.currency), fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface,
                 )
             }

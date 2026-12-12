@@ -151,7 +151,8 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
 
     CompositionLocalProvider(LocalAmountPad provides pad) {
         SubScreen(
-            title = recordTypeTitle(draft.type),
+            // На первом шаге тип виден в переключателе под шапкой — в шапке его не повторяем.
+            title = if (steps[index.coerceIn(0, steps.lastIndex)] == Step.Amount) "" else recordTypeTitle(draft.type),
             onBack = ::back,
             modifier = Modifier.imePadding(),
             sheet = index == 0,

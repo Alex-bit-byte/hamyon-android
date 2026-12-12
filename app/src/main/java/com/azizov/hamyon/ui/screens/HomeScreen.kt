@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import com.azizov.hamyon.ui.components.reorderable
 import com.azizov.hamyon.ui.components.rememberReorderState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -8,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.azizov.hamyon.ui.components.ActionButton
@@ -128,27 +131,50 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
     val settings by settingsState()
     val nav = LocalNavigator.current
     val container = LocalContainer.current
-    TabScreen(
-        title = stringResource(R.string.tab_home),
-        actions = {
-            ActionButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
-                Icon(if (settings.hideAmounts) Glyphs.EyeSlash else Glyphs.Eye, contentDescription = stringResource(if (settings.hideAmounts) R.string.show_amounts else R.string.hide_amounts))
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val statusBar = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Баланс уезжает под шапку: пока он виден, шапка зелёная, с его уходом обесцвечивается.
+    val header = statusBar + com.azizov.hamyon.ui.components.HeroHeaderHeight
+    val fade = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    val faded by remember(list, fade) {
+        androidx.compose.runtime.derivedStateOf {
+            val card = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "hero" }
+            // Смещения пунктов считаются от верхнего отступа списка, то есть от низа шапки.
+            when {
+                card != null -> (1f - (card.offset + card.size) / fade).coerceIn(0f, 1f)
+                list.firstVisibleItemIndex > 0 -> 1f
+                else -> 0f
             }
-            ActionButton(onClick = { nav.openRoute("notifications") }) { Icon(Glyphs.Bell, contentDescription = stringResource(R.string.notifications)) }
-            ActionButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
-        },
-    ) { padding ->
-        PullToAdd(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()), onAdd = { nav.openRecord(null, "expense", null) }) {
+        }
+    }
+    LightStatusBarIcons(faded < 0.5f)
+    Box(Modifier.fillMaxSize()) {
+        PullToAdd(Modifier.fillMaxSize(), indicatorTop = header, onAdd = { nav.openRecord(null, "expense", null) }) {
         LazyColumn(
-            Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding() + 96.dp + com.azizov.hamyon.ui.components.LocalBarInset.current),
+            Modifier.fillMaxSize(),
+            state = list,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = header, bottom = 96.dp + com.azizov.hamyon.ui.components.LocalBarInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { BankProblemBanner(onFix = { nav.openRoute("settings/bank") }) }
-            item {
-                com.azizov.hamyon.ui.components.HeroCard(stringResource(R.string.total_balance), book.totalBalance(), book.baseCurrency)
+            item(key = "hero") {
+                // Шире списка на его боковые отступы: до краёв экрана.
+                com.azizov.hamyon.ui.components.HeroCard(
+                    stringResource(R.string.total_balance), book.totalBalance(), book.baseCurrency, flush = true,
+                    modifier = Modifier.layout { measurable, constraints ->
+                        val side = 16.dp.roundToPx()
+                        val width = constraints.maxWidth + side * 2
+                        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+                    },
+                )
             }
-            item { AccountsGrid(book, onOpenAccount, onAddAccount) }
+            item {
+                // Баннер и счета одним пунктом: пустой баннер не добавляет отступа.
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    BankProblemBanner(onFix = { nav.openRoute("settings/bank") })
+                    AccountsGrid(book, onOpenAccount, onAddAccount)
+                }
+            }
             items(book.widgets) { widget -> WidgetCard(widget, book, onTab) }
             item {
                 Card(Modifier.fillMaxWidth(), onClick = onCustomize, padding = PaddingValues(14.dp)) {
@@ -163,6 +189,25 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
             }
         }
         }
+        com.azizov.hamyon.ui.components.HeroHeader(com.azizov.hamyon.ui.format.todayCaption(), faded) {
+            ActionButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
+                Icon(if (settings.hideAmounts) Glyphs.EyeSlash else Glyphs.Eye, contentDescription = stringResource(if (settings.hideAmounts) R.string.show_amounts else R.string.hide_amounts))
+            }
+            ActionButton(onClick = { nav.openRoute("notifications") }) { Icon(Glyphs.Bell, contentDescription = stringResource(R.string.notifications)) }
+            ActionButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
+        }
+    }
+}
+
+/** Открыта ли главная с цветным верхом: по этому корень красит значки строки состояния. */
+val LocalHeroStatusBar = androidx.compose.runtime.staticCompositionLocalOf { androidx.compose.runtime.mutableStateOf(false) }
+
+@Composable
+private fun LightStatusBarIcons(light: Boolean) {
+    val shown = LocalHeroStatusBar.current
+    androidx.compose.runtime.DisposableEffect(shown, light) {
+        shown.value = light
+        onDispose { shown.value = false }
     }
 }
 
@@ -197,9 +242,9 @@ private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(c.soft)
-                    .border(BorderStroke(1.5.dp, c.accent), RoundedCornerShape(22.dp)),
+                    .border(BorderStroke(1.5.dp, c.accent), RoundedCornerShape(18.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (accounts.isNotEmpty()) {
@@ -208,7 +253,7 @@ private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit
                     Spacer(Modifier.heightIn(min = 90.dp))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(28.dp))
+                    Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
                     Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
                 }
                 // Нажатие ловит слой сверху: иначе его забирает невидимая копия плитки.
@@ -217,7 +262,7 @@ private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit
             }
         },
     ) { measurables, constraints ->
-        val gap = 12.dp.roundToPx()
+        val gap = 10.dp.roundToPx()
         val cell = (constraints.maxWidth - gap * (columns - 1)) / columns
         val rows = measurables.map { it.measure(Constraints.fixedWidth(cell)) }.chunked(columns)
         val heights = rows.map { row -> row.maxOf { it.height } }

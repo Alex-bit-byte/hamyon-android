@@ -88,6 +88,27 @@ private fun materialScheme(c: HamyonColors): ColorScheme {
     )
 }
 
+/** Manrope для всего интерфейса, цифры одной ширины. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private val Manrope = androidx.compose.ui.text.font.FontFamily(
+    listOf(400, 500, 600, 700, 800).map { w ->
+        androidx.compose.ui.text.font.Font(
+            com.azizov.hamyon.R.font.manrope,
+            weight = androidx.compose.ui.text.font.FontWeight(w),
+            variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)),
+        )
+    },
+)
+
+private val AppType = androidx.compose.material3.Typography().let { t ->
+    fun androidx.compose.ui.text.TextStyle.own() = copy(fontFamily = Manrope, fontFeatureSettings = "tnum", letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp))
+    androidx.compose.material3.Typography(
+        t.displayLarge.own(), t.displayMedium.own(), t.displaySmall.own(), t.headlineLarge.own(), t.headlineMedium.own(), t.headlineSmall.own(),
+        t.titleLarge.own(), t.titleMedium.own(), t.titleSmall.own(), t.bodyLarge.own(), t.bodyMedium.own(), t.bodySmall.own(),
+        t.labelLarge.own(), t.labelMedium.own(), t.labelSmall.own(),
+    )
+}
+
 /** Все скругления крупнее стандартных: меню, поля, диалоги, листы. */
 private val RoundShapes = androidx.compose.material3.Shapes(
     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
@@ -111,7 +132,7 @@ fun HamyonTheme(
     val colors = buildColors(color, dark, black = appearance == AppearanceMode.Black)
     CompositionLocalProvider(LocalHamyonColors provides colors) {
         val scheme = materialScheme(colors)
-        MaterialTheme(colorScheme = scheme, shapes = RoundShapes) {
+        MaterialTheme(colorScheme = scheme, shapes = RoundShapes, typography = AppType) {
             // Цвет текста по умолчанию: без него текст вне Surface остаётся чёрным и в тёмной теме не виден.
             CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onSurface, content = content)
         }

@@ -39,6 +39,9 @@ fun timeOfDay(date: Instant): String = AppCalendar.current.at(date).format(fmt("
 
 fun monthTitle(date: Instant): String = cap(AppCalendar.current.at(date).format(fmt("LLLL yyyy")))
 
+/** Дата в шапке главной: «Сб, 12 декабря». */
+fun todayCaption(): String = cap(AppCalendar.current.at(Instant.now()).format(fmt("EE, d MMMM")))
+
 fun monthShort(date: Instant): String = AppCalendar.current.at(date).format(fmt("LLL"))
 
 /** Название периода для переключателя. */

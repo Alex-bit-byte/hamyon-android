@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -51,22 +50,25 @@ fun FormScreen(
     onBack: () -> Unit,
     onSave: (() -> Unit)? = null,
     saveLabel: String = stringResource(R.string.save),
+    /** Есть несохранённое: выход сначала спросит. */
+    dirty: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val pad = androidx.compose.runtime.remember { AmountPadState() }
     androidx.compose.runtime.CompositionLocalProvider(LocalAmountPad provides pad) {
-        SubScreen(
-            title, onBack,
-            actions = { if (onSave != null) TextButton(onClick = onSave) { Text(saveLabel, fontWeight = FontWeight.Bold) } },
-            modifier = Modifier.imePadding(),
-            bottomBar = { AmountKeypad(pad) },
-            sheet = onSave != null,
-        ) { padding ->
-            Column(
-                Modifier.fillMaxSize().dismissInputOnTap().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                content = content,
-            )
+        val back = guardBack(dirty, onBack)
+        KeyboardHost(pad) {
+            SubScreen(
+                title, back,
+                actions = { if (onSave != null) TextButton(onClick = onSave) { Text(saveLabel, fontWeight = FontWeight.Bold) } },
+                sheet = onSave != null,
+            ) { padding ->
+                Column(
+                    Modifier.fillMaxSize().dismissInputOnTap().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    content = content,
+                )
+            }
         }
     }
 }

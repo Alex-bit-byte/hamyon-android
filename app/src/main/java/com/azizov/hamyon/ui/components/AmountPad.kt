@@ -36,6 +36,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.Money
 import com.azizov.hamyon.ui.theme.HamyonTheme
@@ -49,6 +68,9 @@ class AmountTarget(val id: Any, val get: () -> String, val set: (String) -> Unit
  */
 class AmountPadState {
     var active by mutableStateOf<AmountTarget?>(null)
+
+    /** Панель уступает место буквенной клавиатуре: она ждёт под ней, пока та не выедет. */
+    var toText = false
 }
 
 val LocalAmountPad = compositionLocalOf<AmountPadState?> { null }
@@ -112,10 +134,9 @@ fun AmountCell(
     }
 }
 
-/** Сама клавиатура. Рисуется внизу экрана, пока есть набираемая ячейка. */
+/** Сама клавиатура. Где и когда она стоит, решает `KeyboardHost`. */
 @Composable
-fun AmountKeypad(state: AmountPadState, nextTitle: String = stringResource(R.string.keypad_next)) {
-    val target = state.active ?: return
+private fun AmountKeypad(state: AmountPadState, target: AmountTarget, nextTitle: String = stringResource(R.string.keypad_next)) {
     val c = HamyonTheme.colors
     val haptic = LocalHapticFeedback.current
     fun tap(key: String) {
@@ -160,5 +181,54 @@ fun AmountKeypad(state: AmountPadState, nextTitle: String = stringResource(R.str
                 .clickable { state.active = null },
             contentAlignment = Alignment.Center,
         ) { Text(nextTitle, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+/**
+ * Низ формы: одна общая полоса для системной клавиатуры и цифровой панели. Панель стоит под системной
+ * клавиатурой, поэтому при смене одной на другую экран движется плавно, без скачка.
+ * Высота полосы — большая из двух; всё, что выше, её не учитывает повторно.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun KeyboardHost(state: AmountPadState, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val imeTarget = WindowInsets.imeAnimationTarget
+    var shown by remember { mutableStateOf<AmountTarget?>(null) }
+    var keypadHeight by remember { mutableIntStateOf(0) }
+    /** Насколько выехала панель, от 0 до 1. */
+    val part = remember { Animatable(0f) }
+    val active = state.active
+    LaunchedEffect(active) {
+        if (active != null) {
+            state.toText = false
+            shown = active
+            // Под открытой клавиатурой панель ставится сразу: её всё равно не видно.
+            if (imeInsets.getBottom(density) > 0) part.snapTo(1f) else part.animateTo(1f, tween(220))
+        } else {
+            if (state.toText) {
+                state.toText = false
+                // Ждём, пока клавиатура доедет. Если её нет (внешняя клавиатура), панель уходит по времени.
+                withTimeoutOrNull(1500) {
+                    snapshotFlow { imeInsets.getBottom(density).let { it > 0 && it == imeTarget.getBottom(density) } }.first { it }
+                }
+            }
+            if (imeInsets.getBottom(density) >= keypadHeight) part.snapTo(0f) else part.animateTo(0f, tween(220))
+            shown = null
+        }
+    }
+    val height = with(density) { maxOf(imeInsets.getBottom(this), (keypadHeight * part.value).roundToInt()).toDp() }
+    AppBackground {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).consumeWindowInsets(PaddingValues(bottom = height))) { content() }
+            Box(Modifier.fillMaxWidth().height(height).clipToBounds()) {
+                shown?.let { target ->
+                    Box(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).onSizeChanged { keypadHeight = it.height }) {
+                        AmountKeypad(state, target)
+                    }
+                }
+            }
+        }
     }
 }

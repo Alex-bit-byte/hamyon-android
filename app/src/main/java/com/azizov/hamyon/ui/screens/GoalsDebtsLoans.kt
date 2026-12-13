@@ -3,6 +3,7 @@ package com.azizov.hamyon.ui.screens
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
+import com.azizov.hamyon.ui.components.changed
 import com.azizov.hamyon.ui.components.PillSegments
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
@@ -207,7 +208,7 @@ fun GoalForm(id: String, onBack: () -> Unit) {
         container.store.save(draft.copy(name = name, target = target, saved = saved, desiredDate = if (hasDate) draft.desiredDate ?: Instant.now() else null))
         onBack()
     }
-    FormScreen(stringResource(if (existing == null) R.string.goal_new else R.string.goal_edit), onBack, onSave = ::save) {
+    FormScreen(stringResource(if (existing == null) R.string.goal_new else R.string.goal_edit), onBack, dirty = changed(draft, targetText, savedText, hasDate), onSave = ::save) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.goal_name_hint))
             OutlinedAmountField(targetText, { targetText = Money.sanitize(it) }, HamyonTheme.colors.savingsButton, stringResource(R.string.goal_target), Modifier.padding(vertical = 6.dp))
@@ -235,7 +236,7 @@ fun GoalMoneyScreen(id: String, withdrawStart: Boolean, onBack: () -> Unit) {
     var amountText by remember { mutableStateOf("") }
     var accountId by remember { mutableStateOf<Id?>(null) }
     if (goal == null) { onBack(); return }
-    FormScreen(goal.name, onBack, onSave = {
+    FormScreen(goal.name, onBack, dirty = changed(amountText, accountId), onSave = {
         val amount = Money.parse(amountText)?.takeIf { it > 0 } ?: return@FormScreen
         container.store.addToGoal(goal.id, if (withdrawing) -amount else amount, accountId)
         onBack()
@@ -410,7 +411,7 @@ fun DebtForm(id: String, onBack: () -> Unit) {
         container.store.save(draft.copy(person = person, amount = amount, dueDate = if (hasDue) draft.dueDate ?: Instant.now() else null))
         onBack()
     }
-    FormScreen(stringResource(if (existing == null) R.string.debt_new else R.string.debt_edit), onBack, onSave = ::save) {
+    FormScreen(stringResource(if (existing == null) R.string.debt_new else R.string.debt_edit), onBack, dirty = changed(draft, amountText, hasDue), onSave = ::save) {
         FormSection {
             PillSegments(DebtDirection.entries.map { debtDirectionTitle(it) }, draft.direction.ordinal, Modifier.padding(vertical = 6.dp)) { draft = draft.copy(direction = DebtDirection.entries[it]) }
             TextFieldRow(draft.person, { draft = draft.copy(person = it) }, stringResource(R.string.debt_person), autoFocus = existing == null, placeholder = stringResource(R.string.debt_person_hint))
@@ -437,7 +438,7 @@ fun RepaymentScreen(id: String, onBack: () -> Unit) {
     var accountId by remember { mutableStateOf(debt?.accountID) }
     var date by remember { mutableStateOf(Instant.now()) }
     if (debt == null) { onBack(); return }
-    FormScreen(stringResource(R.string.debt_add_repayment), onBack, onSave = {
+    FormScreen(stringResource(R.string.debt_add_repayment), onBack, dirty = changed(amountText, accountId, date), onSave = {
         val amount = Money.parse(amountText)?.takeIf { it > 0 } ?: return@FormScreen
         val account = accountId ?: return@FormScreen
         container.store.addRepayment(debt.id, amount, account, date)
@@ -602,7 +603,7 @@ fun LoanForm(id: String, onBack: () -> Unit) {
         container.store.save(draft.copy(name = name, principal = principal, annualRate = rate, termMonths = term, customPayment = custom), creditToAccount = existing == null && credit)
         onBack()
     }
-    FormScreen(stringResource(if (existing == null) R.string.loan_new else R.string.loan_edit), onBack, onSave = ::save) {
+    FormScreen(stringResource(if (existing == null) R.string.loan_new else R.string.loan_edit), onBack, dirty = changed(draft, principalText, rateText, termText, customText, credit), onSave = ::save) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.loan_name_hint))
             TextFieldRow(draft.lender, { draft = draft.copy(lender = it) }, stringResource(R.string.loan_lender))
@@ -644,7 +645,7 @@ fun LoanExtraScreen(id: String, onBack: () -> Unit) {
     var amountText by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(Instant.now()) }
     if (loan == null) { onBack(); return }
-    FormScreen(stringResource(R.string.loan_extra), onBack, onSave = {
+    FormScreen(stringResource(R.string.loan_extra), onBack, dirty = changed(amountText, date), onSave = {
         val amount = Money.parse(amountText)?.takeIf { it > 0 } ?: return@FormScreen
         container.store.addExtraPayment(loan.id, amount, date)
         onBack()

@@ -6,6 +6,7 @@ import com.azizov.hamyon.logic.CardAccounts
 import com.azizov.hamyon.logic.PaymentKind
 import com.azizov.hamyon.logic.PaymentSuggestion
 import com.azizov.hamyon.ui.components.dismissInputOnTap
+import com.azizov.hamyon.ui.components.guardBack
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -186,6 +186,13 @@ class RecordFormViewModel(
     var showDetails by mutableStateOf((!isNew || fromSuggestion != null) && (original.note.isNotEmpty() || original.payee.isNotEmpty() || original.labelIDs.isNotEmpty()))
     var problem by mutableStateOf<Int?>(null)
 
+    /** Всё, что набирает пользователь: по отличию от начального видно, есть ли несохранённое. */
+    private fun input(): List<Any?> = listOf(
+        // У новой записи само переключение «расход — доход» ещё не ввод.
+        if (isNew) draft.copy(type = original.type, categoryID = draft.categoryID) else draft,
+        amountText, toAmountText, debitedText, paidCurrency,
+    )
+
     /** Фото, сохранённые, пока форма открыта: отмена убирает их снова. */
     private val addedPhotos = mutableStateListOf<String>()
     private val originalPhotos = original.photoNames
@@ -208,6 +215,10 @@ class RecordFormViewModel(
         val inBase = Money.decimal(amount).multiply(book.rate(fromCurrency))
         return Money.editable(Money.minor(inBase.divide(book.rate(toCurrency), java.math.MathContext(38))))
     }
+
+    // Сумма из калькулятора виджета уже набрана руками, поэтому начальной считается пустая.
+    private val start = input().toMutableList().also { if (isNew && suggestion == null) it[1] = "" }
+    val dirty: Boolean get() = input() != start
 
     fun setType(type: RecordType) {
         var next = draft.copy(type = type)
@@ -334,9 +345,10 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
     val pad = remember { com.azizov.hamyon.ui.components.AmountPadState() }
 
     androidx.compose.runtime.CompositionLocalProvider(com.azizov.hamyon.ui.components.LocalAmountPad provides pad) {
+    com.azizov.hamyon.ui.components.KeyboardHost(pad) {
     SubScreen(
         title = stringResource(if (vm.isNew) R.string.record_new else R.string.record_edit),
-        onBack = ::close,
+        onBack = guardBack(vm.dirty, ::close),
         actions = {
             TextButton(onClick = {
                 if (vm.save()) {
@@ -353,8 +365,6 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
                 }
             }) { Text(stringResource(R.string.save), fontWeight = FontWeight.Bold) }
         },
-        modifier = Modifier.imePadding(),
-        bottomBar = { com.azizov.hamyon.ui.components.AmountKeypad(pad) },
         sheet = true,
     ) { padding ->
         Column(
@@ -476,6 +486,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
                 }
             }
         }
+    }
     }
     }
 

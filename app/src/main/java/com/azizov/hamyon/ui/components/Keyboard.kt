@@ -78,7 +78,9 @@ fun FormTextField(
         value, onChange,
         modifier.fillMaxWidth().padding(vertical = 4.dp)
             .focusRequester(requester)
-            .onFocusChanged { if (it.isFocused) pad?.active = null },
+            .onFocusChanged {
+                if (it.isFocused && pad?.active != null) { pad.toText = true; pad.active = null }
+            },
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
         singleLine = singleLine,

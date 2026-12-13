@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.changed
 import com.azizov.hamyon.ui.components.PillSegments
 import com.azizov.hamyon.logic.typicalSpending
 import com.azizov.hamyon.logic.BudgetAdvice
@@ -277,7 +278,7 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
         container.store.save(b)
         onBack()
     }
-    FormScreen(stringResource(if (existing == null) R.string.budget_new else R.string.budget_edit), onBack, onSave = ::save) {
+    FormScreen(stringResource(if (existing == null) R.string.budget_new else R.string.budget_edit), onBack, dirty = changed(draft, amountText), onSave = ::save) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.budget_name_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.accent, stringResource(R.string.budget_limit), Modifier.padding(vertical = 6.dp))
@@ -460,7 +461,7 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
         onBack()
     }
 
-    FormScreen(stringResource(if (existing == null) R.string.planned_new else R.string.planned_edit), onBack, onSave = ::save) {
+    FormScreen(stringResource(if (existing == null) R.string.planned_new else R.string.planned_edit), onBack, dirty = changed(draft, amountText, hasEnd), onSave = ::save) {
         FormSection {
             PillSegments(RecordType.entries.map { recordTypeTitle(it) }, draft.type.ordinal, Modifier.padding(vertical = 6.dp)) { draft = draft.copy(type = RecordType.entries[it]) }
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.planned_name_hint))

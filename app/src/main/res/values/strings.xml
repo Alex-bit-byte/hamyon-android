@@ -125,4 +125,7 @@
     <string name="wizard_to_which_account">На какой счёт</string>
     <string name="wizard_where">Куда</string>
     <string name="plus_unit_mb">МБ</string>
+    <string name="discard_title">Выйти без сохранения?</string>
+    <string name="discard_message">Введённое не сохранится.</string>
+    <string name="discard_confirm">Не сохранять</string>
 </resources>

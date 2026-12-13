@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -77,8 +76,8 @@ import com.azizov.hamyon.logic.sortedAccounts
 import com.azizov.hamyon.logic.topCategories
 import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
+import com.azizov.hamyon.ui.components.guardBack
 import com.azizov.hamyon.ui.components.AccountBadge
-import com.azizov.hamyon.ui.components.AmountKeypad
 import com.azizov.hamyon.ui.components.AmountPadState
 import com.azizov.hamyon.ui.components.DateTimeRows
 import com.azizov.hamyon.ui.components.DropdownRow
@@ -124,10 +123,10 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
     var pickLabels by remember { mutableStateOf(false) }
     val pad = remember { AmountPadState() }
 
-    fun close() { vm.discard(); onClose() }
+    val leave = guardBack(vm.dirty) { vm.discard(); onClose() }
     fun back() {
         pad.active = null
-        if (index > 0) index-- else close()
+        if (index > 0) index-- else leave()
     }
 
     /** Что мешает уйти с шага; номер сообщения или null. */
@@ -147,18 +146,18 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
         if (!last) index++ else if (vm.save()) onClose()
     }
 
+    // Стоит после guardBack и поэтому первым получает «назад»: сначала возврат на шаг.
     BackHandler { back() }
 
     CompositionLocalProvider(LocalAmountPad provides pad) {
+        com.azizov.hamyon.ui.components.KeyboardHost(pad) {
         SubScreen(
             // На первом шаге тип виден в переключателе под шапкой — в шапке его не повторяем.
             title = if (steps[index.coerceIn(0, steps.lastIndex)] == Step.Amount) "" else recordTypeTitle(draft.type),
             onBack = ::back,
-            modifier = Modifier.imePadding(),
             sheet = index == 0,
             bottomBar = {
-                if (pad.active != null) AmountKeypad(pad)
-                else BigButton(stringResource(if (last) R.string.save else R.string.keypad_next), ::next)
+                if (pad.active == null) BigButton(stringResource(if (last) R.string.save else R.string.keypad_next), ::next)
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
@@ -211,6 +210,7 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
                     }
                 }
             }
+        }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.changed
 import com.azizov.hamyon.ui.components.fabSurface
 import com.azizov.hamyon.ui.components.PillSegments
 import kotlinx.coroutines.launch
@@ -390,7 +391,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
     var widgets by remember { mutableStateOf(book.widgets) }
-    FormScreen(stringResource(R.string.widgets_title), onBack, onSave = { container.store.setWidgets(widgets); onBack() }, saveLabel = stringResource(R.string.done)) {
+    FormScreen(stringResource(R.string.widgets_title), onBack, dirty = changed(widgets), onSave = { container.store.setWidgets(widgets); onBack() }, saveLabel = stringResource(R.string.done)) {
         val reorder = rememberReorderState(widgets) { widgets = it }
         FormSection(title = stringResource(R.string.widgets_on_home)) {
             reorder.items.forEach { widget ->
@@ -553,7 +554,7 @@ fun AccountForm(id: String, onBack: () -> Unit) {
         onBack()
     }
 
-    FormScreen(stringResource(if (existing == null) R.string.account_new else R.string.settings_accounts), onBack, onSave = ::save) {
+    FormScreen(stringResource(if (existing == null) R.string.account_new else R.string.settings_accounts), onBack, dirty = changed(draft, balanceText, negative), onSave = ::save) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.account_name_hint))
             DropdownRow(stringResource(R.string.account_type), accountKindTitle(draft.kind), AccountKind.entries.map { it to accountKindTitle(it) }, { draft = draft.copy(kind = it) })
@@ -680,7 +681,7 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
-    FormScreen(CurrencyCatalog.name(code), onBack, onSave = {
+    FormScreen(CurrencyCatalog.name(code), onBack, dirty = changed(rateText), onSave = {
         if (typed == null) problem = true else { container.store.setRate(code, typed); onBack() }
     }) {
         FormSection {
@@ -779,7 +780,7 @@ fun CategoryForm(id: String, kindArg: String, parentArg: String, onBack: () -> U
     }
     var problem by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    FormScreen(stringResource(if (existing == null) R.string.category_new else R.string.category_edit), onBack, onSave = {
+    FormScreen(stringResource(if (existing == null) R.string.category_new else R.string.category_edit), onBack, dirty = changed(draft), onSave = {
         if (draft.name.isBlank()) problem = true else { container.store.save(draft.copy(name = draft.name.trim())); onBack() }
     }) {
         FormSection {
@@ -807,7 +808,7 @@ fun LabelsManager(onBack: () -> Unit) {
     val nav = LocalNavigator.current
     val book by bookState()
     var newName by remember { mutableStateOf("") }
-    FormScreen(stringResource(R.string.settings_labels), onBack) {
+    FormScreen(stringResource(R.string.settings_labels), onBack, dirty = newName.isNotBlank()) {
         FormSection {
             book.labels.forEach { label ->
                 ListRow(
@@ -833,7 +834,7 @@ fun LabelForm(id: String, onBack: () -> Unit) {
     val existing = remember(id) { runCatching { UUID.fromString(id) }.getOrNull()?.let { u -> container.store.current.labels.firstOrNull { it.id == u } } }
     if (existing == null) { onBack(); return }
     var draft by remember { mutableStateOf(existing) }
-    FormScreen(stringResource(R.string.label_edit), onBack, onSave = { container.store.save(draft.copy(name = draft.name.trim())); onBack() }) {
+    FormScreen(stringResource(R.string.label_edit), onBack, dirty = changed(draft), onSave = { container.store.save(draft.copy(name = draft.name.trim())); onBack() }) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name))
             ToggleRow(stringResource(R.string.label_archive), draft.archived, { draft = draft.copy(archived = it) })
@@ -873,7 +874,7 @@ fun TemplateForm(id: String, onBack: () -> Unit) {
     var amountText by remember { mutableStateOf(Money.editable(draft.amount)) }
     var pickCategory by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf(false) }
-    FormScreen(stringResource(if (existing == null) R.string.template_new else R.string.template_edit), onBack, onSave = {
+    FormScreen(stringResource(if (existing == null) R.string.template_new else R.string.template_edit), onBack, dirty = changed(draft, amountText), onSave = {
         if (draft.name.isBlank()) problem = true else {
             container.store.save(draft.copy(name = draft.name.trim(), amount = Money.parse(amountText) ?: 0)); onBack()
         }

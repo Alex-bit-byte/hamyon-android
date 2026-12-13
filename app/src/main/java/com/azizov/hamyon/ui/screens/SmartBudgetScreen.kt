@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.changed
 import com.azizov.hamyon.ui.components.PillSegments
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -102,6 +103,7 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
             if (chosen().isNotEmpty()) { if (removals().isEmpty()) apply() else confirming = true }
         }),
         saveLabel = stringResource(R.string.smart_create),
+        dirty = changed(typed, switched, kept, flipped),
     ) {
         if (advice.items.isEmpty()) {
             FormSection { EmptyHint(stringResource(R.string.smart_empty_title), stringResource(R.string.smart_empty_message), "calendar.badge.clock") }

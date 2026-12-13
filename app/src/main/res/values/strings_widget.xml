@@ -39,4 +39,7 @@
     <string name="widget_budget_left">осталось %1$s</string>
     <string name="widget_budget_over">превышено на %1$s</string>
     <string name="widget_add">Новый расход</string>
+    <string name="widget_month">За месяц</string>
+    <string name="widget_more">ещё %1$d</string>
+    <string name="widget_earlier">Раньше</string>
 </resources>

@@ -44,6 +44,7 @@ import com.azizov.hamyon.logic.DateRange
 import com.azizov.hamyon.logic.Period
 import com.azizov.hamyon.logic.PeriodMode
 import com.azizov.hamyon.logic.QuickAction
+import com.azizov.hamyon.logic.Record
 import com.azizov.hamyon.logic.RecordType
 import com.azizov.hamyon.logic.allLoans
 import com.azizov.hamyon.logic.category
@@ -247,12 +248,31 @@ abstract class CanvasWidget : AppWidgetProvider() {
 class TrendWidget : CanvasWidget() {
     override fun Scope.draw(book: Book?) {
         surface(background)
+        val density = context.resources.displayMetrics.density
         val amount = if (book == null) context.getString(R.string.widget_open_app) else money.money(book.totalBalance(), book.baseCurrency)
-        picture(header(context, width.toInt(), context.resources.displayMetrics.density, palette, amount), 0f, 0f, width, 78f)
-        icon(Icons.Rounded.Visibility, width - 30, 26f, 20f, 0xFFFFFFFF.toInt())
+        // В низком виджете шапка меньше; в высоком график растягивается, а под ним появляется прогноз.
+        val compact = height < 200
+        val top = if (compact) 66f else 78f
+        picture(header(context, width.toInt(), density, palette, amount, compact), 0f, 0f, width, top)
+        icon(Icons.Rounded.Visibility, width - 30, if (compact) 22f else 26f, 20f, 0xFFFFFFFF.toInt())
         text(context.getString(R.string.total_balance) + ": " + amount, 0f, -20f, 1f, 0)
-        if (book != null) chart(context, book, width.toInt() - 32, context.resources.displayMetrics.density, palette)?.let {
-            picture(it, 16f, 78f + ((height - 78 - 80) / 2).coerceAtLeast(0f), width - 32, 80f)
+        if (book != null) {
+            val forecast = if (height >= 250) book.forecast(Period(PeriodMode.Month, Instant.now()).range(AppCalendar.current)) else null
+            val footer = if (forecast != null) 58f else 0f
+            val chartHeight = (height - top - footer - 12).toInt()
+            if (chartHeight >= 56) chart(context, book, width.toInt() - 32, density, palette, chartHeight)?.let {
+                picture(it, 16f, top + 6, width - 32, chartHeight.toFloat())
+            }
+            if (forecast != null) {
+                val whole = MoneyFormat(showDecimals = false, hidden = hidden)
+                val y = height - footer
+                canvas.drawRect(16f, y, width - 16, y + 1, fill(line))
+                text(context.getString(R.string.hero_end_of_month), 16f, y + 22, 11f, palette.mute, max = width / 2 - 24)
+                big("≈ " + whole.plain(forecast.end), 16f, y + 44, 18f, if (forecast.end < 0) 0xFFDC5845.toInt() else palette.text, width / 2 - 24)
+                val savings = forecast.savings.takeIf { forecast.daysLeft > 0 && it > 0 }
+                text(context.getString(R.string.hero_can_save), width / 2 + 8, y + 22, 11f, palette.mute, max = width / 2 - 24)
+                big(savings?.let { "≈ " + whole.plain(it) } ?: "—", width / 2 + 8, y + 44, 18f, palette.accent, width / 2 - 24)
+            }
         }
         val open = openApp()
         views.setOnClickPendingIntent(android.R.id.background, open)
@@ -274,7 +294,7 @@ class QuickWidget : CanvasWidget() {
             Triple(QuickAction.Debt, Icons.Rounded.Handshake, R.string.quick_debt),
         )
         val cell = width / actions.size
-        val radius = minOf(23f, height / 2 - 18)
+        val radius = minOf(30f, height / 2 - 18, cell / 2 - 10)
         val top = (height - radius * 2 - 18) / 2
         val zones = listOf(R.id.zone0, R.id.zone1, R.id.zone2, R.id.zone3)
         views.setViewVisibility(R.id.zones, View.VISIBLE)
@@ -295,19 +315,56 @@ class TodayWidget : CanvasWidget() {
 
     override fun Scope.draw(book: Book?) {
         surface()
-        text(context.getString(R.string.widget_today), 16f, 28f, 12f, palette.mute, max = width - 32)
+        big(context.getString(R.string.widget_today), 16f, 28f, 12f, palette.mute, width - 32)
         if (book != null) {
+            val calendar = AppCalendar.current
             val start = Instant.now().startOfDay
-            val range = DateRange(start, AppCalendar.current.plus(start, 1, ChronoUnit.DAYS))
-            val spent = book.statRecords(range).filter { it.type == RecordType.Expense }
-            big(money.money(spent.sumOf { book.inBase(it) }, book.baseCurrency), 16f, 66f, 30f, palette.text, width - 32)
+            val range = DateRange(start, calendar.plus(start, 1, ChronoUnit.DAYS))
+            val spent = book.statRecords(range).filter { it.type == RecordType.Expense }.sortedByDescending { it.date }
+            big(money.money(spent.sumOf { book.inBase(it) }, book.baseCurrency), 16f, 62f, 30f, palette.text, width - 32)
             // Строки приложения русские, поэтому и форму слова берём по русским правилам, а не по языку телефона.
             val russian = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale("ru")) })
-            text(russian.resources.getQuantityString(R.plurals.widget_records, spent.size, spent.size), 16f, 84f, 11f, palette.mute, max = width - 32)
+            if (height >= 136) text(russian.resources.getQuantityString(R.plurals.widget_records, spent.size, spent.size), 16f, 80f, 11f, palette.mute, max = width - 32)
+
+            // Свободное место занимают сегодняшние траты и сумма за месяц.
+            var y = 90f
+            val end = height - 64
+            val month = height >= 200
+            val listEnd = if (month) end - 42 else end
+            val room = ((listEnd - y) / 22).toInt().coerceAtLeast(0)
+            val shown = if (spent.size <= room) spent.size else (room - 1).coerceAtLeast(0)
+            fun row(record: Record) {
+                y += 22
+                val used = text(money.plain(book.inBase(record)), width - 16, y, 11.5f, palette.text, 800, 1)
+                text(book.category(record.categoryID)?.name ?: context.getString(R.string.type_expense), 16f, y, 11.5f, palette.text, 600, max = width - 40 - used)
+            }
+            if (room > 0 && spent.isNotEmpty()) canvas.drawRect(16f, y, width - 16, y + 1, fill(line))
+            spent.take(shown).forEach { row(it) }
+            if (room > 0 && spent.size > shown) {
+                y += 22
+                text(context.getString(R.string.widget_more, spent.size - shown), 16f, y, 11f, palette.mute, 600, max = width - 32)
+            }
+            // Если сегодняшних трат мало, ниже — прошлые, чтобы место не пустовало.
+            val free = ((listEnd - y) / 22).toInt()
+            if (free >= 2) {
+                val earlier = book.records.filter { it.type == RecordType.Expense && it.date < start }.sortedByDescending { it.date }.take(free - 1)
+                if (earlier.isNotEmpty()) {
+                    y += 22
+                    canvas.drawRect(16f, y - 16, width - 16, y - 15, fill(line))
+                    text(context.getString(R.string.widget_earlier), 16f, y, 11f, palette.mute, max = width - 32)
+                    earlier.forEach { row(it) }
+                }
+            }
+            if (month) {
+                val total = book.statRecords(Period(PeriodMode.Month, Instant.now()).range(calendar))
+                    .filter { it.type == RecordType.Expense }.sumOf { book.inBase(it) }
+                text(context.getString(R.string.widget_month), 16f, end - 22, 11f, palette.mute, max = width - 32)
+                big(money.money(total, book.baseCurrency), 16f, end - 2, 17f, palette.text, width - 32)
+            }
         } else {
-            message(R.string.widget_open_app, 66f)
+            message(R.string.widget_open_app, 62f)
         }
-        val top = height - 56
+        val top = height - 52
         box(16f, top, width - 16, top + 40, 20f, palette.accent)
         val label = context.getString(R.string.type_expense)
         val labelWidth = text(context, 800, 13f, 0).measureText(label)
@@ -334,15 +391,18 @@ class ForecastWidget : CanvasWidget() {
         }
         // Без копеек: это оценка.
         val whole = MoneyFormat(showDecimals = false, hidden = hidden)
-        val half = height / 2
-        fun cell(title: Int, value: String, color: Int, top: Float) {
-            text(context.getString(title), 16f, top + half / 2 - 10, 12f, palette.mute, max = width - 32)
-            big(value, 16f, top + half / 2 + 20, 24f, color, width - 32)
+        val rows = if (height >= 230) 3 else 2
+        val step = height / rows
+        fun cell(index: Int, title: Int, value: String, color: Int) {
+            val middle = step * index + step / 2
+            if (index > 0) canvas.drawRect(16f, step * index, width - 16, step * index + 1, fill(line))
+            big(context.getString(title), 16f, middle - 8, 12f, palette.mute, width - 32)
+            big(value, 16f, middle + 21, 24f, color, width - 32)
         }
-        cell(R.string.hero_end_of_month, forecast?.let { "≈ " + whole.plain(it.end) } ?: "—", if ((forecast?.end ?: 0) < 0) 0xFFDC5845.toInt() else palette.text, 2f)
-        canvas.drawRect(16f, half, width - 16, half + 1, fill(line))
+        if (rows == 3) cell(0, R.string.total_balance, whole.plain(book.totalBalance()), palette.text)
+        cell(rows - 2, R.string.hero_end_of_month, forecast?.let { "≈ " + whole.plain(it.end) } ?: "—", if ((forecast?.end ?: 0) < 0) 0xFFDC5845.toInt() else palette.text)
         val savings = forecast?.takeIf { it.daysLeft > 0 && it.savings > 0 }?.savings
-        cell(R.string.hero_can_save, savings?.let { "≈ " + whole.plain(it) } ?: "—", palette.accent, half - 2)
+        cell(rows - 1, R.string.hero_can_save, savings?.let { "≈ " + whole.plain(it) } ?: "—", palette.accent)
     }
 }
 

@@ -67,9 +67,9 @@ internal class Palette(context: Context, settings: Settings) {
     val key = if (black) R.drawable.widget_key_black else if (dark) R.drawable.widget_key_dark else R.drawable.widget_key_light
 }
 
-internal fun header(context: Context, width: Int, density: Float, palette: Palette, amount: String): Bitmap {
+internal fun header(context: Context, width: Int, density: Float, palette: Palette, amount: String, compact: Boolean = false): Bitmap {
     val w = (width * density).toInt().coerceAtLeast(1)
-    val h = (78 * density).toInt()
+    val h = ((if (compact) 66 else 78) * density).toInt()
     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -83,11 +83,11 @@ internal fun header(context: Context, width: Int, density: Float, palette: Palet
 
     val left = 18 * density
     val text = text(context, 700, 12 * density, 0xC4FFFFFF.toInt())
-    canvas.drawText(context.getString(R.string.total_balance), left, 27 * density, text)
+    canvas.drawText(context.getString(R.string.total_balance), left, (if (compact) 22 else 27) * density, text)
 
     // Копейки и валюта мельче целой части.
     val tail = amount.indexOf(',').takeIf { it >= 0 } ?: amount.lastIndexOf(' ').takeIf { it >= 0 } ?: amount.length
-    val big = text(context, 800, 34 * density, 0xFFFFFFFF.toInt())
+    val big = text(context, 800, (if (compact) 30 else 34) * density, 0xFFFFFFFF.toInt())
     val small = text(context, 800, 19 * density, 0xC4FFFFFF.toInt())
     val head = amount.substring(0, tail)
     val rest = amount.substring(tail)
@@ -97,8 +97,9 @@ internal fun header(context: Context, width: Int, density: Float, palette: Palet
         big.textSize *= room / needed
         small.textSize *= room / needed
     }
-    canvas.drawText(head, left, 63 * density, big)
-    canvas.drawText(rest, left + big.measureText(head), 63 * density, small)
+    val baselineY = (if (compact) 54 else 63) * density
+    canvas.drawText(head, left, baselineY, big)
+    canvas.drawText(rest, left + big.measureText(head), baselineY, small)
     return bitmap
 }
 
@@ -111,7 +112,7 @@ internal fun text(context: Context, weight: Int, size: Float, color: Int) = Pain
 }
 
 /** Изменение с начала месяца, факт сплошной линией, прогноз пунктиром и подписи — как на главной. */
-internal fun chart(context: Context, book: Book, width: Int, density: Float, palette: Palette): Bitmap? {
+internal fun chart(context: Context, book: Book, width: Int, density: Float, palette: Palette, height: Int = 80): Bitmap? {
     val month = Period(PeriodMode.Month, Instant.now())
     val range = month.range(AppCalendar.current)
     val points = book.balanceTrend(month)
@@ -119,7 +120,7 @@ internal fun chart(context: Context, book: Book, width: Int, density: Float, pal
     val forecastEnd = book.forecast(range)?.end
 
     val w = width * density
-    val h = 80 * density
+    val h = height * density
     val bitmap = Bitmap.createBitmap(w.toInt().coerceAtLeast(1), h.toInt(), Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -139,8 +140,8 @@ internal fun chart(context: Context, book: Book, width: Int, density: Float, pal
     val length = java.time.Duration.between(range.start, range.end).toMillis().coerceAtLeast(1L).toFloat()
     fun x(date: Instant) = (java.time.Duration.between(range.start, date).toMillis() / length).coerceIn(0f, 1f) * w
     val top = 28 * density
-    val bottom = 55 * density
-    val floor = 62 * density
+    val bottom = (height - 25) * density
+    val floor = (height - 18) * density
     fun y(v: Long) = bottom - (v - min) / span * (bottom - top)
 
     var px = x(points.first().date)
@@ -185,7 +186,7 @@ internal fun chart(context: Context, book: Book, width: Int, density: Float, pal
     val end = shortDayMonth(range.end.minusSeconds(1))
     val today = context.getString(R.string.axis_today)
     label.color = palette.mute
-    val baseline = 75 * density
+    val baseline = (height - 5) * density
     val startWidth = label.measureText(start)
     val endWidth = label.measureText(end)
     canvas.drawText(start, 2 * density, baseline, label)

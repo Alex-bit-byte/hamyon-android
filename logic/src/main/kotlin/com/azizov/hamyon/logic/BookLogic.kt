@@ -40,8 +40,8 @@ fun Book.expandCategories(ids: Collection<Id>): Set<Id> {
 
 /**
  * Нажатие на категорию в множественном выборе (бюджеты). Отметить можно любое число категорий.
- * Нажатие на родителя отмечает его вместе со всеми подкатегориями (или снимает все); нажатие на подкатегорию
- * отмечает только её, а родитель отмечен, пока отмечены все подкатегории.
+ * Нажатие на родителя отмечает только его — это вся категория, с подкатегориями (или снимает всё семейство);
+ * нажатие на подкатегорию отмечает только её вместо всей категории. Сняли последнюю выбранную — снова вся категория.
  */
 fun Book.toggling(id: Id, selection: List<Id>): List<Id> {
     val category = category(id) ?: return selection
@@ -52,15 +52,10 @@ fun Book.toggling(id: Id, selection: List<Id>): List<Id> {
         val siblings = children(parentID).map { it.id }
         result.removeAll { it == parentID }
         if (siblings.isNotEmpty() && siblings.all { it in result }) result += parentID
+        else if (parentID !in selection && id in selection && siblings.none { it in result }) result += parentID
     } else {
-        val childIDs = children(id).map { it.id }
-        if (id in result) {
-            result.removeAll { it == id || it in childIDs }
-        } else {
-            result.removeAll { it in childIDs }
-            result += id
-            result += childIDs
-        }
+        val family = children(id).map { it.id } + id
+        if (family.any { it in result }) result.removeAll { it in family } else result += id
     }
     return result
 }

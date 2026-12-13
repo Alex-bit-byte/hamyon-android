@@ -31,7 +31,7 @@
     <string name="budget_to">По</string>
     <string name="budget_alert">Предупредить с %1$d %%</string>
     <string name="budget_categories">Категории</string>
-    <string name="budget_categories_footer">Ничего не выбрано — в бюджет идут все расходы. Можно отметить несколько категорий. Отметка на категории отмечает и все её подкатегории; снимите лишние, чтобы бюджет считал только остальные.</string>
+    <string name="budget_categories_footer">Ничего не выбрано — в бюджет идут все расходы. Можно отметить несколько категорий. Отмеченная категория считается со всеми подкатегориями; чтобы считать только часть, отметьте нужные подкатегории.</string>
     <string name="budget_accounts_footer">Ничего не выбрано — учитываются все счета.</string>
     <string name="budget_delete">Удалить бюджет</string>
     <string name="budget_delete_title">Удалить бюджет «%1$s»?</string>

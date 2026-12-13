@@ -194,6 +194,11 @@ fun GoalForm(id: String, onBack: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
     val existing = remember(id) { uuid(id)?.let { u -> container.store.current.goals.firstOrNull { it.id == u } } }
+    // Новое создаётся по шагам, исправление — одной формой.
+    if (existing == null) {
+        GoalWizard(onBack)
+        return
+    }
     var draft by remember { mutableStateOf(existing ?: Goal(name = "", target = 0, color = book.goals.size)) }
     var targetText by remember { mutableStateOf(Money.editable(draft.target)) }
     var savedText by remember { mutableStateOf(Money.editable(draft.saved)) }
@@ -400,6 +405,11 @@ fun DebtForm(id: String, onBack: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
     val existing = remember(id) { uuid(id)?.let { u -> container.store.current.debts.firstOrNull { it.id == u } } }
+    // Новое создаётся по шагам, исправление — одной формой.
+    if (existing == null) {
+        DebtWizard(onBack)
+        return
+    }
     var draft by remember { mutableStateOf(existing ?: Debt(direction = DebtDirection.Lent, person = "", accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), amount = 0, date = Instant.now())) }
     var amountText by remember { mutableStateOf(Money.editable(draft.amount)) }
     var hasDue by remember { mutableStateOf(draft.dueDate != null) }
@@ -579,6 +589,11 @@ fun LoanForm(id: String, onBack: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
     val existing = remember(id) { uuid(id)?.let { u -> container.store.current.loan(u) } }
+    // Новое создаётся по шагам, исправление — одной формой.
+    if (existing == null) {
+        LoanWizard(onBack)
+        return
+    }
     var draft by remember {
         mutableStateOf(existing ?: Loan(name = "", principal = 0, annualRate = BigDecimal.ZERO, termMonths = 12, start = Instant.now(), firstPayment = Instant.now(), accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), color = book.allLoans.size))
     }

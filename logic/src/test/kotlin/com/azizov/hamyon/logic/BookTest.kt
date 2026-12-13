@@ -231,14 +231,17 @@ class BookTest {
         val s = sample()
         val shop = Category(name = "Магазин", parentID = s.food, icon = "basket", color = 0)
         val book = s.book.copy(categories = s.book.categories + shop)
-        // Отметка родителя отмечает его со всеми подкатегориями.
+        // Отметка родителя — это вся категория: подкатегории сами не отмечаются.
         var chosen = book.toggling(s.food, emptyList())
-        assertEquals(setOf(s.food, s.market, shop.id), chosen.toSet())
-        // Снятие одной подкатегории снимает родителя и оставляет другую.
+        assertEquals(setOf(s.food), chosen.toSet())
+        // Выбор подкатегории оставляет только её вместо всей категории.
         chosen = book.toggling(s.market, chosen)
-        assertEquals(setOf(shop.id), chosen.toSet())
-        // Повторная отметка завершает набор, и родитель снова отмечен.
+        assertEquals(setOf(s.market), chosen.toSet())
+        // Сняли последнюю выбранную — снова вся категория.
         chosen = book.toggling(s.market, chosen)
+        assertEquals(setOf(s.food), chosen.toSet())
+        // Все подкатегории по одной — отмечен и родитель.
+        chosen = book.toggling(shop.id, book.toggling(s.market, chosen))
         assertEquals(setOf(s.food, s.market, shop.id), chosen.toSet())
         // Родитель снимает всё.
         chosen = book.toggling(s.food, chosen)

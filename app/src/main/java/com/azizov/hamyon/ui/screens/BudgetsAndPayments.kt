@@ -263,6 +263,11 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
     val existing = remember(id) { uuid(id)?.let { u -> container.store.current.budgets.firstOrNull { it.id == u } } }
+    // Новое создаётся по шагам, исправление — одной формой.
+    if (existing == null) {
+        BudgetWizard(onBack)
+        return
+    }
     var draft by remember { mutableStateOf(existing ?: Budget(name = "", amount = 0, color = book.budgets.size)) }
     var amountText by remember { mutableStateOf(Money.editable(draft.amount)) }
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -435,6 +440,11 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
     val existing = remember(id) { uuid(id)?.let { u -> container.store.current.planned.firstOrNull { it.id == u } } }
+    // Новое создаётся по шагам, исправление — одной формой.
+    if (existing == null) {
+        PlannedWizard(onBack)
+        return
+    }
     var draft by remember {
         mutableStateOf(existing ?: PlannedPayment(name = "", amount = 0, accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), startDate = Instant.now()))
     }

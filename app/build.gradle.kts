@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 5
-        versionName = "1.7"
+        versionName = "1.8"
     }
 
     // Ключ подписи лежит вне репозитория: файл keystore.properties в корне проекта (он в .gitignore).

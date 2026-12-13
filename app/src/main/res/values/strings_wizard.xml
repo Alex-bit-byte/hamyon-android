@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Пошаговое создание в разделе «Планы». -->
+    <string name="subcategory_new">Новая подкатегория</string>
+    <string name="create">Создать</string>
+
+    <string name="wz_budget_what">На что бюджет?</string>
+    <string name="wz_budget_many">Выберите одну. Без выбора посчитаются все расходы.</string>
+    <string name="wz_budget_all">Все расходы</string>
+    <string name="wz_check">Готово, проверьте</string>
+    <string name="wz_accounts_all">Все</string>
+    <string name="wz_labels_any">Любые</string>
+    <string name="wz_per_week">в неделю</string>
+    <string name="wz_per_month">в месяц</string>
+    <string name="wz_per_year">в год</string>
+    <string name="wz_once">разовый</string>
+
+    <string name="wz_pay_from">Откуда платим</string>
+    <string name="wz_receive_to">Куда придут деньги</string>
+    <string name="wz_how_often">Как часто?</string>
+    <string name="wz_every_month">Каждый месяц</string>
+    <string name="wz_week">Неделя</string>
+    <string name="wz_year">Год</string>
+    <string name="wz_one_time">Один раз</string>
+    <string name="wz_auto">Записывать самому</string>
+    <string name="wz_remind">Напоминать</string>
+
+    <string name="wz_goal_what">На что копим?</string>
+    <string name="wz_goal_vacation">Отпуск</string>
+    <string name="wz_goal_phone">Телефон</string>
+    <string name="wz_goal_car">Машина</string>
+    <string name="wz_goal_repair">Ремонт</string>
+    <string name="wz_goal_wedding">Свадьба</string>
+    <string name="wz_goal_cushion">Подушка</string>
+    <string name="wz_goal_study">Учёба</string>
+    <string name="wz_goal_home">Жильё</string>
+    <string name="wz_own_goal">Своё</string>
+    <string name="wz_goal_how_much">Сколько нужно?</string>
+    <string name="wz_goal_has_some">Уже есть сколько-то</string>
+    <string name="wz_goal_back_to_target">К сумме цели: %1$s</string>
+    <string name="wz_goal_already">Сколько уже есть?</string>
+    <string name="wz_goal_when">Когда нужны деньги?</string>
+    <string name="wz_3_months">3 месяца</string>
+    <string name="wz_6_months">6 месяцев</string>
+    <string name="wz_no_date">Без срока</string>
+    <string name="wz_save_by">Накопить к</string>
+    <string name="wz_put_aside">Откладывать в месяц</string>
+    <string name="wz_left_to_save">осталось собрать %1$s</string>
+    <string name="wz_color_note">Цвет и заметка</string>
+
+    <string name="wz_i_lent">Я дал в долг</string>
+    <string name="wz_i_borrowed">Я взял в долг</string>
+    <string name="wz_lent_short">дал в долг</string>
+    <string name="wz_borrowed_short">взял в долг</string>
+    <string name="wz_to_whom">Кому дали?</string>
+    <string name="wz_from_whom">У кого взяли?</string>
+    <string name="wz_name">Имя</string>
+    <string name="wz_used_before">Раньше записывали</string>
+    <string name="wz_from_account_q">С какого счёта?</string>
+    <string name="wz_to_account_q">На какой счёт?</string>
+    <string name="wz_week_due">Неделя</string>
+    <string name="wz_month_due">Месяц</string>
+    <string name="wz_date">Дата</string>
+    <string name="wz_debt_date">Дата долга</string>
+
+    <string name="wz_loan_how_much">Сколько взяли?</string>
+    <string name="wz_loan_which">Какой кредит?</string>
+    <string name="wz_loan_phone">Телефон</string>
+    <string name="wz_loan_car">Машина</string>
+    <string name="wz_loan_mortgage">Ипотека</string>
+    <string name="wz_loan_installment">Рассрочка</string>
+    <string name="wz_loan_cash">Наличными</string>
+    <string name="wz_loan_own">Свой</string>
+    <string name="wz_loan_name_phone">Кредит за телефон</string>
+    <string name="wz_loan_name_car">Автокредит</string>
+    <string name="wz_loan_name_cash">Кредит наличными</string>
+    <string name="wz_bank_optional">Банк (необязательно)</string>
+    <string name="wz_rate">Ставка в год</string>
+    <string name="wz_own_rate">Своя</string>
+    <string name="wz_term">Срок</string>
+    <string name="wz_term_months">%1$d мес.</string>
+    <string name="wz_own_term">Свой</string>
+    <string name="wz_equal">Равные платежи</string>
+    <string name="wz_declining">Убывающие</string>
+    <string name="wz_monthly_payment">Платёж в месяц</string>
+    <string name="wz_total_over">всего ≈ %1$s · переплата ≈ %2$s</string>
+    <string name="wz_bank_differs">У банка другая сумма?</string>
+    <string name="wz_specify">Указать</string>
+    <string name="wz_pay_from_q">Откуда платить?</string>
+    <string name="wz_received">Получен</string>
+    <string name="wz_credit">Зачислить сумму на счёт</string>
+    <string name="wz_autopay">Списывать самому</string>
+    <string name="wz_month_term">в месяц · %1$d мес.</string>
+</resources>

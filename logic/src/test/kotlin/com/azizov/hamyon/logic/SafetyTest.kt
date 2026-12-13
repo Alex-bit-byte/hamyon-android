@@ -647,9 +647,9 @@ class SafetyTest {
         val book = s.book.copy(categories = s.book.categories + listOf(rest, cinema))
         var chosen = book.toggling(s.food, emptyList())
         chosen = book.toggling(rest.id, chosen)
-        assertEquals(setOf(s.food, s.market, rest.id, cinema.id), chosen.toSet(), "обе категории остаются отмеченными")
-        chosen = book.toggling(cinema.id, chosen)
-        assertEquals(setOf(s.food, s.market), chosen.toSet(), "одна подкатегория «Отдыха» снята, и сам «Отдых» вместе с ней")
+        assertEquals(setOf(s.food, rest.id), chosen.toSet(), "обе категории остаются отмеченными")
+        chosen = book.toggling(rest.id, chosen)
+        assertEquals(setOf(s.food), chosen.toSet(), "повторное нажатие снимает только «Отдых»")
     }
 
     @Test fun confirmingAPaymentEarlyRecordsItToday() {

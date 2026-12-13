@@ -3,6 +3,8 @@ package com.azizov.hamyon.system
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import com.azizov.hamyon.DarkMainActivity
+import com.azizov.hamyon.MainActivity
 
 /**
  * Значок приложения на рабочем экране следует режиму оформления внутри приложения: тёмный или чёрный дают тёмный значок,
@@ -10,6 +12,13 @@ import android.content.pm.PackageManager
  * псевдонима главного экрана (`.LauncherLight`, `.LauncherDark`), и включён всегда один из них.
  */
 object LauncherIcon {
+    /** Какой экран открывать из виджетов и уведомлений: тот же, что открывает включённый сейчас значок. */
+    fun activity(context: Context): Class<out MainActivity> {
+        val alias = ComponentName(context, "com.azizov.hamyon.LauncherDark")
+        val dark = context.packageManager.getComponentEnabledSetting(alias) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        return if (dark) DarkMainActivity::class.java else MainActivity::class.java
+    }
+
     fun apply(context: Context, dark: Boolean) {
         val pm = context.packageManager
         val light = ComponentName(context, "com.azizov.hamyon.LauncherLight")

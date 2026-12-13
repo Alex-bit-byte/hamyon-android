@@ -91,8 +91,11 @@ class AppContainer(context: Context) {
         }
         // Виджет на рабочем столе следует за записями и настройками (тема, скрытые суммы).
         scope.launch {
+            var started = false
             kotlinx.coroutines.flow.combine(store.book, settings.settings) { book, s -> book to s }.collectLatest {
-                kotlinx.coroutines.delay(300)
+                // Первая перерисовка ждёт дольше, чтобы не мешать запуску приложения.
+                kotlinx.coroutines.delay(if (started) 300 else 2500)
+                started = true
                 com.azizov.hamyon.system.refreshWidgets(appContext)
             }
         }

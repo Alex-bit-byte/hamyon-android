@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Системная заставка Android 12+: тот же зелёный, без значка (кошелёк рисует сам интерфейс). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Системная заставка Android 12+: значок того же размера и на том же фоне, что и первый кадр приложения. -->
     <style name="Theme.Hamyon" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#FF0C1117</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowSplashScreenBackground">#FF0C1117</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_dark</item>
+        <!-- Значок и при запуске с виджета или уведомления. -->
+        <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
     </style>
 </resources>

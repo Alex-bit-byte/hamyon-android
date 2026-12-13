@@ -4,7 +4,13 @@ import com.azizov.hamyon.system.WidgetRequest
 import com.azizov.hamyon.system.LauncherIcon
 import com.azizov.hamyon.logic.AppearanceMode
 import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import android.view.ViewGroup
+import android.window.SplashScreenView
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,7 +25,7 @@ import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class MainActivity : FragmentActivity() {
+open class MainActivity : FragmentActivity() {
     /** Когда приложение ушло из переднего плана; короткий возврат не просит вход снова. */
     private var leftAt: Instant? = null
     /** Открыт чужой экран (выбор файла, вход, настройки телефона) и приложение ждёт возврата. */
@@ -39,14 +45,45 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Системная заставка убирается сразу: под ней уже такой же кадр, а её затухание давало мигание значка.
+        // MIUI отдаёт приложению копию заставки с серым фоном, поэтому цвет темы возвращается ей
+        // в момент добавления в окно, до первого показа.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val theme = obtainStyledAttributes(intArrayOf(android.R.attr.windowSplashScreenBackground))
+            val background = theme.getColor(0, Color.TRANSPARENT)
+            theme.recycle()
+            (window.decorView as ViewGroup).setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(parent: View, child: View) {
+                    if (child is SplashScreenView) child.setBackgroundColor(background)
+                }
+
+                override fun onChildViewRemoved(parent: View, child: View) = Unit
+            })
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
         val container = (application as HamyonApp).container
         handleIntent(intent, container)
         // Только при первом открытии: пересозданный экран и возврат из недавних не открывают форму ещё раз.
         if (savedInstanceState == null) handleWidgetIntent(intent, container)
-        setContent {
-            CompositionLocalProvider(LocalContainer provides container) {
-                AppRoot()
+        // Первый кадр рисуется только после чтения настроек: иначе он светлый даже при тёмной теме приложения.
+        // Пока настроек нет, на экране остаётся системная заставка; главный поток не блокируется.
+        var ready = false
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
             }
+        })
+        lifecycleScope.launch {
+            container.settings.settings.first { it != null }
+            setContent {
+                CompositionLocalProvider(LocalContainer provides container) {
+                    AppRoot()
+                }
+            }
+            ready = true
+            content.invalidate()
         }
         lifecycleScope.launch {
             // Настройки читаются с диска не сразу: после этого решаем, закрывать ли приложение сразу.
@@ -94,6 +131,9 @@ class MainActivity : FragmentActivity() {
         if (away || isChangingConfigurations) return
         val appearance = if (container.entitlements.allows(settings.appearance)) settings.appearance else AppearanceMode.Dark
         LauncherIcon.apply(applicationContext, appearance == AppearanceMode.Dark || appearance == AppearanceMode.Black)
+        // Виджеты должны открывать тот же экран, что и новый значок.
+        val app = (application as HamyonApp).container
+        app.scope.launch { com.azizov.hamyon.system.refreshWidgets(applicationContext) }
     }
 
     override fun onStart() {

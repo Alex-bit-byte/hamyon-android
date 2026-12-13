@@ -14,7 +14,6 @@ import android.text.style.RelativeSizeSpan
 import android.view.View
 import android.widget.RemoteViews
 import com.azizov.hamyon.HamyonApp
-import com.azizov.hamyon.MainActivity
 import com.azizov.hamyon.R
 import com.azizov.hamyon.data.Settings
 import com.azizov.hamyon.logic.Book
@@ -134,13 +133,13 @@ class BalanceWidget : AppWidgetProvider() {
 
             // При входе по отпечатку суммы на рабочем столе не показываются.
             val hidden = settings.hideAmounts || settings.requireUnlock
-            val open = activity(context, id * 4, Intent(context, MainActivity::class.java))
+            val open = activity(context, id * 4, Intent(context, LauncherIcon.activity(context)))
             views.setOnClickPendingIntent(R.id.header, open)
             views.setOnClickPendingIntent(R.id.eye_icon, if (settings.requireUnlock) open else broadcast(context, id, ACTION_EYE, null))
 
             val amount = typed(context, id)
             listOf(R.id.use_expense to "expense", R.id.use_income to "income").forEachIndexed { index, (view, type) ->
-                val record = Intent(context, MainActivity::class.java).setAction(ACTION_RECORD)
+                val record = Intent(context, LauncherIcon.activity(context)).setAction(ACTION_RECORD)
                     .setData(Uri.parse("hamyon://widget/$id/$type"))
                     .putExtra(EXTRA_TYPE, type)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)

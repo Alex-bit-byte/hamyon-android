@@ -28,6 +28,14 @@
             android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
 
+        <!-- То же с тёмным окном запуска: для тёмного значка. -->
+        <activity
+            android:name=".DarkMainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HamyonDark"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
+
         <!-- Значок на рабочем экране: светлый и тёмный. Включён один из двух, выбор по режиму оформления в приложении (`LauncherIcon`). -->
         <activity-alias
             android:name=".LauncherLight"
@@ -43,7 +51,7 @@
         </activity-alias>
         <activity-alias
             android:name=".LauncherDark"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".DarkMainActivity"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"

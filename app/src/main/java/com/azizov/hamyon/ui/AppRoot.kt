@@ -135,7 +135,7 @@ fun AppRoot() {
                     }
                 }
             }
-            if (splash) com.azizov.hamyon.ui.components.SplashOverlay { splash = false; splashShown = true; splashTarget.landed = true }
+            if (splash) com.azizov.hamyon.ui.components.SplashOverlay(ready = loaded != null) { splash = false; splashShown = true; splashTarget.landed = true }
             }
         }
     }

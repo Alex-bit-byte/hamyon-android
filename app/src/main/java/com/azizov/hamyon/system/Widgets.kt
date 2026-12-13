@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import com.azizov.hamyon.HamyonApp
-import com.azizov.hamyon.MainActivity
 import com.azizov.hamyon.R
 import com.azizov.hamyon.data.Settings
 import com.azizov.hamyon.logic.AppCalendar
@@ -225,16 +224,16 @@ abstract class CanvasWidget : AppWidgetProvider() {
 
         private fun pending(intent: Intent) = activity(context, id * 16 + requests++, intent)
 
-        fun openApp() = pending(Intent(context, MainActivity::class.java))
+        fun openApp() = pending(Intent(context, LauncherIcon.activity(context)))
 
         fun request(action: String, value: String) = pending(
-            Intent(context, MainActivity::class.java).setAction(action)
+            Intent(context, LauncherIcon.activity(context)).setAction(action)
                 .setData(Uri.parse("hamyon://widget/$id/${Uri.encode(value)}"))
                 .putExtra(WidgetRequest.EXTRA_VALUE, value),
         )
 
         fun record(type: String) = pending(
-            Intent(context, MainActivity::class.java).setAction(BalanceWidget.ACTION_RECORD)
+            Intent(context, LauncherIcon.activity(context)).setAction(BalanceWidget.ACTION_RECORD)
                 .setData(Uri.parse("hamyon://widget/$id/$type"))
                 .putExtra(BalanceWidget.EXTRA_TYPE, type),
         )

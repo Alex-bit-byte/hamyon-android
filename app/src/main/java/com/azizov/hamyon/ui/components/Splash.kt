@@ -12,10 +12,10 @@ import androidx.compose.ui.composed
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,11 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 
 /** Куда прилетает значок заставки: место значка на первом экране, если он там есть. */
 class SplashTarget(landed: Boolean) {
@@ -50,18 +46,19 @@ fun Modifier.splashDestination(): Modifier = composed {
 }
 
 /**
- * Заставка на фоне приложения: значок появляется, а потом переезжает на своё место на первом экране
+ * Продолжение системной заставки: первый кадр повторяет её (тот же фон и значок 132 dp по центру), поэтому смена не
+ * видна. Как только данные прочитаны ([ready]), значок переезжает на своё место на первом экране
  * ([splashDestination]). Если такого места нет, значок чуть вырастает и тает, открывая главный экран.
  */
 @Composable
-fun SplashOverlay(onFinished: () -> Unit) {
+fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
     val target = LocalSplashTarget.current
-    val markShown = remember { Animatable(0f) }
     val leave = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        markShown.animateTo(1f, tween(250, easing = LinearOutSlowInEasing))
-        delay(650)
-        leave.animateTo(1f, tween(550, easing = FastOutSlowInEasing))
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        // Два кадра на то, чтобы экран под заставкой успел собраться: иначе уход дёргается.
+        repeat(2) { withFrameNanos { } }
+        leave.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
         onFinished()
     }
     val size = 150.dp
@@ -82,13 +79,13 @@ fun SplashOverlay(onFinished: () -> Unit) {
                     translationY = (to.center.y - root.height / 2f) * t
                     scaleX = start + (to.width / sizePx - start) * t
                     scaleY = scaleX
-                    alpha = markShown.value
                 } else {
                     scaleX = start * (1f + 0.35f * t)
                     scaleY = scaleX
-                    alpha = markShown.value * (1f - t)
+                    alpha = 1f - t
                 }
             },
+            shadow = false,
         )
     }
 }

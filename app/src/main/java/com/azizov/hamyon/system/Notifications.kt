@@ -24,7 +24,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.azizov.hamyon.HamyonApp
-import com.azizov.hamyon.MainActivity
 import com.azizov.hamyon.R
 import com.azizov.hamyon.data.SettingsRepository
 import com.azizov.hamyon.logic.Book
@@ -96,7 +95,7 @@ object Notifier {
             suggestion.cards.firstOrNull()?.let { if (it == com.azizov.hamyon.logic.BankParser.WALLET) context.getString(R.string.bank_wallet) else context.getString(R.string.bank_notice_card, it) },
         ).joinToString(" · ")
         val key = com.azizov.hamyon.logic.NoticeTarget.Suggestion(java.util.UUID.fromString(suggestion.id)).key
-        val open = Intent(context, MainActivity::class.java).apply {
+        val open = Intent(context, LauncherIcon.activity(context)).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_TARGET, key)
         }
@@ -134,7 +133,7 @@ object Notifier {
         if (!granted(context)) return
         createChannel(context)
         val (title, body) = noticeText(context, notice)
-        val open = Intent(context, MainActivity::class.java).apply {
+        val open = Intent(context, LauncherIcon.activity(context)).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_TARGET, notice.targetKey)
         }

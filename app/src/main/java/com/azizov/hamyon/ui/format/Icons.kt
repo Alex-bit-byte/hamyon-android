@@ -101,6 +101,7 @@ object Glyphs {
     val Minus = Icons.Rounded.Remove
     val Close = Icons.Rounded.Close
     val Check = Icons.Rounded.Check
+    val Dots = Icons.Rounded.MoreVert
     val Lock = Icons.Rounded.Lock
     val Camera = Icons.Rounded.PhotoCamera
     val Photo = Icons.Rounded.PhotoLibrary

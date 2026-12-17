@@ -307,7 +307,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
         }
         composable("widgets") { WidgetSettingsScreen(onBack = { nav.popBackStack() }) }
         composable(
-            "record?id={id}&type={type}&account={account}&suggestion={suggestion}&template={template}&amount={amount}",
+            "record?id={id}&type={type}&account={account}&suggestion={suggestion}&template={template}&amount={amount}&shopping={shopping}",
             listOf(
                 navArgument("id") { type = NavType.StringType; defaultValue = "" },
                 navArgument("type") { type = NavType.StringType; defaultValue = "" },
@@ -315,6 +315,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
                 navArgument("suggestion") { type = NavType.StringType; defaultValue = "" },
                 navArgument("template") { type = NavType.StringType; defaultValue = "" },
                 navArgument("amount") { type = NavType.StringType; defaultValue = "" },
+                navArgument("shopping") { type = NavType.StringType; defaultValue = "" },
             ),
         ) {
             RecordFormScreen(
@@ -324,7 +325,12 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
                 suggestionId = it.arguments?.getString("suggestion").orEmpty(),
                 pickTemplate = it.arguments?.getString("template") == "1",
                 startAmount = it.arguments?.getString("amount").orEmpty(),
+                shoppingId = it.arguments?.getString("shopping").orEmpty(),
                 onClose = { nav.popBackStack() },
+                // Расход из списка покупок записан: возвращаемся ко всем спискам, а не внутрь того же.
+                onSaved = {
+                    if (it.arguments?.getString("shopping").isNullOrEmpty() || !nav.popBackStack("plans/shopping", false)) nav.popBackStack()
+                },
             )
         }
         composable("notifications") { NotificationsScreen(onBack = { nav.popBackStack() }) }

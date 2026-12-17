@@ -55,6 +55,8 @@ data class Settings(
     val bankAutostartDone: Boolean = false,
     /** Какая карта к какому счёту: «1234=ID;5678=ID». Запоминается, когда пользователь записывает платёж. */
     val cardAccounts: String = "",
+    /** Свои названия списков покупок, свежие впереди: подсказки при создании нового. */
+    val shoppingNames: List<String> = emptyList(),
     /** Подписка куплена в Google Play (последнее известное состояние, чтобы работало и без сети). */
     val plusPurchased: Boolean = false,
     /** Синхронизация через Google Диск включена. */
@@ -90,6 +92,7 @@ private object Keys {
     val bankZone = stringPreferencesKey("bankZone")
     val bankAutostart = booleanPreferencesKey("bankAutostartDone")
     val cardAccounts = stringPreferencesKey("cardAccounts")
+        val shoppingNames = stringPreferencesKey("shoppingNames")
     val purchased = booleanPreferencesKey("plusPurchased")
     val syncEnabled = booleanPreferencesKey("syncEnabled")
     val lastSync = androidx.datastore.preferences.core.longPreferencesKey("lastSyncAt")
@@ -130,6 +133,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 bankZone = p[Keys.bankZone] ?: d.bankZone,
                 bankAutostartDone = p[Keys.bankAutostart] ?: d.bankAutostartDone,
                 cardAccounts = p[Keys.cardAccounts] ?: d.cardAccounts,
+                shoppingNames = p[Keys.shoppingNames]?.split("\n")?.filter { it.isNotEmpty() } ?: d.shoppingNames,
                 plusPurchased = p[Keys.purchased] ?: d.plusPurchased,
                 syncEnabled = p[Keys.syncEnabled] ?: d.syncEnabled,
                 lastSyncAt = p[Keys.lastSync] ?: d.lastSyncAt,
@@ -178,6 +182,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.bankZone] = next.bankZone
                 p[Keys.bankAutostart] = next.bankAutostartDone
                 p[Keys.cardAccounts] = next.cardAccounts
+            p[Keys.shoppingNames] = next.shoppingNames.joinToString("\n")
                 p[Keys.purchased] = next.plusPurchased
                 p[Keys.syncEnabled] = next.syncEnabled
                 p[Keys.lastSync] = next.lastSyncAt

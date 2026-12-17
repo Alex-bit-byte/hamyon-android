@@ -70,6 +70,8 @@ fun Book.track(old: Book, now: Instant = Instant.now()): Book {
         debts = pass(rated.debts, old.debts, "debt", { it.id.track() }) { it.copy(modified = moment) },
         loans = pass(rated.loans ?: emptyList(), old.loans ?: emptyList(), "loan", { it.id.track() }) { it.copy(modified = moment) }
             .let { if (rated.loans != null) it else null },
+        shopping = pass(rated.shopping ?: emptyList(), old.shopping ?: emptyList(), "shopping", { it.id.track() }) { it.copy(modified = moment) }
+            .let { if (rated.shopping != null) it else null },
     )
 
     // Изменение могло заменить всю книгу, поэтому прежний след берём с обеих сторон.

@@ -360,6 +360,34 @@ data class Tombstone(
     val date: Time,
 )
 
+@Serializable
+data class ShoppingItem(
+    val id: Id = UUID.randomUUID(),
+    val name: String,
+    /** Как написал пользователь: «2 л», «10 шт». */
+    val quantity: String = "",
+    /** За всё количество, в основной валюте. */
+    val price: Minor? = null,
+    val done: Boolean = false,
+)
+
+@Serializable
+data class ShoppingList(
+    val id: Id = UUID.randomUUID(),
+    val name: String,
+    /** Имя значка; по нему же выбирается цвет и набор подсказок. */
+    val icon: String = "cart.fill",
+    val items: List<ShoppingItem> = emptyList(),
+    /** Что уже добавляли, свежее впереди: из этого подсказки. */
+    val history: List<String> = emptyList(),
+    /** Постоянные покупки: то, что берут всегда. */
+    val staples: List<ShoppingItem> = emptyList(),
+    /** Последняя цена и число покупок по названию строчными буквами. */
+    val prices: Map<String, Minor> = emptyMap(),
+    val bought: Map<String, Int> = emptyMap(),
+    val modified: Time? = null,
+)
+
 /** Всё, чем владеет пользователь, одним JSON-файлом. Формат общий с iPhone. */
 @Serializable
 data class Book(
@@ -386,6 +414,8 @@ data class Book(
     val isSetUp: Boolean = false,
     /** Необязательное, чтобы открывались файлы, сохранённые до появления кредитов. */
     val loans: List<Loan>? = null,
+    /** Списки покупок. Необязательное: старые версии открывают файл и без него, поэтому номер формата не меняется. */
+    val shopping: List<ShoppingList>? = null,
     /** Что удалено и когда. */
     val deleted: List<Tombstone>? = null,
 ) {

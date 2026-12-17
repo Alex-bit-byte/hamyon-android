@@ -66,11 +66,12 @@ import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.format.dayTitle
 import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.listTint
 import java.util.UUID
 import com.azizov.hamyon.ui.theme.HamyonType
 import com.azizov.hamyon.logic.startOfDay
 
-enum class PlanSection(val key: String) { Budgets("budgets"), Planned("planned"), Goals("goals"), Debts("debts"), Loans("loans") }
+enum class PlanSection(val key: String) { Budgets("budgets"), Planned("planned"), Goals("goals"), Debts("debts"), Loans("loans"), Shopping("shopping") }
 
 fun NavGraphBuilder.PlanRoutes(nav: NavHostController) {
     val back = { nav.popBackStack(); Unit }
@@ -80,6 +81,8 @@ fun NavGraphBuilder.PlanRoutes(nav: NavHostController) {
     composable("plans/goals") { GoalsScreen(back) }
     composable("plans/debts") { DebtsScreen(back) }
     composable("plans/loans") { LoansScreen(back) }
+    composable("plans/shopping") { ShoppingScreen(back) }
+    composable("shopping/{id}", listOf(navArgument("id") { type = NavType.StringType })) { ShoppingListScreen(it.arguments?.getString("id").orEmpty(), back) }
     composable("budget/{id}", listOf(navArgument("id") { type = NavType.StringType })) { BudgetDetailScreen(it.arguments?.getString("id").orEmpty(), back) }
     composable("budgetForm?id={id}", listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" })) { BudgetForm(it.arguments?.getString("id").orEmpty(), back) }
     composable("plannedForm?id={id}", listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" })) { PlannedForm(it.arguments?.getString("id").orEmpty(), back) }
@@ -158,6 +161,19 @@ fun PlanningScreen() {
                 if (active.isEmpty()) stringResource(R.string.loans_line_empty)
                 else stringResource(R.string.loans_line_left, fmt.money(active.sumOf { book.toBase(book.summary(it).remaining, book.currencyOf(it.accountID)) }, book.baseCurrency)),
                 "percent" to c.expense,
+            )
+        }
+        PlanSection.Shopping -> {
+            val items = book.shopping.orEmpty().flatMap { it.items }
+            val left = items.count { !it.done }
+            Triple(
+                stringResource(R.string.shopping_tile),
+                when {
+                    items.isEmpty() -> stringResource(R.string.shopping_line_empty)
+                    left == 0 -> stringResource(R.string.shopping_line_done)
+                    else -> stringResource(R.string.shopping_line_left, left, items.size)
+                },
+                "cart.fill" to listTint("cart.fill"),
             )
         }
     }

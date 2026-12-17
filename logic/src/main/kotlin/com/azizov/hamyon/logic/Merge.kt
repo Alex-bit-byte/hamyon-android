@@ -47,6 +47,7 @@ fun mergeBooks(local: Book, remote: Book, now: Instant = Instant.now()): Book {
     val goals = merge(local.goals, remote.goals, "goal", { it.id.track() }, { it.modified })
     val debts = merge(local.debts, remote.debts, "debt", { it.id.track() }, { it.modified })
     val loans = merge(local.allLoans, remote.allLoans, "loan", { it.id.track() }, { it.modified })
+    val shopping = merge(local.shopping.orEmpty(), remote.shopping.orEmpty(), "shopping", { it.id.track() }, { it.modified })
 
     // Остальное не следится по объектам: берём своё, а если здесь пусто и ещё не настроено — облачное.
     val base = if (local.isSetUp || !remote.isSetUp) local else remote
@@ -66,6 +67,7 @@ fun mergeBooks(local: Book, remote: Book, now: Instant = Instant.now()): Book {
         goals.forEach { add("goal:${it.id.track()}") }
         debts.forEach { add("debt:${it.id.track()}") }
         loans.forEach { add("loan:${it.id.track()}") }
+        shopping.forEach { add("shopping:${it.id.track()}") }
     }
     val trace = stones.entries
         .filter { it.key !in alive && Duration.between(it.value, now) < Duration.ofDays(365) }
@@ -80,6 +82,7 @@ fun mergeBooks(local: Book, remote: Book, now: Instant = Instant.now()): Book {
         currencies = ownCurrencies, accounts = accounts, categories = categories, records = records, labels = labels,
         templates = templates, budgets = budgets, planned = planned, goals = goals, debts = debts,
         loans = loans.ifEmpty { null },
+        shopping = shopping.ifEmpty { null },
         isSetUp = local.isSetUp || remote.isSetUp,
         deleted = trace.ifEmpty { null },
     )

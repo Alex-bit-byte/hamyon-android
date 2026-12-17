@@ -33,3 +33,13 @@ object HamyonShape {
     val M = RoundedCornerShape(20.dp)
     val L = RoundedCornerShape(28.dp)
 }
+
+/** Цвет списка покупок по его значку. */
+fun listTint(icon: String): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(
+    when (icon) {
+        "cart.fill" -> 0xFF2FB5B0
+        "pills.fill" -> 0xFFD96B93
+        "house.fill" -> 0xFF4C8DE8
+        else -> 0xFFE08A45
+    },
+)

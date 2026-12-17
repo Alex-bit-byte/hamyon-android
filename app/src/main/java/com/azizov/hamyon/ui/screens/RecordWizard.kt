@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.logic.updatingShopping
+import com.azizov.hamyon.logic.recorded
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
@@ -91,12 +93,12 @@ private fun stepsOf(type: RecordType): List<Step> = when (type) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickTemplate: Boolean) {
+fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickTemplate: Boolean, onSaved: () -> Unit = onClose) {
     val container = com.azizov.hamyon.ui.LocalContainer.current
     val draft = vm.draft
     val steps = stepsOf(draft.type)
     // Сумма из сообщения банка уже есть — сразу к категории.
-    var index by rememberSaveable { mutableIntStateOf(if (vm.suggestion != null) 1 else 0) }
+    var index by rememberSaveable { mutableIntStateOf(if (vm.suggestion != null || (vm.shoppingId != null && vm.amountText.isNotEmpty())) 1 else 0) }
     val step = steps[index.coerceIn(0, steps.lastIndex)]
     val last = index >= steps.lastIndex
     var templates by rememberSaveable { mutableStateOf(pickTemplate && book.templates.isNotEmpty()) }
@@ -123,7 +125,12 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
         pad.active = null
         val problem = stepProblem()
         if (problem != null) { vm.problem = problem; return }
-        if (!last) index++ else if (vm.save()) { acceptSuggestion(container, vm); onClose() }
+        if (!last) index++ else if (vm.save()) {
+            acceptSuggestion(container, vm)
+            // Купленное записано расходом: из списка уходит, чтобы не посчитать второй раз.
+            vm.shoppingId?.let { id -> container.store.update { it.updatingShopping(id) { list -> list.recorded() } } }
+            onSaved()
+        }
     }
 
     // Стоит после guardBack и поэтому первым получает «назад»: сначала возврат на шаг.

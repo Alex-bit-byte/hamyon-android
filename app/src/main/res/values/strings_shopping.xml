@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shopping_tile">Список покупок</string>
+    <string name="shopping_title">Покупки</string>
+    <string name="shopping_line_empty">Что нужно купить</string>
+    <string name="shopping_line_left">Осталось %1$d из %2$d</string>
+    <string name="shopping_line_done">Всё куплено</string>
+    <string name="shopping_line_about">%1$s · около %2$s</string>
+    <string name="shopping_empty">Списков пока нет. Заведите первый: продукты, аптека, всё для дома.</string>
+    <string name="shopping_new">Новый список</string>
+    <string name="shopping_own_name">Своё название</string>
+    <string name="shopping_create">Создать</string>
+    <string name="staples_title">Постоянные покупки</string>
+    <string name="staples_empty">Добавьте сюда то, что берёте всегда: потом весь набор попадает в список одним нажатием.</string>
+    <string name="staples_take">Запомнить товары из списка · %1$d</string>
+    <string name="staples_add_field">Добавить в постоянные</string>
+    <string name="staples_frequent">Часто берёте</string>
+    <string name="staples_in_list">уже в списке</string>
+    <string name="staples_add">Добавить в список · %1$d</string>
+    <string name="staples_pick">Выбрать: %1$s</string>
+    <string name="shopping_recent">Вы вводили</string>
+    <string name="shopping_add_item">Добавить товар</string>
+    <string name="shopping_in_cart">В корзине · %1$d</string>
+    <string name="shopping_record">Записать расход</string>
+    <string name="shopping_record_sum">Записать расход · %1$s</string>
+    <string name="shopping_quantity">Количество</string>
+    <string name="shopping_price">Цена за всё</string>
+    <string name="shopping_price_hint">цена</string>
+    <string name="shopping_price_of">Цена: %1$s</string>
+    <string name="shopping_name">Название</string>
+    <string name="shopping_rename">Переименовать</string>
+    <string name="shopping_uncheck">Вернуть всё в список</string>
+    <string name="shopping_clear">Убрать купленное</string>
+    <string name="shopping_delete_list">Удалить список</string>
+    <string name="shopping_delete_list_title">Удалить «%1$s»?</string>
+    <string name="shopping_delete_item">Удалить товар</string>
+    <string name="shopping_more">Действия со списком</string>
+    <string name="shopping_check">Купил: %1$s</string>
+</resources>

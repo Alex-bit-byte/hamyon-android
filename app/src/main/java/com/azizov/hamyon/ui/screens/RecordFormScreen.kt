@@ -174,6 +174,8 @@ class RecordFormViewModel(
     cardAccounts: Map<String, Id> = emptyMap(),
     /** Сумма, уже набранная в калькуляторе виджета. */
     startAmount: String = "",
+    /** Список покупок, из которого записывают расход: после записи купленное из него уходит. */
+    val shoppingId: Id? = null,
 ) : ViewModel() {
     val isNew = existing == null
     private val fromSuggestion: Record? = if (existing == null) suggestion?.let { suggestedRecord(store.current, it, cardAccounts) } else null
@@ -189,6 +191,12 @@ class RecordFormViewModel(
     var paidCurrency by mutableStateOf<String?>(suggestion?.takeIf { fromSuggestion != null }?.let { suggestedPaidCurrency(store.current, original.accountID, it) } ?: if (original.originalAmount == null) null else original.originalCurrency)
     var showDetails by mutableStateOf((!isNew || fromSuggestion != null) && (original.note.isNotEmpty() || original.payee.isNotEmpty() || original.labelIDs.isNotEmpty()))
     var problem by mutableStateOf<Int?>(null)
+
+    init {
+        // Цены в списке — в основной валюте; если счёт в другой, сумма остаётся в основной и пересчитывается.
+        val base = store.current.baseCurrency
+        if (shoppingId != null && base != store.current.currencyOf(original.accountID)) paidCurrency = base
+    }
 
     /** Всё, что набирает пользователь: по отличию от начального видно, есть ли несохранённое. */
     private fun input(): List<Any?> = listOf(
@@ -319,7 +327,7 @@ internal fun acceptSuggestion(container: AppContainer, vm: RecordFormViewModel) 
 }
 
 @Composable
-fun RecordFormScreen(recordId: String, type: String, accountId: String, suggestionId: String = "", pickTemplate: Boolean = false, startAmount: String = "", onClose: () -> Unit) {
+fun RecordFormScreen(recordId: String, type: String, accountId: String, suggestionId: String = "", pickTemplate: Boolean = false, startAmount: String = "", shoppingId: String = "", onClose: () -> Unit, onSaved: () -> Unit = onClose) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
     val book by bookState()
@@ -327,7 +335,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
     val existing = remember(recordId) { recordId.takeIf { it.isNotEmpty() }?.let { id -> container.store.current.records.firstOrNull { it.id.toString() == id } } }
     val suggestion = remember(suggestionId) { suggestionId.takeIf { it.isNotEmpty() }?.let { container.suggestions.get(it) } }
     val vm: RecordFormViewModel = viewModel(
-        key = "record-$recordId-$type-$accountId-$suggestionId-$startAmount",
+        key = "record-$recordId-$type-$accountId-$suggestionId-$startAmount-$shoppingId",
         factory = viewModelFactory {
             initializer {
                 RecordFormViewModel(
@@ -335,13 +343,14 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
                     when (type) { "income" -> RecordType.Income; "transfer" -> RecordType.Transfer; else -> RecordType.Expense },
                     accountId.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() },
                     suggestion, CardAccounts.parse(container.settings.current.cardAccounts), startAmount,
+                    shoppingId.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() },
                 )
             }
         },
     )
     // Новую запись, в том числе по сообщению банка, приложение ведёт по шагам; исправление — одна форма.
     if (vm.isNew) {
-        RecordWizard(vm, book, onClose, pickTemplate)
+        RecordWizard(vm, book, onClose, pickTemplate, onSaved)
         return
     }
     val draft = vm.draft

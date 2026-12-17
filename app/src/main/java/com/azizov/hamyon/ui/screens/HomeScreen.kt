@@ -1,5 +1,12 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.percentText
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
 import com.azizov.hamyon.ui.components.reorderable
@@ -103,6 +110,8 @@ import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
 import kotlin.math.roundToInt
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 @Composable
 fun widgetTitle(widget: DashboardWidget): String = stringResource(
@@ -237,7 +246,7 @@ private fun MonthTrend(book: Book, onOpen: () -> Unit) {
             val tint = if (up) c.income else c.expense
             Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(if (up) Glyphs.ArrowUp else Glyphs.ArrowDown, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-                Text(stringResource(R.string.change_since_month_start, value), color = tint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.change_since_month_start, value), color = tint, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold)
             }
         }
         com.azizov.hamyon.ui.components.Trajectory(points, range, forecast?.end, stringResource(R.string.balance_chart), Modifier.padding(top = 8.dp))
@@ -270,8 +279,8 @@ private fun ForecastStrip(book: Book) {
 @Composable
 private fun ForecastCell(title: String, value: String, tint: androidx.compose.ui.graphics.Color, modifier: Modifier) {
     Column(modifier.padding(vertical = 12.dp, horizontal = 4.dp)) {
-        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.mute)
-        Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = tint, maxLines = 1)
+        Text(title, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.mute)
+        Text(value, fontSize = HamyonType.Title, fontWeight = FontWeight.ExtraBold, color = tint, maxLines = 1)
     }
 }
 
@@ -318,9 +327,16 @@ private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(c.soft)
-                    .border(BorderStroke(1.5.dp, c.accent), RoundedCornerShape(18.dp)),
+                    .clip(HamyonShape.M)
+                    // Пунктир, а не яркая рамка: это кнопка добавления, а не выбранный счёт.
+                    .drawBehind {
+                        val line = 1.5.dp.toPx()
+                        drawRoundRect(
+                            c.mute.copy(alpha = 0.55f), topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
+                            cornerRadius = CornerRadius(20.dp.toPx() - line / 2),
+                            style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
+                        )
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 if (accounts.isNotEmpty()) {
@@ -443,14 +459,14 @@ fun SpendingWidget(book: Book, period: Period, limit: Int = 5) {
             shown.forEach { share ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconBadge(share.category?.icon ?: "questionmark", share.category?.let { tagColor(it.color) } ?: androidx.compose.ui.graphics.Color.Gray, 24.dp)
-                    Text(share.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, fontSize = 13.sp, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text("${(share.share * 100).roundToInt()} %", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(share.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, fontSize = HamyonType.Label, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(percentText(share.share), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (rest > 0) {
                 Row {
-                    Text(stringResource(R.string.rest_word), Modifier.weight(1f), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(fmt.money(rest, book.baseCurrency), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.rest_word), Modifier.weight(1f), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(fmt.money(rest, book.baseCurrency), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

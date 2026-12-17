@@ -29,6 +29,7 @@ import com.azizov.hamyon.R
 import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /**
  * Без подписки показывает содержимое размытым, с замком; по нажатию открывается экран подписки.
@@ -42,7 +43,7 @@ fun PlusLocked(feature: String, modifier: Modifier = Modifier, content: @Composa
         return
     }
     val nav = LocalNavigator.current
-    Box(modifier.clip(RoundedCornerShape(16.dp)).clickable { nav.paywall(feature) }) {
+    Box(modifier.clip(HamyonShape.M).clickable { nav.paywall(feature) }) {
         Box(Modifier.blur(14.dp)) { content() }
         Box(
             Modifier.matchParentSize().background(HamyonTheme.colors.card.copy(alpha = 0.35f)),

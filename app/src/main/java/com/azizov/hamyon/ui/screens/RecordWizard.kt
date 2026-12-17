@@ -72,6 +72,8 @@ import com.azizov.hamyon.ui.format.CurrencyCatalog
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Шаг новой записи. */
 private enum class Step { Amount, Category, From, To }
@@ -85,14 +87,16 @@ private fun stepsOf(type: RecordType): List<Step> = when (type) {
 /**
  * Новая запись по шагам: сумма, затем категория и счёт (для дохода сначала счёт), для перевода —
  * откуда и куда. Дата, подробности и фото — на последнем шаге, рядом с «Сохранить».
- * Исправление записи и записи из банковских сообщений остаются одной формой.
+ * Запись из банковского сообщения начинается с категории. Исправление остаётся одной формой.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickTemplate: Boolean) {
+    val container = com.azizov.hamyon.ui.LocalContainer.current
     val draft = vm.draft
     val steps = stepsOf(draft.type)
-    var index by rememberSaveable { mutableIntStateOf(0) }
+    // Сумма из сообщения банка уже есть — сразу к категории.
+    var index by rememberSaveable { mutableIntStateOf(if (vm.suggestion != null) 1 else 0) }
     val step = steps[index.coerceIn(0, steps.lastIndex)]
     val last = index >= steps.lastIndex
     var templates by rememberSaveable { mutableStateOf(pickTemplate && book.templates.isNotEmpty()) }
@@ -119,7 +123,7 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
         pad.active = null
         val problem = stepProblem()
         if (problem != null) { vm.problem = problem; return }
-        if (!last) index++ else if (vm.save()) onClose()
+        if (!last) index++ else if (vm.save()) { acceptSuggestion(container, vm); onClose() }
     }
 
     // Стоит после guardBack и поэтому первым получает «назад»: сначала возврат на шаг.
@@ -195,10 +199,10 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
     if (templates) {
         ModalBottomSheet(onDismissRequest = { templates = false }, containerColor = HamyonTheme.colors.top) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-                Text(stringResource(R.string.from_template), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                Text(stringResource(R.string.from_template), fontSize = HamyonType.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
                 book.templates.forEach { template ->
                     Text(
-                        template.name, fontSize = 17.sp,
+                        template.name, fontSize = HamyonType.Heading,
                         modifier = Modifier.fillMaxWidth().clickable { vm.applyTemplate(template); templates = false }.padding(vertical = 14.dp),
                     )
                 }
@@ -231,7 +235,7 @@ private fun AmountStep(vm: RecordFormViewModel, book: Book, onTemplate: () -> Un
             val shown = vm.amountText.ifEmpty { "0" }
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(shown, fontSize = if (shown.length > 9) 38.sp else 56.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (vm.amountText.isEmpty()) muted else MaterialTheme.colorScheme.onSurface)
-                Text(" " + CurrencyCatalog.symbol(vm.typedCurrency), fontSize = 22.sp, color = muted, modifier = Modifier.padding(bottom = 8.dp))
+                Text(" " + CurrencyCatalog.symbol(vm.typedCurrency), fontSize = HamyonType.Title, color = muted, modifier = Modifier.padding(bottom = 8.dp))
             }
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (draft.type != RecordType.Transfer && (book.currencies.size > 1 || vm.paidInOtherCurrency)) {
@@ -262,8 +266,8 @@ private fun AmountStep(vm: RecordFormViewModel, book: Book, onTemplate: () -> Un
 private fun Chip(title: String, onClick: () -> Unit) {
     val c = HamyonTheme.colors
     Box(
-        Modifier.clip(RoundedCornerShape(14.dp)).border(1.dp, c.stroke, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
-    ) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+        Modifier.clip(HamyonShape.S).border(1.dp, c.stroke, HamyonShape.S).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+    ) { Text(title, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold) }
 }
 
 /** Что уже выбрано: сумма и значок следующего по порядку выбора. */
@@ -274,10 +278,10 @@ private fun Summary(vm: RecordFormViewModel, book: Book, step: Step) {
     val draft = vm.draft
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(HamyonShape.M).background(c.card).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(fmt.money(Money.parse(vm.amountText) ?: 0, vm.typedCurrency), Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(fmt.money(Money.parse(vm.amountText) ?: 0, vm.typedCurrency), Modifier.weight(1f), fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold, maxLines = 1)
         if (draft.type == RecordType.Expense && step == Step.From) {
             book.category(draft.categoryID)?.let {
                 IconBadge(it.icon, tagColor(it.color), 26.dp)
@@ -299,7 +303,7 @@ private fun DebitedField(vm: RecordFormViewModel) {
     if (vm.draft.type == RecordType.Transfer || !vm.paidInOtherCurrency) return
     FormSection {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.currency_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.currency_hint), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedAmountField(
                 value = vm.debitedText, onChange = { vm.debitedText = Money.sanitize(it) }, tint = HamyonTheme.colors.accent,
                 label = stringResource(R.string.debited_from_account) + ", " + CurrencyCatalog.symbol(vm.fromCurrency), placeholder = vm.suggestedDebit(),
@@ -347,5 +351,5 @@ private fun Extras(vm: RecordFormViewModel, book: Book, onLabels: () -> Unit) {
             )
         }
     }
-    if (vm.showDetails) PhotoSection(vm)
+    PhotoSection(vm, inline = true)
 }

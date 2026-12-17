@@ -32,6 +32,7 @@ import com.azizov.hamyon.logic.Minor
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
+import com.azizov.hamyon.ui.theme.HamyonType
 
 /** Линия баланса с мягкой заливкой под ней. Рисуется на `Canvas`, без библиотеки графиков. */
 @Composable
@@ -84,8 +85,8 @@ fun BalanceChart(points: List<BalancePoint>, description: String, modifier: Modi
             drawPath(area, Brush.verticalGradient(listOf(c.chart.copy(alpha = 0.35f), c.chart.copy(alpha = 0.02f)), startY = top, endY = bottom))
             drawPath(line, c.chart, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
         }
-        Text(fmt.compact(max), Modifier.align(Alignment.TopStart), color = label, fontSize = 11.sp)
-        Text(fmt.compact(min), Modifier.align(Alignment.BottomStart), color = label, fontSize = 11.sp)
+        Text(fmt.compact(max), Modifier.align(Alignment.TopStart), color = label, fontSize = HamyonType.Caption)
+        Text(fmt.compact(min), Modifier.align(Alignment.BottomStart), color = label, fontSize = HamyonType.Caption)
     }
 }
 
@@ -120,8 +121,8 @@ fun SpendingRing(
             }
         }
         androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(totalLabel, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(fmt.money(total, currency), fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1)
+            Text(totalLabel, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(fmt.money(total, currency), fontSize = HamyonType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -181,12 +182,12 @@ fun FlowBars(points: List<FlowPoint>, description: String, modifier: Modifier = 
                 series(points.map { it.income }, c.income)
                 series(points.map { it.expense }, c.expense)
             }
-            Text(fmt.compact(maxV), Modifier.align(Alignment.TopStart), color = label, fontSize = 11.sp)
-            Text("0", Modifier.align(Alignment.BottomStart), color = label, fontSize = 11.sp)
+            Text(fmt.compact(maxV), Modifier.align(Alignment.TopStart), color = label, fontSize = HamyonType.Caption)
+            Text("0", Modifier.align(Alignment.BottomStart), color = label, fontSize = HamyonType.Caption)
         }
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
             val picks = if (points.size <= 6) points.indices.toList() else listOf(0, points.size / 4, points.size / 2, points.size * 3 / 4, points.size - 1).distinct()
-            picks.forEach { Text(xText(points[it]), color = label, fontSize = 11.sp) }
+            picks.forEach { Text(xText(points[it]), color = label, fontSize = HamyonType.Caption) }
         }
     }
 }
@@ -244,9 +245,9 @@ fun Trajectory(points: List<BalancePoint>, range: com.azizov.hamyon.logic.DateRa
         // Подписи: начало, сегодня под точкой, конец.
         androidx.compose.ui.layout.Layout(
             content = {
-                Text(com.azizov.hamyon.ui.format.shortDayMonth(range.start), color = label, fontSize = 11.sp)
-                Text(androidx.compose.ui.res.stringResource(com.azizov.hamyon.R.string.axis_today), color = c.accent, fontSize = 11.sp)
-                Text(com.azizov.hamyon.ui.format.shortDayMonth(range.end.minusSeconds(1)), color = label, fontSize = 11.sp)
+                Text(com.azizov.hamyon.ui.format.shortDayMonth(range.start), color = label, fontSize = HamyonType.Caption)
+                Text(androidx.compose.ui.res.stringResource(com.azizov.hamyon.R.string.axis_today), color = c.accent, fontSize = HamyonType.Caption)
+                Text(com.azizov.hamyon.ui.format.shortDayMonth(range.end.minusSeconds(1)), color = label, fontSize = HamyonType.Caption)
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         ) { measurables, constraints ->

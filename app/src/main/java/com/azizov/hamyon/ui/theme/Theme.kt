@@ -112,11 +112,11 @@ private val AppType = androidx.compose.material3.Typography().let { t ->
 
 /** Все скругления крупнее стандартных: меню, поля, диалоги, листы. */
 private val RoundShapes = androidx.compose.material3.Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(30.dp),
+    extraSmall = HamyonShape.S,
+    small = HamyonShape.S,
+    medium = HamyonShape.M,
+    large = HamyonShape.L,
+    extraLarge = HamyonShape.L,
 )
 
 @Composable

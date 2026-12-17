@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.azizov.hamyon.R
+import com.azizov.hamyon.ui.theme.HamyonType
 
 /** Экран вкладки: заголовок и действия сверху; снизу место уже занято панелью вкладок корня. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,7 +50,7 @@ fun TabScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text(title, fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
+                title = { Text(title, fontSize = HamyonType.Screen, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) },
                 actions = { HeaderActions(com.azizov.hamyon.ui.theme.HamyonTheme.colors.card, actions) },
                 windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 colors = headerColors(),
@@ -73,7 +74,7 @@ fun HeroHeader(title: String, faded: Float, actions: @Composable RowScope.() -> 
     // Цвет текста меняется разом: посередине перехода серое на бледно-зелёном не читается.
     val ink = if (faded < 0.5f) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     TopAppBar(
-        title = { Text(title, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+        title = { Text(title, fontSize = HamyonType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
         actions = { HeaderActions(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), c.card, faded), actions) },
         expandedHeight = HeroHeaderHeight,
         windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -106,7 +107,7 @@ fun SubScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, fontSize = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                title = { Text(title, maxLines = 1, fontSize = HamyonType.Title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (sheet) {
                         androidx.compose.material3.TextButton(onClick = onBack) { Text(stringResource(R.string.cancel)) }

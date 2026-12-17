@@ -60,6 +60,8 @@ import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.shortTitle
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.quickColor
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Настройки быстрого доступа: как это выглядит и что висит на каждой из трёх кнопок. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,7 +82,7 @@ fun QuickAccessScreen(onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 QuickDemo(slots)
                 Text(
-                    stringResource(R.string.quick_access_hint), fontSize = 13.sp, color = muted,
+                    stringResource(R.string.quick_access_hint), fontSize = HamyonType.Label, color = muted,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
             }
@@ -107,7 +109,7 @@ fun QuickAccessScreen(onBack: () -> Unit) {
     editing?.let { index ->
         ModalBottomSheet(onDismissRequest = { editing = null }, containerColor = HamyonTheme.colors.top) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-                Text(stringResource(R.string.quick_access_button, index + 1), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.quick_access_button, index + 1), fontSize = HamyonType.Title, fontWeight = FontWeight.Bold)
                 QuickAction.entries.forEach { action ->
                     ListRow(
                         stringResource(action.longTitle),
@@ -142,7 +144,7 @@ private fun QuickDemo(slots: List<QuickAction>) {
         kotlinx.coroutines.delay(250)
         fly.animateTo(1f, spring(0.6f, 220f))
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(256.dp).clip(RoundedCornerShape(18.dp)).background(c.top)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(256.dp).clip(HamyonShape.M).background(c.top)) {
         // Центр «+» в правом нижнем углу; точки дуги — как у настоящего меню.
         val plusX = maxWidth.value - 48f
         val plusY = 256f - 46f
@@ -156,12 +158,12 @@ private fun QuickDemo(slots: List<QuickAction>) {
                     .graphicsLayer { alpha = fly.value.coerceIn(0f, 1f) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(action.shortTitle), fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(stringResource(action.shortTitle), fontSize = HamyonType.Label, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Spacer(Modifier.height(4.dp))
                 Box {
                     ActionBadge(action, 52)
                     Box(Modifier.align(Alignment.TopEnd).size(20.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        Text("${index + 1}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = quickColor(action))
+                        Text("${index + 1}", fontSize = HamyonType.Label, fontWeight = FontWeight.Bold, color = quickColor(action))
                     }
                 }
             }

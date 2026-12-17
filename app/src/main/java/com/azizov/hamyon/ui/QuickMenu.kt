@@ -70,6 +70,8 @@ import com.azizov.hamyon.ui.theme.quickColor
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Значок действия быстрого доступа. */
 val QuickAction.icon: ImageVector
@@ -228,7 +230,7 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
                     ) { Icon(action.icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(28.dp)) }
                     // Надпись над кнопкой: под ней её закрывал бы палец.
                     Text(
-                        title, color = if (selected || dark) Color.White else Color(0xFF0E1726), fontSize = 12.sp, maxLines = 1, softWrap = false,
+                        title, color = if (selected || dark) Color.White else Color(0xFF0E1726), fontSize = HamyonType.Label, maxLines = 1, softWrap = false,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                         modifier = Modifier.align(Alignment.TopCenter)
                             .layout { measurable, _ ->
@@ -236,7 +238,7 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
                                 val gap = (if (selected) 11.dp else 4.dp).roundToPx()
                                 layout(0, 0) { label.place(-label.width / 2, -label.height - gap) }
                             }
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(HamyonShape.S)
                             .background(if (selected) color else if (dark) Color.Black.copy(alpha = 0.7f) else Color.White)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     )

@@ -72,6 +72,7 @@ import com.azizov.hamyon.ui.theme.tagColor
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import com.azizov.hamyon.ui.theme.HamyonType
 
 // Пошаговое создание в разделе «Планы». Исправление уже созданного — прежние формы на одном экране.
 
@@ -143,7 +144,7 @@ fun BudgetWizard(onClose: () -> Unit) {
                 BigAmount(amountText, book.baseCurrency, { amountText = it }) {
                     if (typical != null) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Glyphs.Bulb, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.budget_typical_hint, fmt.money(typical, book.baseCurrency)), Modifier.weight(1f, fill = false), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.budget_typical_hint, fmt.money(typical, book.baseCurrency)), Modifier.weight(1f, fill = false), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { amountText = Money.editable(BudgetAdvice.roundedUp(typical)) }) { Text(stringResource(R.string.budget_typical_apply), fontWeight = FontWeight.SemiBold) }
                     }
                 }
@@ -207,9 +208,9 @@ private fun StepperRow(title: String, onMinus: () -> Unit, onPlus: () -> Unit) {
 private fun CheckSheet(title: String, footer: String?, onDismiss: () -> Unit, rows: @Composable () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = HamyonTheme.colors.top) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            Text(title, fontSize = HamyonType.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
             rows()
-            if (footer != null) Text(footer, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            if (footer != null) Text(footer, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -488,7 +489,7 @@ fun DebtWizard(onClose: () -> Unit) {
                     TextFieldRow(draft.person, { draft = draft.copy(person = it) }, stringResource(R.string.wz_name), placeholder = stringResource(R.string.debt_person_hint), autoFocus = draft.person.isEmpty())
                     val people = book.debts.sortedByDescending { it.date }.map { it.person }.distinct().take(8)
                     if (people.isNotEmpty()) {
-                        Text(stringResource(R.string.wz_used_before), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.wz_used_before), fontSize = HamyonType.Label, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Chips(people, people.indexOf(draft.person)) { draft = draft.copy(person = people[it]) }
                     }
                 }
@@ -498,7 +499,7 @@ fun DebtWizard(onClose: () -> Unit) {
                 StepScroll {
                     Question(stringResource(if (lent) R.string.wz_from_account_q else R.string.wz_to_account_q))
                     AccountTiles(book, draft.accountID) { draft = draft.copy(accountID = it) }
-                    Text(stringResource(R.string.debt_return_by), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.debt_return_by), fontSize = HamyonType.Label, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Chips(listOf(R.string.wz_week_due, R.string.wz_month_due, R.string.wz_date, R.string.wz_no_date).map { stringResource(it) }, due) { due = it }
                     FormSection {
                         if (due == 2) DateRow(stringResource(R.string.debt_return_by), customDue) { customDue = it }

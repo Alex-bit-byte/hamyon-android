@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.percentText
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
@@ -106,6 +107,7 @@ import com.azizov.hamyon.ui.theme.tagColor
 import java.math.BigDecimal
 import java.time.Instant
 import kotlin.math.roundToInt
+import com.azizov.hamyon.ui.theme.HamyonType
 
 @Composable
 private fun ListScreen(title: String, onBack: () -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
@@ -158,7 +160,7 @@ fun GoalsScreen(onBack: () -> Unit) {
                                         GoalSummary(goal, book.baseCurrency) { nav.openRoute("goalForm?id=${goal.id}") }
                                         val monthly = monthlyNeeded(goal)
                                         if (state == GoalState.Active && monthly != null) {
-                                            Text(stringResource(R.string.goal_monthly, LocalMoneyFormat.current.money(monthly, book.baseCurrency)), fontSize = 12.sp, color = c.savingsButton, modifier = Modifier.padding(top = 6.dp))
+                                            Text(stringResource(R.string.goal_monthly, LocalMoneyFormat.current.money(monthly, book.baseCurrency)), fontSize = HamyonType.Label, color = c.savingsButton, modifier = Modifier.padding(top = 6.dp))
                                         }
                                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             if (state != GoalState.Reached) {
@@ -177,7 +179,7 @@ fun GoalsScreen(onBack: () -> Unit) {
             }
         }
     }
-    deleting?.let { goal -> ConfirmDialog(stringResource(R.string.goal_delete_title, goal.name), stringResource(R.string.goal_delete_message), stringResource(R.string.delete), { container.store.deleteGoal(goal.id) }, { deleting = null }) }
+    deleting?.let { goal -> ConfirmDialog(stringResource(R.string.goal_delete_title, goal.name), stringResource(R.string.goal_delete_message), stringResource(R.string.delete), { container.store.deleteGoal(goal.id) }, { deleting = null }, showMessage = false) }
 }
 
 @Composable
@@ -228,7 +230,7 @@ fun GoalForm(id: String, onBack: () -> Unit) {
         if (existing != null) FormSection { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.goal_delete), color = HamyonTheme.colors.expense) } }
     }
     problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_goal)) }
-    if (confirmDelete && existing != null) ConfirmDialog(stringResource(R.string.goal_delete_title, existing.name), stringResource(R.string.goal_delete_message), stringResource(R.string.delete), { container.store.deleteGoal(existing.id); onBack() }, { confirmDelete = false })
+    if (confirmDelete && existing != null) ConfirmDialog(stringResource(R.string.goal_delete_title, existing.name), stringResource(R.string.goal_delete_message), stringResource(R.string.delete), { container.store.deleteGoal(existing.id); onBack() }, { confirmDelete = false }, showMessage = false)
 }
 
 /** Внести деньги в цель или снять; со счётом деньги реально двигаются. */
@@ -285,7 +287,7 @@ fun DebtsScreen(onBack: () -> Unit) {
     val closed = book.debts.filter { it.state != DebtState.Active }
     var deleting by remember { mutableStateOf<Debt?>(null) }
     deleting?.let { debt ->
-        ConfirmDialog(stringResource(R.string.debt_delete_title), stringResource(R.string.debt_delete_message), stringResource(R.string.delete), { container.store.deleteDebt(debt.id) }, { deleting = null })
+        ConfirmDialog(stringResource(R.string.debt_delete_title), stringResource(R.string.debt_delete_message), stringResource(R.string.delete), { container.store.deleteDebt(debt.id) }, { deleting = null }, showMessage = false)
     }
     ListScreen(stringResource(R.string.plans_debts), onBack, add) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -339,7 +341,7 @@ private fun DebtRow(debt: Debt, book: com.azizov.hamyon.logic.Book, onClick: () 
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 MoneyText(if (debt.state == DebtState.Active) book.remaining(debt) else debt.amount, currency)
-                Text(stringResource(R.string.debt_of, LocalMoneyFormat.current.money(debt.amount, currency)), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.debt_of, LocalMoneyFormat.current.money(debt.amount, currency)), fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         onClick = onClick,
@@ -396,7 +398,7 @@ fun DebtDetailScreen(id: String, onBack: () -> Unit) {
     when (confirm) {
         "close" -> ConfirmDialog(stringResource(R.string.debt_close), "", stringResource(R.string.debt_close), { container.store.setDebtState(DebtState.Closed, debt.id) }, { confirm = null }, destructive = false)
         "forgive" -> ConfirmDialog(stringResource(R.string.debt_forgive), "", stringResource(R.string.debt_forgive), { container.store.setDebtState(DebtState.Forgiven, debt.id) }, { confirm = null }, destructive = false)
-        "delete" -> ConfirmDialog(stringResource(R.string.debt_delete_title), stringResource(R.string.debt_delete_message), stringResource(R.string.delete), { container.store.deleteDebt(debt.id); onBack() }, { confirm = null })
+        "delete" -> ConfirmDialog(stringResource(R.string.debt_delete_title), stringResource(R.string.debt_delete_message), stringResource(R.string.delete), { container.store.deleteDebt(debt.id); onBack() }, { confirm = null }, showMessage = false)
     }
 }
 
@@ -481,7 +483,7 @@ fun LoansScreen(onBack: () -> Unit) {
     val add = { if (container.entitlements.canAdd(PlusFeature.Loans, book)) nav.openRoute("loanForm?id=") else nav.paywall("Loans") }
     var deleting by remember { mutableStateOf<com.azizov.hamyon.logic.Loan?>(null) }
     deleting?.let { loan ->
-        ConfirmDialog(stringResource(R.string.loan_delete_title, loan.name), stringResource(R.string.loan_delete_message), stringResource(R.string.delete), { container.store.deleteLoan(loan.id) }, { deleting = null })
+        ConfirmDialog(stringResource(R.string.loan_delete_title, loan.name), stringResource(R.string.loan_delete_message), stringResource(R.string.delete), { container.store.deleteLoan(loan.id) }, { deleting = null }, showMessage = false)
     }
     ListScreen(stringResource(R.string.plans_loans), onBack, add) { padding ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -501,18 +503,18 @@ fun LoansScreen(onBack: () -> Unit) {
                             IconBadge("percent", tagColor(loan.color), 38.dp)
                             Column(Modifier.weight(1f)) {
                                 Text(loan.name, fontWeight = FontWeight.SemiBold)
-                                if (loan.lender.isNotEmpty()) Text(loan.lender, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (loan.lender.isNotEmpty()) Text(loan.lender, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("${(summary.progress * 100).roundToInt()} %", fontWeight = FontWeight.Bold)
+                            Text(percentText(summary.progress.toDouble()), fontWeight = FontWeight.Bold)
                         }
                         ProgressBar(summary.progress, tagColor(loan.color), Modifier.padding(vertical = 8.dp))
                         Row {
-                            Text(stringResource(R.string.loan_remaining), Modifier.weight(1f), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.loan_remaining), Modifier.weight(1f), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(fmt.money(summary.remaining, currency), fontWeight = FontWeight.SemiBold)
                         }
                         summary.nextInstallment?.let { next ->
                             Row {
-                                Text(stringResource(R.string.loan_next_payment) + " · " + shortDate(next.date), Modifier.weight(1f), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.loan_next_payment) + " · " + shortDate(next.date), Modifier.weight(1f), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(fmt.money(next.payment, currency), fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -558,7 +560,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.loan_next_payment) + " · " + dayTitle(androidx.compose.ui.platform.LocalContext.current, next.date), fontWeight = FontWeight.SemiBold)
-                        MoneyText(next.payment, currency, fontSize = 22f, weight = FontWeight.Bold, modifier = Modifier.padding(vertical = 6.dp))
+                        MoneyText(next.payment, currency, fontSize = HamyonType.Title.value, weight = FontWeight.Bold, modifier = Modifier.padding(vertical = 6.dp))
                         Button(onClick = { container.store.payNextInstallment(loan.id); container.inbox.dismiss(NoticeTarget.Loan(loan.id)) }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.loan_payment_record)) }
                         TextButton(onClick = { nav.openRoute("loanExtra/$id") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.loan_extra)) }
                     }
@@ -571,7 +573,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(shortDate(i.date), color = if (i.isPaid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
-                                Text(stringResource(R.string.loan_installment_row, "#${i.index + 1}", fmt.money(i.principal, currency), fmt.money(i.interest, currency)), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.loan_installment_row, "#${i.index + 1}", fmt.money(i.principal, currency), fmt.money(i.interest, currency)), fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(fmt.money(i.payment, currency), fontWeight = FontWeight.SemiBold, color = if (i.isPaid) c.income else MaterialTheme.colorScheme.onSurface)
                         }
@@ -581,7 +583,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
             item { Card(Modifier.fillMaxWidth()) { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.loan_delete), color = c.expense) } } }
         }
     }
-    if (confirmDelete) ConfirmDialog(stringResource(R.string.loan_delete_title, loan.name), stringResource(R.string.loan_delete_message), stringResource(R.string.delete), { container.store.deleteLoan(loan.id); onBack() }, { confirmDelete = false })
+    if (confirmDelete) ConfirmDialog(stringResource(R.string.loan_delete_title, loan.name), stringResource(R.string.loan_delete_message), stringResource(R.string.delete), { container.store.deleteLoan(loan.id); onBack() }, { confirmDelete = false }, showMessage = false)
 }
 
 @Composable
@@ -631,7 +633,7 @@ fun LoanForm(id: String, onBack: () -> Unit) {
                 listOf(LoanScheme.Annuity to stringResource(R.string.loan_annuity), LoanScheme.Differentiated to stringResource(R.string.loan_differentiated)),
                 { draft = draft.copy(scheme = it) },
             )
-            Text(stringResource(if (draft.scheme == LoanScheme.Annuity) R.string.loan_annuity_hint else R.string.loan_differentiated_hint), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (draft.scheme == LoanScheme.Annuity) R.string.loan_annuity_hint else R.string.loan_differentiated_hint), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         FormSection {
             DateRow(stringResource(R.string.loan_received), draft.start) { draft = draft.copy(start = it) }

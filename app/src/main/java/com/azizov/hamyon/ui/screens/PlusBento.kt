@@ -38,6 +38,8 @@ import com.azizov.hamyon.ui.format.Glyphs
 import com.azizov.hamyon.ui.theme.AppColors
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Что даёт подписка, плитками разного размера (бенто). Тексты те же, что были списком. */
 @Composable
@@ -47,13 +49,13 @@ fun PlusBento() {
     Column(verticalArrangement = gap) {
         PairRow {
             Tile(Brush.linearGradient(listOf(c.accentStrong, c.accent))) {
-                Text("∞", fontSize = 48.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("∞", fontSize = HamyonType.Display, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 Title(R.string.plus_benefit_accounts, Color.White)
             }
             Tile {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("300", Modifier.alignByBaseline(), fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = c.accent)
-                    Text(stringResource(R.string.plus_unit_mb), Modifier.alignByBaseline(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.accent)
+                    Text("300", Modifier.alignByBaseline(), fontSize = HamyonType.Number, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = c.accent)
+                    Text(stringResource(R.string.plus_unit_mb), Modifier.alignByBaseline(), fontSize = HamyonType.Body, fontWeight = FontWeight.Bold, color = c.accent)
                 }
                 Title(R.string.plus_benefit_photos)
             }
@@ -80,15 +82,15 @@ fun PlusBento() {
             }
         }
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            Modifier.fillMaxWidth().clip(HamyonShape.L)
                 .background(Brush.linearGradient(listOf(Color(0xFF4F46A8), Color(0xFF8B6CE0), Color(0xFFC45FA0))))
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(Glyphs.Wand, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
-            Text(stringResource(R.string.plus_benefit_smart_budget), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.plus_benefit_smart_budget), color = Color.White, fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold)
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().clip(HamyonShape.L).background(c.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf("gauge" to c.accent, "calendar" to tagColor(9), "flag" to tagColor(2), "arrow.left.arrow.right" to tagColor(4), "percent" to tagColor(5))
                     .forEach { (icon, tint) -> IconBadge(icon, tint, 40.dp) }
@@ -112,7 +114,7 @@ private fun PairRow(content: @Composable RowScope.() -> Unit) {
 private fun RowScope.Tile(brush: Brush? = null, content: @Composable ColumnScope.() -> Unit) {
     val card = HamyonTheme.colors.card
     Column(
-        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
+        Modifier.weight(1f).fillMaxHeight().clip(HamyonShape.L)
             .background(brush ?: Brush.linearGradient(listOf(card, card)))
             .heightIn(min = 100.dp).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom), content = content,
@@ -123,15 +125,15 @@ private fun RowScope.Tile(brush: Brush? = null, content: @Composable ColumnScope
 private fun RowScope.SmallTile(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Int) {
     val c = HamyonTheme.colors
     Column(
-        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(c.card).heightIn(min = 96.dp).padding(11.dp),
+        Modifier.weight(1f).fillMaxHeight().clip(HamyonShape.L).background(c.card).heightIn(min = 96.dp).padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
     ) {
         Icon(icon, contentDescription = null, tint = c.accent, modifier = Modifier.size(28.dp))
-        Text(stringResource(title), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(title), fontSize = HamyonType.Label, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 private fun Title(res: Int, color: Color = Color.Unspecified) {
-    Text(stringResource(res), fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = color)
+    Text(stringResource(res), fontSize = HamyonType.Body, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = color)
 }

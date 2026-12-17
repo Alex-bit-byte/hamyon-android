@@ -29,6 +29,7 @@ import androidx.fragment.app.FragmentActivity
 import com.azizov.hamyon.R
 import com.azizov.hamyon.system.promptUnlock
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonType
 
 /** Экран блокировки: закрывает приложение, пока вход не подтверждён отпечатком, лицом или кодом устройства. */
 @Composable
@@ -43,7 +44,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.size(48.dp))
-        Text(stringResource(R.string.unlock_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.unlock_title), fontSize = HamyonType.Title, fontWeight = FontWeight.Bold)
         Button(onClick = { ask() }) { Text(stringResource(R.string.unlock_button)) }
     }
 }

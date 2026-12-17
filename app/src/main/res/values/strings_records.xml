@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Записи -->
-    <string name="search_hint_plus">Заметка, получатель, категория или сумма</string>
-    <string name="search_hint_free">Заметка, получатель или категория</string>
+    <string name="search_hint_plus">Поиск по записям</string>
+    <string name="search_hint_free">Поиск по записям</string>
     <string name="search_amount_locked">Поиск по сумме — по подписке</string>
     <string name="incomes">Доходы</string>
     <string name="expenses">Расходы</string>

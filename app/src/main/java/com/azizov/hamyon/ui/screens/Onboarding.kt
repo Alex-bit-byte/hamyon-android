@@ -44,6 +44,8 @@ import com.azizov.hamyon.ui.components.AppBackground
 import com.azizov.hamyon.ui.components.Card
 import com.azizov.hamyon.ui.format.CurrencyCatalog
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Первый запуск: выбор основной валюты; приложение заведёт счёт «Наличные» и стартовые категории. */
 @Composable
@@ -68,9 +70,9 @@ fun OnboardingScreen() {
                 item {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         com.azizov.hamyon.ui.components.BrandIcon(84.dp, Modifier.splashDestination())
-                        Text("Finance", fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                        Text("Finance", fontSize = HamyonType.Number, fontWeight = FontWeight.Bold)
                         Text(
-                            stringResource(R.string.onb_subtitle), fontSize = 13.sp, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            stringResource(R.string.onb_subtitle), fontSize = HamyonType.Label, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -86,14 +88,14 @@ fun OnboardingScreen() {
                                     Column(
                                         Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(16.dp))
+                                            .clip(HamyonShape.M)
                                             .background(if (selected) c.soft else c.stroke.copy(alpha = if (c.dark) 0.65f else 1f))
-                                            .border(BorderStroke(2.dp, if (selected) c.accent else androidx.compose.ui.graphics.Color.Transparent), RoundedCornerShape(16.dp))
+                                            .border(BorderStroke(2.dp, if (selected) c.accent else androidx.compose.ui.graphics.Color.Transparent), HamyonShape.M)
                                             .clickable { base = entry.code }
                                             .padding(12.dp),
                                     ) {
                                         Text("${entry.code} · ${entry.symbol}", fontWeight = FontWeight.Bold)
-                                        Text(entry.name, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                        Text(entry.name, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                     }
                                 }
                                 if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
@@ -105,7 +107,7 @@ fun OnboardingScreen() {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 com.azizov.hamyon.ui.components.PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base) }
                 TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.onb_restore), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.onb_restore), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -127,7 +129,7 @@ fun DataBlockedScreen(issue: StoreIssue) {
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, androidx.compose.ui.Alignment.CenterVertically),
         ) {
-            Text(stringResource(R.string.data_blocked_title), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.data_blocked_title), fontSize = HamyonType.Screen, fontWeight = FontWeight.Bold)
             Text(issueText(issue), style = MaterialTheme.typography.bodyLarge)
         }
     }

@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.components.percentText
 import com.azizov.hamyon.ui.components.PillSegments
 import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
@@ -94,6 +95,7 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
 import java.time.Instant
 import kotlin.math.roundToInt
+import com.azizov.hamyon.ui.theme.HamyonType
 
 enum class StatsPage { Balance, Spending, Flow, Report }
 
@@ -133,16 +135,16 @@ private fun SavingsCard(forecast: com.azizov.hamyon.logic.BalanceForecast, curre
             PillSegments(spans.map { stringResource(it.second) }, spans.indexOfFirst { it.first == span }, Modifier.padding(top = 8.dp)) { span = spans[it].first }
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.savings_can_put_aside), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                MoneyText(forecast.savingsFor(span), currency, color = c.income, fontSize = 20f, weight = FontWeight.Bold)
+                MoneyText(forecast.savingsFor(span), currency, color = c.income, fontSize = HamyonType.Title.value, weight = FontWeight.Bold)
             }
             Text(
                 stringResource(R.string.savings_share_note, Math.round(com.azizov.hamyon.logic.BalanceForecast.SAVINGS_SHARE * 100).toInt()),
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+                fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
             )
         } else {
-            Text(stringResource(R.string.savings_nothing), fontSize = 12.sp, color = c.expense, modifier = Modifier.padding(top = 8.dp))
+            Text(stringResource(R.string.savings_nothing), fontSize = HamyonType.Label, color = c.expense, modifier = Modifier.padding(top = 8.dp))
         }
-        Text(stringResource(R.string.savings_footer), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.savings_footer), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -259,7 +261,7 @@ private fun BalancePage(book: Book, period: Period, ids: Set<Id>?) {
         if (forecast != null) {
             Card(Modifier.fillMaxWidth()) {
                 HeroAmount(stringResource(R.string.forecast_end_period), forecast.end, book.baseCurrency) { ChangeBadge(forecast.end, forecast.now) }
-                Text(stringResource(R.string.forecast_note, forecast.daysLeft), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(R.string.forecast_note, forecast.daysLeft), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             }
             SavingsCard(forecast, book.baseCurrency, period.mode == PeriodMode.Month)
         }
@@ -325,7 +327,7 @@ private fun ShareRow(share: CategoryShare, book: Book, onClick: () -> Unit) {
             }
             ProgressBar(share.share, tint)
         }
-        Text("${(share.share * 100).roundToInt()} %", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
+        Text(percentText(share.share), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
     }
 }
 
@@ -335,9 +337,9 @@ private fun ShareTile(share: CategoryShare, book: Book, modifier: Modifier, onCl
     Card(modifier, onClick = onClick, padding = PaddingValues(vertical = 14.dp, horizontal = 6.dp)) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             IconBadge(share.category?.icon ?: "questionmark", tint, 44.dp)
-            Text(share.category?.name ?: stringResource(R.string.no_category), fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center)
-            MoneyText(share.amount, book.baseCurrency, fontSize = 13f)
-            Text("${(share.share * 100).roundToInt()} %", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(share.category?.name ?: stringResource(R.string.no_category), fontSize = HamyonType.Label, maxLines = 2, textAlign = TextAlign.Center)
+            MoneyText(share.amount, book.baseCurrency, fontSize = HamyonType.Label.value)
+            Text(percentText(share.share), fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -371,7 +373,7 @@ private fun ReportPage(book: Book, period: Period, ids: Set<Id>?) {
         }
         ReportTable(stringResource(R.string.incomes), rows(RecordType.Income), RecordType.Income, book, period)
         ReportTable(stringResource(R.string.expenses), rows(RecordType.Expense), RecordType.Expense, book, period)
-        if (period.mode != PeriodMode.All) Text(stringResource(R.string.report_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (period.mode != PeriodMode.All) Text(stringResource(R.string.report_note), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -389,9 +391,9 @@ private fun ReportTable(title: String, rows: List<ReportRow>, type: RecordType, 
         rows.forEach { row ->
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 IconBadge(row.category?.icon ?: "questionmark", row.category?.let { tagColor(it.color) } ?: androidx.compose.ui.graphics.Color.Gray, 28.dp)
-                Text(row.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, fontSize = 14.sp)
+                Text(row.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, fontSize = HamyonType.Body)
                 if (period.mode != PeriodMode.All) ChangeBadge(row.current, row.previous, growthIsGood = type == RecordType.Income)
-                MoneyText(row.current, book.baseCurrency, fontSize = 14f, weight = FontWeight.Normal)
+                MoneyText(row.current, book.baseCurrency, fontSize = HamyonType.Body.value, weight = FontWeight.Normal)
             }
         }
     }
@@ -438,7 +440,7 @@ private fun YearOverview(book: Book, ids: Set<Id>?) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { year -= 1; more = 0 }) { Icon(Glyphs.Left, contentDescription = null) }
-                Text(year.toString(), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Text(year.toString(), fontWeight = FontWeight.SemiBold, fontSize = HamyonType.Heading)
                 TextButton(onClick = { year += 1; more = 0 }) { Icon(Glyphs.Right, contentDescription = null) }
             }
             if (table) OverviewTable(months, book) else months.forEach { MonthCard(it, book) }
@@ -447,7 +449,7 @@ private fun YearOverview(book: Book, ids: Set<Id>?) {
                 if (more > 0) TextButton(onClick = { more -= 1 }) { Icon(Glyphs.Up, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.hide_word)) }
                 if (hasMore) TextButton(onClick = { more += 1 }) { Icon(Glyphs.Down, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.show_more)) }
             }
-            Text(stringResource(R.string.overview_footnote), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.overview_footnote), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -457,7 +459,7 @@ private fun MonthCard(month: OverviewMonth, book: Book) {
     val c = HamyonTheme.colors
     val free = month.free ?: 0
     Card(Modifier.fillMaxWidth()) {
-        Text(monthTitle(month.start), fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = if (free < 0) c.expense else MaterialTheme.colorScheme.onSurface)
+        Text(monthTitle(month.start), fontWeight = FontWeight.SemiBold, fontSize = HamyonType.Heading, color = if (free < 0) c.expense else MaterialTheme.colorScheme.onSurface)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AmountLine(stringResource(R.string.incomes), month.income, book.baseCurrency, c.income)
             AmountLine(stringResource(R.string.overview_debts), month.debts, book.baseCurrency, c.loan)
@@ -473,7 +475,7 @@ private fun TotalsCard(months: List<OverviewMonth>, book: Book) {
     val c = HamyonTheme.colors
     val free = months.sumOf { it.free ?: 0 }
     Card(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.overview_total), fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Text(stringResource(R.string.overview_total), fontWeight = FontWeight.SemiBold, fontSize = HamyonType.Heading)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AmountLine(stringResource(R.string.incomes), months.sumOf { it.income }, book.baseCurrency, c.income)
             AmountLine(stringResource(R.string.overview_debts), months.sumOf { it.debts }, book.baseCurrency, c.loan)
@@ -494,7 +496,7 @@ private fun OverviewTable(months: List<OverviewMonth>, book: Book) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
                 cells.forEachIndexed { i, text ->
                     Text(
-                        text, Modifier.weight(if (i == 0) 1.3f else 1f), maxLines = 1, fontSize = 13.sp,
+                        text, Modifier.weight(if (i == 0) 1.3f else 1f), maxLines = 1, fontSize = HamyonType.Label,
                         textAlign = if (i == 0) TextAlign.Start else TextAlign.End, color = colors[i],
                         fontWeight = if (bold || i == 0) FontWeight.SemiBold else FontWeight.Normal,
                     )

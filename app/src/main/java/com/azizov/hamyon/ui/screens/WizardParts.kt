@@ -94,6 +94,8 @@ import com.azizov.hamyon.ui.format.IconCatalog
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /**
  * Каркас пошагового экрана: шапка, полоса шагов, страница шага и большая кнопка внизу.
@@ -187,19 +189,19 @@ internal fun BigButton(title: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(HamyonShape.M)
             .background(Brush.linearGradient(listOf(c.accentStrong, androidx.compose.ui.graphics.lerp(c.accentStrong, c.accent, 0.55f))))
             .clickable(onClick = onClick)
             .heightIn(min = 54.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(title, color = Color.White, fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
 internal fun Question(text: String, hint: String? = null) {
     Column(Modifier.padding(horizontal = 4.dp)) {
-        Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        if (hint != null) Text(hint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, fontSize = HamyonType.Title, fontWeight = FontWeight.Bold)
+        if (hint != null) Text(hint, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -209,14 +211,14 @@ fun SummaryBar(text: String, icons: List<Pair<String, Int>> = emptyList(), note:
     val c = HamyonTheme.colors
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(HamyonShape.M).background(c.card).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, Modifier.weight(1f), fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (icons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
             icons.take(4).forEach { (icon, color) -> IconBadge(icon, tagColor(color), 28.dp) }
         }
-        if (note.isNotEmpty()) Text(note, fontSize = 13.sp, color = muted, maxLines = 1)
+        if (note.isNotEmpty()) Text(note, fontSize = HamyonType.Label, color = muted, maxLines = 1)
     }
 }
 
@@ -237,7 +239,7 @@ fun ColumnScope.BigAmount(
         val shown = text.ifEmpty { "0" }
         Row(verticalAlignment = Alignment.Bottom) {
             Text(shown, fontSize = if (shown.length > 9) 38.sp else 56.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (text.isEmpty()) muted else color)
-            Text(" " + CurrencyCatalog.symbol(currency), fontSize = 22.sp, color = muted, modifier = Modifier.padding(bottom = 8.dp))
+            Text(" " + CurrencyCatalog.symbol(currency), fontSize = HamyonType.Title, color = muted, modifier = Modifier.padding(bottom = 8.dp))
         }
         below()
     }
@@ -254,7 +256,7 @@ internal fun BigKeypad(text: String, onChange: (String) -> Unit) {
             Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
                     Box(
-                        Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(c.card)
+                        Modifier.weight(1f).heightIn(min = 56.dp).clip(HamyonShape.M).background(c.card)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onChange(pressKey(current, key, 2))
@@ -262,7 +264,7 @@ internal fun BigKeypad(text: String, onChange: (String) -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         if (key == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = stringResource(R.string.keypad_erase))
-                        else Text(key, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                        else Text(key, fontSize = HamyonType.Screen, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -279,12 +281,12 @@ fun Chips(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
         titles.forEachIndexed { index, title ->
             val on = index == selected
             Box(
-                Modifier.clip(RoundedCornerShape(14.dp))
+                Modifier.clip(HamyonShape.S)
                     .background(if (on) c.accent.copy(alpha = 0.16f) else Color.Transparent)
-                    .border(1.dp, if (on) c.accent else c.stroke, RoundedCornerShape(14.dp))
+                    .border(1.dp, if (on) c.accent else c.stroke, HamyonShape.S)
                     .selectable(on) { onSelect(index) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) { Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (on) c.accent else MaterialTheme.colorScheme.onSurface) }
+            ) { Text(title, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = if (on) c.accent else MaterialTheme.colorScheme.onSurface) }
         }
     }
 }
@@ -293,7 +295,7 @@ fun Chips(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 fun Tile(icon: String, tint: Color, name: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = HamyonTheme.colors
-    val shape = RoundedCornerShape(22.dp)
+    val shape = HamyonShape.M
     Column(
         modifier.clip(shape)
             .background(if (selected) c.accent.copy(alpha = 0.16f) else c.card)
@@ -304,7 +306,7 @@ fun Tile(icon: String, tint: Color, name: String, selected: Boolean, modifier: M
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         IconBadge(icon, tint, 44.dp)
-        Text(name, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+        Text(name, fontSize = HamyonType.Label, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
     }
 }
 
@@ -312,7 +314,7 @@ fun Tile(icon: String, tint: Color, name: String, selected: Boolean, modifier: M
 @Composable
 private fun NewCategoryTile(modifier: Modifier, onClick: () -> Unit) {
     val c = HamyonTheme.colors
-    val shape = RoundedCornerShape(22.dp)
+    val shape = HamyonShape.M
     Box(modifier.clip(shape).border(1.dp, c.stroke, shape).clickable(onClick = onClick).heightIn(min = 96.dp), contentAlignment = Alignment.Center) {
         PlusCircle(stringResource(R.string.category_new))
     }
@@ -331,7 +333,7 @@ private fun PlusCircle(label: String) {
 private fun Subcategories(children: List<Category>, selected: List<Id>, locked: (Category) -> Boolean, onPick: (Category) -> Unit, onAdd: () -> Unit) {
     val c = HamyonTheme.colors
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card).padding(horizontal = 6.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clip(HamyonShape.M).background(c.card).padding(horizontal = 6.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Последняя ячейка (null) — плюс: новая подкатегория.
@@ -339,7 +341,7 @@ private fun Subcategories(children: List<Category>, selected: List<Id>, locked: 
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { item ->
                     if (item == null) {
-                        Box(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = onAdd).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.weight(1f).clip(HamyonShape.M).clickable(onClick = onAdd).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
                             PlusCircle(stringResource(R.string.subcategory_new))
                         }
                         return@forEach
@@ -347,7 +349,7 @@ private fun Subcategories(children: List<Category>, selected: List<Id>, locked: 
                     val on = item.id in selected
                     val tint = tagColor(item.color)
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).selectable(on) { onPick(item) }.padding(vertical = 4.dp),
+                        Modifier.weight(1f).clip(HamyonShape.M).selectable(on) { onPick(item) }.padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box {
@@ -359,7 +361,7 @@ private fun Subcategories(children: List<Category>, selected: List<Id>, locked: 
                             if (locked(item)) Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.align(Alignment.BottomEnd).size(16.dp))
                         }
                         Text(
-                            item.name, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center,
+                            item.name, fontSize = HamyonType.Caption, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center,
                             overflow = TextOverflow.Ellipsis, color = if (on) c.accent else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
                         )
@@ -432,7 +434,7 @@ private fun QuickCategorySheet(kind: CategoryKind, parent: Category?, color: Int
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                 Spacer8()
-                Text(stringResource(if (parent == null) R.string.category_new else R.string.subcategory_new), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(if (parent == null) R.string.category_new else R.string.subcategory_new), fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold)
             }
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = true)
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -471,7 +473,7 @@ internal fun AccountTiles(book: Book, selection: Id?, blocked: Id? = null, onPic
 private fun SmallAccountTile(account: Account, balance: Long, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = HamyonTheme.colors
     val fmt = LocalMoneyFormat.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = HamyonShape.M
     Column(
         modifier.alpha(if (enabled) 1f else 0.35f).clip(shape)
             .background(if (selected) c.accent.copy(alpha = 0.16f) else c.card)
@@ -482,9 +484,9 @@ private fun SmallAccountTile(account: Account, balance: Long, selected: Boolean,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AccountBadge(account, 30.dp)
-            Text(account.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(account.name, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(fmt.money(balance, account.currency), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface)
+        Text(fmt.money(balance, account.currency), fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold, maxLines = 1, color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -494,11 +496,11 @@ fun ResultCard(label: String, value: String, note: String) {
     val c = HamyonTheme.colors
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.accent.copy(alpha = 0.12f)).padding(14.dp),
+        Modifier.fillMaxWidth().clip(HamyonShape.M).background(c.accent.copy(alpha = 0.12f)).padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = muted)
-        Text(value, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = c.accent)
-        Text(note, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = muted, textAlign = TextAlign.Center)
+        Text(label, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold, color = muted)
+        Text(value, fontSize = HamyonType.Screen, fontWeight = FontWeight.ExtraBold, color = c.accent)
+        Text(note, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = muted, textAlign = TextAlign.Center)
     }
 }

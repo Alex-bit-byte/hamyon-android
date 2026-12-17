@@ -64,6 +64,7 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.azizov.hamyon.ui.theme.HamyonType
 
 @Composable
 fun featureTitle(feature: PlusFeature): String = stringResource(
@@ -122,7 +123,7 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     com.azizov.hamyon.ui.components.BrandIcon(52.dp)
-                    Text(stringResource(R.string.plus_title), fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
+                    Text(stringResource(R.string.plus_title), fontSize = HamyonType.Screen, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
                 }
                 if (feature != null) {
                     Text(featureTitle(feature), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
@@ -130,7 +131,7 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
                 }
             }
             item { PlusBento() }
-            item { Text(stringResource(R.string.plus_free_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text(stringResource(R.string.plus_free_note), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (settings.plusPurchased) {
                 item { Text(stringResource(R.string.plus_active), fontWeight = FontWeight.SemiBold, color = c.income) }
                 item {
@@ -139,17 +140,17 @@ fun PaywallScreen(featureName: String, onBack: () -> Unit) {
                     }
                 }
             } else if (offers.isEmpty()) {
-                item { Text(stringResource(R.string.plus_unavailable), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(stringResource(R.string.plus_unavailable), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 items(offers) { offer ->
                     Button(
                         onClick = { (context as? Activity)?.let { container.billing.launch(it, offer) } },
                         Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White),
-                    ) { Text(stringResource(R.string.plus_subscribe, planLabel(offer.title) + " · " + offer.price), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                    ) { Text(stringResource(R.string.plus_subscribe, planLabel(offer.title) + " · " + offer.price), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold) }
                 }
             }
-            message?.let { item { Text(it, color = c.expense, fontSize = 13.sp) } }
+            message?.let { item { Text(it, color = c.expense, fontSize = HamyonType.Label) } }
             if (BuildConfig.DEBUG && !settings.debugPlus) {
                 item {
                     Button(onClick = { container.settings.update { it.copy(debugPlus = true) }; onBack() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.plus_debug_enable)) }
@@ -225,7 +226,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
                                     com.azizov.hamyon.ui.format.suggestionWhen(context, suggestion),
                                     suggestion.payee.takeIf { it.isNotEmpty() },
                                 ).joinToString(" · "),
-                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -250,9 +251,9 @@ fun NotificationsScreen(onBack: () -> Unit) {
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(title, fontWeight = FontWeight.SemiBold)
-                                    Text(body, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(body, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text(timeOfDay(notice.date), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(timeOfDay(notice.date), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

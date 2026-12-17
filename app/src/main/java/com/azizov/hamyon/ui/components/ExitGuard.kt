@@ -32,7 +32,7 @@ fun guardBack(dirty: Boolean, onBack: () -> Unit): () -> Unit {
     BackHandler(dirty) { leave() }
     if (asking) ConfirmDialog(
         stringResource(R.string.discard_title), stringResource(R.string.discard_message), stringResource(R.string.discard_confirm),
-        onConfirm = close, onDismiss = { asking = false },
+        onConfirm = close, onDismiss = { asking = false }, showMessage = false,
     )
     return leave
 }

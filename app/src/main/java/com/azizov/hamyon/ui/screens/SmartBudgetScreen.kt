@@ -60,6 +60,7 @@ import com.azizov.hamyon.ui.format.Glyphs
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
+import com.azizov.hamyon.ui.theme.HamyonType
 
 /**
  * Окно предложенных бюджетов (reference/ios-views/SmartBudgetView.swift): посмотреть, выбрать, поправить —
@@ -133,7 +134,7 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
                         item.existingAmount?.let { parts += stringResource(R.string.smart_now, fmt.money(it, book.baseCurrency)) }
                         if (item.planned > 0) parts += if (item.canBeCut) stringResource(R.string.smart_planned, fmt.money(item.planned, book.baseCurrency)) else stringResource(R.string.smart_all_planned)
                         item.coveredBy?.let { parts += stringResource(R.string.smart_wider, it) }
-                        Text(parts.joinToString(" · "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(parts.joinToString(" · "), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (mode != BudgetMode.Usual) {
                         // Замок у каждой строки. Где уменьшать нечего (всё плановое), он всегда закрыт, серый и не нажимается.
@@ -183,7 +184,7 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
                 if (advice.income > 0) {
                     AmountLine(stringResource(R.string.smart_income), advice.income, book.baseCurrency, MaterialTheme.colorScheme.onSurfaceVariant)
                     AmountLine(stringResource(R.string.smart_left), advice.income - sum, book.baseCurrency, if (advice.income >= sum) c.income else c.expense)
-                    if (sum > advice.income) Text(stringResource(R.string.smart_over_income), fontSize = 12.sp, color = c.expense, fontWeight = FontWeight.SemiBold)
+                    if (sum > advice.income) Text(stringResource(R.string.smart_over_income), fontSize = HamyonType.Label, color = c.expense, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -53,6 +53,7 @@ import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.format.shortDate
 import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonType
 
 /** Настройка «Платежи из сообщений банка»: доступ к уведомлениям, проверка текста, предложения (HANDOFF, «Запись платежей из SMS»). */
 @Composable
@@ -125,7 +126,7 @@ fun BankScreen(onBack: () -> Unit) {
 
         // Мастер настройки: шаги проверяются сами и меняют вид, когда выполнены.
         FormSection(title = stringResource(R.string.bank_wizard_title)) {
-            Text(stringResource(R.string.bank_wizard_hint), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+            Text(stringResource(R.string.bank_wizard_hint), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
             if (android.os.Build.VERSION.SDK_INT >= 33) {
                 WizardStep(stringResource(R.string.bank_step_post), stringResource(R.string.bank_step_post_text), postGranted,
                     stringResource(R.string.bank_action_grant)) { postLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
@@ -133,7 +134,7 @@ fun BankScreen(onBack: () -> Unit) {
             WizardStep(stringResource(R.string.bank_step_access), stringResource(R.string.bank_step_access_text), granted,
                 stringResource(R.string.bank_action_open)) { openAccessSettings() }
             if (!granted && BankSetup.mayBeRestricted(context)) {
-                Text(stringResource(R.string.bank_step_restricted), fontSize = 12.sp, color = c.expense, modifier = Modifier.padding(start = 34.dp, bottom = 4.dp))
+                Text(stringResource(R.string.bank_step_restricted), fontSize = HamyonType.Label, color = c.expense, modifier = Modifier.padding(start = 34.dp, bottom = 4.dp))
                 TextButton(onClick = { BankSetup.openAppSettings(context) }, Modifier.padding(start = 26.dp)) { Text(stringResource(R.string.bank_battery_open)) }
             }
             WizardStep(stringResource(R.string.bank_step_service), stringResource(R.string.bank_step_service_text), connected && granted,
@@ -160,7 +161,7 @@ fun BankScreen(onBack: () -> Unit) {
                 TestState.Fail -> stringResource(R.string.bank_step_test_fail) to c.expense
                 TestState.NoPost -> stringResource(R.string.bank_step_test_no_post) to c.expense
             }
-            message?.let { Text(it, fontSize = 13.sp, color = tint, modifier = Modifier.padding(start = 34.dp, bottom = 8.dp)) }
+            message?.let { Text(it, fontSize = HamyonType.Label, color = tint, modifier = Modifier.padding(start = 34.dp, bottom = 8.dp)) }
         }
 
         BankSourcesSection()
@@ -174,7 +175,7 @@ fun BankScreen(onBack: () -> Unit) {
             if (checked) {
                 val r = result
                 if (r == null) {
-                    Text(stringResource(R.string.bank_test_none), fontSize = 13.sp, color = c.expense, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(stringResource(R.string.bank_test_none), fontSize = HamyonType.Label, color = c.expense, modifier = Modifier.padding(bottom = 8.dp))
                 } else {
                     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(stringResource(R.string.bank_test_kind, stringResource(kindTitle(r.kind))))
@@ -254,7 +255,7 @@ private fun WizardStep(title: String, text: String, done: Boolean, action: Strin
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold, color = if (done) c.income else MaterialTheme.colorScheme.onSurface)
             if (!done) {
-                Text(text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onAction, enabled = enabled, contentPadding = PaddingValues(0.dp)) { Text(action) }
             }
         }
@@ -281,7 +282,7 @@ fun BankProblemBanner(onFix: () -> Unit) {
     if (problem && settings.bankReadEnabled) {
         com.azizov.hamyon.ui.components.Card(Modifier.fillMaxWidth(), onClick = onFix) {
             Text(stringResource(R.string.bank_banner_title), fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.expense)
-            Text(stringResource(R.string.bank_banner_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
+            Text(stringResource(R.string.bank_banner_text), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp))
             Text(stringResource(R.string.bank_banner_fix), fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.accent)
         }
     }
@@ -301,7 +302,7 @@ private fun BankSourcesSection() {
         try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
     val sms = BankNotificationService.defaultSmsApp(context)
     FormSection(title = stringResource(R.string.bank_sources_title)) {
-        Text(stringResource(R.string.bank_sources_about), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+        Text(stringResource(R.string.bank_sources_about), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Check, contentDescription = null, tint = c.income, modifier = Modifier.size(22.dp))
             Text(stringResource(R.string.bank_sources_sms) + ": " + (sms?.let { label(it) } ?: stringResource(R.string.bank_sources_sms_unknown)), Modifier.weight(1f))
@@ -353,7 +354,7 @@ private fun BankSourcesSection() {
                             picking = false
                         }.padding(vertical = 10.dp)) {
                             Text(name)
-                            Text(pkg, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(pkg, fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
                     }
                 }

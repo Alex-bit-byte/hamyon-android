@@ -113,6 +113,7 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import com.azizov.hamyon.ui.theme.HamyonType
 
 @Composable
 fun budgetPeriodTitle(p: BudgetPeriod) = stringResource(
@@ -157,7 +158,7 @@ fun BudgetsScreen(onBack: () -> Unit) {
     deleting?.let { budget ->
         ConfirmDialog(
             stringResource(R.string.budget_delete_title, budget.name), stringResource(R.string.budget_delete_message), stringResource(R.string.delete),
-            onConfirm = { container.store.deleteBudget(budget.id) }, onDismiss = { deleting = null },
+            onConfirm = { container.store.deleteBudget(budget.id) }, onDismiss = { deleting = null }, showMessage = false,
         )
     }
     PlanListScreen(stringResource(R.string.plans_budgets), onBack, add) { padding ->
@@ -170,7 +171,7 @@ fun BudgetsScreen(onBack: () -> Unit) {
                         IconBadge("wand.and.stars", HamyonTheme.colors.accent, 36.dp)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.smart_entry_title), fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.smart_entry_text), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.smart_entry_text), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Icon(if (allowed) Glyphs.Right else Glyphs.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                     }
@@ -293,7 +294,7 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
                 book.typicalSpending(draft.categoryIDs, draft.accountIDs, draft.labelIDs)?.let { typical ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Glyphs.Bulb, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.budget_typical_hint, fmt.money(typical, book.baseCurrency)), Modifier.weight(1f), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.budget_typical_hint, fmt.money(typical, book.baseCurrency)), Modifier.weight(1f), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { amountText = Money.editable(BudgetAdvice.roundedUp(typical)) }) { Text(stringResource(R.string.budget_typical_apply), fontWeight = FontWeight.SemiBold) }
                     }
                 }
@@ -336,7 +337,7 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
     problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_budget)) }
     if (confirmDelete && existing != null) ConfirmDialog(
         stringResource(R.string.budget_delete_title, existing.name), stringResource(R.string.budget_delete_message), stringResource(R.string.delete),
-        onConfirm = { container.store.deleteBudget(existing.id); onBack(); onBack() }, onDismiss = { confirmDelete = false },
+        onConfirm = { container.store.deleteBudget(existing.id); onBack(); onBack() }, onDismiss = { confirmDelete = false }, showMessage = false,
     )
 }
 
@@ -347,7 +348,7 @@ fun CheckRow(title: String, icon: String?, tint: androidx.compose.ui.graphics.Co
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (badge != null) badge() else if (icon != null) IconBadge(icon, tint, if (indented) 24.dp else 28.dp)
-        Text(title, Modifier.weight(1f), fontSize = if (indented) 14.sp else 16.sp)
+        Text(title, Modifier.weight(1f), fontSize = HamyonType.Body)
         Icon(if (on) Glyphs.RadioOn else Glyphs.Radio, contentDescription = null, tint = if (on) HamyonTheme.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -369,7 +370,7 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
     deleting?.let { payment ->
         ConfirmDialog(
             stringResource(R.string.planned_delete_title, payment.name), stringResource(R.string.planned_delete_message), stringResource(R.string.delete),
-            onConfirm = { container.store.deletePlanned(payment.id) }, onDismiss = { deleting = null },
+            onConfirm = { container.store.deletePlanned(payment.id) }, onDismiss = { deleting = null }, showMessage = false,
         )
     }
     PlanListScreen(stringResource(R.string.plans_payments), onBack, add) { padding ->
@@ -402,7 +403,7 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
                                 Column(Modifier.padding(16.dp)) {
                                     val line = stringResource(if (payment.autoConfirm) R.string.planned_auto else R.string.planned_manual)
                                     PlannedRow(payment, date, book, onClick = { nav.openRoute("plannedForm?id=${payment.id}") })
-                                    Text(line, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(line, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (payment.id in dueIds) {
                                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                             Button(onClick = recordAction.onClick, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = androidx.compose.ui.graphics.Color.White)) {
@@ -531,7 +532,7 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
     problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_payment)) }
     if (confirmDelete && existing != null) ConfirmDialog(
         stringResource(R.string.planned_delete_title, existing.name), stringResource(R.string.planned_delete_message), stringResource(R.string.delete),
-        onConfirm = { container.store.deletePlanned(existing.id); onBack() }, onDismiss = { confirmDelete = false },
+        onConfirm = { container.store.deletePlanned(existing.id); onBack() }, onDismiss = { confirmDelete = false }, showMessage = false,
     )
 }
 
@@ -566,7 +567,7 @@ fun PaymentConfirmScreen(id: String, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 if (payment != null && date != null) {
                     PlannedRow(payment, date, book)
-                    Text(stringResource(if (payment.autoConfirm) R.string.payment_hint_auto else R.string.payment_hint_manual), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
+                    Text(stringResource(if (payment.autoConfirm) R.string.payment_hint_auto else R.string.payment_hint_manual), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
                     Button(onClick = { container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)); onBack() }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.planned_record)) }
                     Button(onClick = { container.store.skipPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)); onBack() }, Modifier.fillMaxWidth().padding(top = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = c.stroke, contentColor = MaterialTheme.colorScheme.onSurface)) { Text(stringResource(R.string.planned_skip)) }
                     TextButton(onClick = { nav.openRoute("plannedForm?id=${payment.id}") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.payment_edit)) }

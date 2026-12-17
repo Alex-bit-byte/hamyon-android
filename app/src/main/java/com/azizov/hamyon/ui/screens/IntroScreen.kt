@@ -56,6 +56,7 @@ import com.azizov.hamyon.ui.format.Glyphs
 import com.azizov.hamyon.ui.format.IconCatalog
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import kotlinx.coroutines.launch
+import com.azizov.hamyon.ui.theme.HamyonType
 
 private class IntroPage(val symbol: String?, val tint: (Boolean) -> Color, val title: Int, val text: Int, val isOffer: Boolean = false)
 
@@ -113,7 +114,7 @@ fun IntroScreen(onFinish: () -> Unit) {
             // «Пропустить» под кнопкой; на странице с подпиской его нет, и бенто получает всю высоту.
             if (!last) {
                 TextButton(onClick = onFinish, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp, bottom = 8.dp)) {
-                    Text(stringResource(R.string.intro_skip), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.intro_skip), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
@@ -140,9 +141,9 @@ private fun SimplePage(page: IntroPage) {
     Column(Modifier.fillMaxSize().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (page.symbol != null) IntroBadge(page, 130, 58, 30) else BrandIcon(150.dp, Modifier.splashDestination())
         Spacer(Modifier.height(64.dp))
-        Text(stringResource(page.title), fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(stringResource(page.title), fontSize = HamyonType.Number, lineHeight = 40.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(14.dp))
-        Text(stringResource(page.text), fontSize = 16.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(page.text), fontSize = HamyonType.Body, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -155,10 +156,10 @@ private fun OfferPage(page: IntroPage) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BrandIcon(48.dp)
-            Text(stringResource(page.title), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(page.title), fontSize = HamyonType.Screen, fontWeight = FontWeight.Bold)
         }
-        Text(stringResource(page.text), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(page.text), fontSize = HamyonType.Body, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         PlusBento()
-        Text(stringResource(R.string.intro_offer_note), fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.intro_offer_note), fontSize = HamyonType.Label, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }

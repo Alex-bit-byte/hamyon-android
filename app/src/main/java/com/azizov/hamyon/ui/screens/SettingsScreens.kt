@@ -136,6 +136,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import com.azizov.hamyon.ui.theme.HamyonType
 
 fun NavGraphBuilder.SettingsRoutes(nav: NavHostController) {
     val back = { nav.popBackStack(); Unit }
@@ -317,7 +318,7 @@ fun ThemeSettings(onBack: () -> Unit) {
                                     shown == option -> Icon(Glyphs.Check, contentDescription = null, tint = Color.White)
                                 }
                             }
-                            Text(colorTitle(option), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                            Text(colorTitle(option), fontSize = HamyonType.Label, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
                 }
@@ -467,7 +468,7 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                         if (account.currency != book.baseCurrency) "≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency) else null,
                         if (account.excludedFromStats) stringResource(R.string.not_in_stats) else null,
                     ).joinToString(" · ")
-                    if (note.isNotEmpty()) Text(note, fontSize = 13.sp, color = Color.White.copy(alpha = 0.82f))
+                    if (note.isNotEmpty()) Text(note, fontSize = HamyonType.Label, color = Color.White.copy(alpha = 0.82f))
                 }
             }
             item { PeriodBar(period, { period = it }) }
@@ -657,7 +658,7 @@ fun CurrenciesManager(onBack: () -> Unit) {
                     },
                     enabled = !loading, modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.rates_update_all)) }
-                status?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
+                status?.let { Text(it, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
             }
             FooterText(stringResource(R.string.rates_footer))
         }
@@ -686,9 +687,9 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
     }) {
         FormSection {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("1 $code =", fontSize = 18.sp)
+                Text("1 $code =", fontSize = HamyonType.Heading)
                 OutlinedAmountField(rateText, { rateText = Money.sanitize(it, 12) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.currency_rate_hint), Modifier.weight(1f), "10,95", decimals = 12, autoActivate = true)
-                Text(CurrencyCatalog.symbol(book.baseCurrency), fontSize = 18.sp)
+                Text(CurrencyCatalog.symbol(book.baseCurrency), fontSize = HamyonType.Heading)
             }
         }
         FormSection {
@@ -705,7 +706,7 @@ fun CurrencyForm(code: String, onBack: () -> Unit) {
                 },
                 enabled = !loading, modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.rates_update_one)) }
-            status?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
+            status?.let { Text(it, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
         }
         FooterText(stringResource(R.string.rates_footer))
         FormSection {
@@ -753,7 +754,7 @@ fun CategoriesManager(onBack: () -> Unit) {
                         leading = { IconBadge(category.icon, tagColor(category.color), 36.dp) },
                         trailing = {
                             if (category.hidden) Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(16.dp))
-                            TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=${category.id}") }) { Icon(Glyphs.Plus, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.category_add_sub), fontSize = 12.sp) }
+                            TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=${category.id}") }) { Icon(Glyphs.Plus, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.category_add_sub), fontSize = HamyonType.Label) }
                         },
                     ) { nav.openRoute("categoryForm?id=${category.id}&kind=&parent=") }
                     book.children(category.id).forEach { child ->

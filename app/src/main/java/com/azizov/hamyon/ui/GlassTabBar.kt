@@ -72,6 +72,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.azizov.hamyon.ui.theme.HamyonType
 
 /**
  * Прокрутка вниз убирает панель вкладок вместе с «+» за нижний край, прокрутка вверх возвращает.
@@ -215,7 +216,7 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, 
                             ) {
                                 Icon(destination.icon, contentDescription = null, tint = tint)
                                 Text(
-                                    stringResource(destination.title), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, color = tint,
+                                    stringResource(destination.title), fontSize = HamyonType.Caption, lineHeight = 14.sp, maxLines = 1, color = tint,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                 )
                             }

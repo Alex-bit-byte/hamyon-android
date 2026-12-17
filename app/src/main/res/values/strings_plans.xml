@@ -15,6 +15,7 @@
     <string name="budgets_line_ok">Все в норме: %1$d</string>
     <string name="planned_line_empty">Аренда, связь, зарплата по графику</string>
     <string name="planned_line_next">Ближайший: %1$s</string>
+    <string name="planned_line_overdue">Просрочен: %1$s</string>
     <string name="goals_line_empty">Копите на что-то важное</string>
     <string name="goals_line_saved">Накоплено %1$s</string>
     <string name="loans_line_empty">Платёж по ставке, график и напоминания</string>

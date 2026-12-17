@@ -67,6 +67,8 @@ import com.azizov.hamyon.ui.format.dayTitle
 import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import java.util.UUID
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.logic.startOfDay
 
 enum class PlanSection(val key: String) { Budgets("budgets"), Planned("planned"), Goals("goals"), Debts("debts"), Loans("loans") }
 
@@ -108,6 +110,9 @@ fun PlanningScreen() {
     val c = HamyonTheme.colors
     val saved = settings.planningOrder.mapNotNull { key -> PlanSection.entries.firstOrNull { it.key == key } }
     val sections = (saved + PlanSection.entries).distinct()
+    val today = java.time.Instant.now().startOfDay
+    // Просроченный платёж подписан красным: это не «ближайший», а пропущенный.
+    var overdue = false
 
     @Composable
     fun info(section: PlanSection): Triple<String, String, Pair<String, Color>> = when (section) {
@@ -122,9 +127,11 @@ fun PlanningScreen() {
         }
         PlanSection.Planned -> {
             val next = book.planned.mapNotNull { book.nextDate(it) }.minOrNull()
+            overdue = next != null && next < today
             Triple(
                 stringResource(R.string.plans_payments),
-                if (next == null) stringResource(R.string.planned_line_empty) else stringResource(R.string.planned_line_next, dayTitle(context, next).lowercase()),
+                if (next == null) stringResource(R.string.planned_line_empty)
+                else stringResource(if (next < today) R.string.planned_line_overdue else R.string.planned_line_next, dayTitle(context, next).lowercase()),
                 "calendar" to c.balance,
             )
         }
@@ -180,6 +187,7 @@ fun PlanningScreen() {
                     rowItems.forEach { section ->
                         androidx.compose.runtime.key(section) {
                             val (title, subtitle, iconTint) = info(section)
+                            val subtitleColor = if (section == PlanSection.Planned && overdue) c.expense else MaterialTheme.colorScheme.onSurfaceVariant
                             Card(
                                 Modifier.weight(1f).fillMaxHeight().reorderable(reorder, section),
                                 onClick = { nav.openRoute("plans/${section.key}") },
@@ -189,15 +197,15 @@ fun PlanningScreen() {
                                         IconBadge(iconTint.first, iconTint.second, 40.dp)
                                         Column(Modifier.weight(1f)) {
                                             Text(title, fontWeight = FontWeight.SemiBold)
-                                            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                            Text(subtitle, fontSize = HamyonType.Label, color = subtitleColor, maxLines = 1)
                                         }
                                         Icon(Glyphs.Right, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 } else {
                                     Column(Modifier.heightIn(min = 112.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         IconBadge(iconTint.first, iconTint.second, 40.dp)
-                                        Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                                        Text(title, fontSize = HamyonType.Heading, fontWeight = FontWeight.SemiBold)
+                                        Text(subtitle, fontSize = HamyonType.Label, color = subtitleColor, maxLines = 2)
                                     }
                                 }
                             }
@@ -212,7 +220,7 @@ fun PlanningScreen() {
             if (book.budgets.isNotEmpty()) {
                 item {
                     Card(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.plans_budgets_now), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Text(stringResource(R.string.plans_budgets_now), fontWeight = FontWeight.SemiBold, fontSize = HamyonType.Body)
                         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             book.budgets.forEach { budget ->
                                 BudgetSummary(budget, book.status(budget), book.baseCurrency, book) { nav.openRoute("budget/${budget.id}") }
@@ -235,7 +243,7 @@ private fun BudgetTotals(book: Book) {
     val spent = statuses.sumOf { it.spent }
     val left = limit - spent
     Card(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.plans_budgets_total), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text(stringResource(R.string.plans_budgets_total), fontWeight = FontWeight.SemiBold, fontSize = HamyonType.Body)
         Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row { Text(stringResource(R.string.plans_allocated), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(fmt.money(limit, book.baseCurrency), fontWeight = FontWeight.SemiBold) }
             Row { Text(stringResource(R.string.plans_spent), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(fmt.money(spent, book.baseCurrency), fontWeight = FontWeight.SemiBold, color = c.expense) }

@@ -94,6 +94,8 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 class RecordsViewModel(initialMode: PeriodMode) : ViewModel() {
     var period by mutableStateOf(Period(initialMode, Instant.now()))
@@ -190,7 +192,7 @@ fun RecordsScreen() {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
                         Text(dayTitle(context, group.day), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val net = book.net(group.records)
-                        if (net != 0L) MoneyText(net, book.baseCurrency, sign = true, fontSize = 14f)
+                        if (net != 0L) MoneyText(net, book.baseCurrency, sign = true, fontSize = HamyonType.Body.value)
                     }
                 }
                 item(key = "d" + group.day.epochSecond) {
@@ -238,16 +240,16 @@ private fun SummaryCard(records: List<Record>, book: Book) {
     Card(Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column {
-                Text(stringResource(R.string.incomes), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.incomes), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 MoneyText(income, book.baseCurrency, color = c.income, sign = true)
             }
             Column {
-                Text(stringResource(R.string.expenses), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.expenses), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 MoneyText(expense, book.baseCurrency, color = c.expense)
             }
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.total_net), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.total_net), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 MoneyText(income - expense, book.baseCurrency)
             }
         }
@@ -329,7 +331,7 @@ private fun MonthCalendar(month: Instant, records: List<Record>, book: Book, sel
     val weekdays = stringResource(R.string.weekdays_short).split(",")
     val today = Instant.now().startOfDay
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row { weekdays.forEach { Text(it, Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
+        Row { weekdays.forEach { Text(it, Modifier.weight(1f), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
         val cells = List(firstWeekday) { -1 } + (0 until dayCount).toList()
         cells.chunked(7).forEach { week ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -344,15 +346,15 @@ private fun MonthCalendar(month: Instant, records: List<Record>, book: Book, sel
                         Column(
                             Modifier
                                 .weight(1f).height(66.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(HamyonShape.S)
                                 .background(if (isSelected) c.accent.copy(alpha = 0.2f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f))
-                                .then(if (isToday) Modifier.border(BorderStroke(1.dp, c.accent.copy(alpha = 0.6f)), RoundedCornerShape(10.dp)) else Modifier)
+                                .then(if (isToday) Modifier.border(BorderStroke(1.dp, c.accent.copy(alpha = 0.6f)), HamyonShape.S) else Modifier)
                                 .clickable { onSelect(if (isSelected) null else day) },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
                             Text("${offset + 1}", fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium, color = if (isToday) c.accent else MaterialTheme.colorScheme.onSurface)
-                            Text(if (income > 0) "+" + fmt.compact(income) else " ", fontSize = 10.sp, color = c.income, maxLines = 1, fontWeight = FontWeight.SemiBold)
-                            Text(if (expense > 0) "−" + fmt.compact(expense) else " ", fontSize = 10.sp, color = c.expense, maxLines = 1, fontWeight = FontWeight.SemiBold)
+                            Text(if (income > 0) "+" + fmt.compact(income) else " ", fontSize = HamyonType.Caption, color = c.income, maxLines = 1, fontWeight = FontWeight.SemiBold)
+                            Text(if (expense > 0) "−" + fmt.compact(expense) else " ", fontSize = HamyonType.Caption, color = c.expense, maxLines = 1, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

@@ -58,6 +58,7 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import com.azizov.hamyon.ui.theme.HamyonType
 
 // MARK: Свайп по строке, как swipeActions на iPhone
 
@@ -136,7 +137,7 @@ private fun ActionButton(action: SwipeAction, width: Float, onClick: () -> Unit)
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Icon(action.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-        Text(action.label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(action.label, color = Color.White, fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

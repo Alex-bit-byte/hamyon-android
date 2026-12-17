@@ -58,6 +58,7 @@ import com.azizov.hamyon.ui.format.timeOfDay
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
 import kotlin.math.roundToInt
+import com.azizov.hamyon.ui.theme.HamyonType
 
 @Composable
 fun recordTypeTitle(type: RecordType): String = stringResource(
@@ -80,7 +81,7 @@ fun recordTint(type: RecordType): Color {
 
 /** Сумма записи с направлением: красная с минусом для расхода, зелёная с плюсом для дохода. */
 @Composable
-fun DirectedMoney(amount: Minor, currency: String, type: RecordType?, modifier: Modifier = Modifier, fontSize: Float = 16f) {
+fun DirectedMoney(amount: Minor, currency: String, type: RecordType?, modifier: Modifier = Modifier, fontSize: Float = HamyonType.Body.value) {
     val fmt = LocalMoneyFormat.current
     val c = HamyonTheme.colors
     val text = when (type) {
@@ -151,7 +152,7 @@ fun RecordRow(
                     labels.forEach { label ->
                         val tint = tagColor(label.color)
                         Text(
-                            label.name, color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            label.name, color = tint, fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clip(CircleShape).background(tint.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
@@ -165,12 +166,12 @@ fun RecordRow(
             if (balanceAfter != null) {
                 Text(
                     stringResource(R.string.balance_after, fmt.money(balanceAfter, shownCurrency)),
-                    fontSize = 12.sp, color = if (balanceAfter < 0) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = HamyonType.Label, color = if (balanceAfter < 0) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else if (original != null && originalCurrency != null) {
-                Text(fmt.money(original, originalCurrency), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(fmt.money(original, originalCurrency), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Text(timeOfDay(record.date), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                Text(timeOfDay(record.date), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
             }
             if (record.photoNames.isNotEmpty()) Icon(Glyphs.Attach, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -187,11 +188,11 @@ fun AccountTile(account: Account, balance: Minor, modifier: Modifier = Modifier,
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccountBadge(account, 26.dp)
-                    Text(account.name, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(account.name, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (account.excludedFromStats) Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
-                    fmt.money(balance, account.currency), fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    fmt.money(balance, account.currency), fontSize = HamyonType.Body, fontWeight = FontWeight.Bold, maxLines = 1,
                     color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -262,7 +263,7 @@ fun BudgetSummary(budget: Budget, status: BudgetStatus, currency: String, book: 
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text("${(status.progress * 100).roundToInt()} %", fontWeight = FontWeight.Bold, color = barTint)
+            Text(percentText(status.progress), fontWeight = FontWeight.Bold, color = barTint)
         }
         ProgressBar(status.progress, barTint)
         Text(
@@ -292,7 +293,7 @@ fun GoalSummary(goal: Goal, currency: String, modifier: Modifier = Modifier, onC
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text("${(progress * 100).roundToInt()} %", fontWeight = FontWeight.Bold, color = tint)
+            Text(percentText(progress.toDouble()), fontWeight = FontWeight.Bold, color = tint)
         }
         ProgressBar(progress, tint)
     }
@@ -304,4 +305,10 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: (@Comp
         Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
+}
+
+/** Доля в процентах; маленькую, но не нулевую, не показываем как «0 %». */
+fun percentText(share: Double): String {
+    val percent = (share * 100).roundToInt()
+    return if (percent == 0 && share > 0) "<1 %" else "$percent %"
 }

@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import com.azizov.hamyon.logic.Minor
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Переключатель в одну дорожку: выбранный вариант приподнят плашкой. */
 @Composable
@@ -46,23 +48,27 @@ fun PillSegments(
     onSelect: (Int) -> Unit,
 ) {
     val c = HamyonTheme.colors
+    // Подложка и кнопка в ней — полные «таблетки»: углы целиком круглые и всегда сходятся.
+    val gap = 4.dp
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+    val inner = pill
     Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(18.dp))
-            .background(c.stroke.copy(alpha = if (c.dark) 0.65f else 1f)).padding(4.dp),
+        modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(pill)
+            .background(c.stroke.copy(alpha = if (c.dark) 0.65f else 1f)).padding(gap),
     ) {
         titles.forEachIndexed { index, title ->
             val on = index == selected
             Box(
                 Modifier.weight(1f).fillMaxHeight()
-                    .then(if (on) Modifier.shadow(2.dp, RoundedCornerShape(14.dp)) else Modifier)
-                    .clip(RoundedCornerShape(14.dp))
+                    .then(if (on) Modifier.shadow(2.dp, inner) else Modifier)
+                    .clip(inner)
                     .background(if (on) c.segment else Color.Transparent)
                     .selectable(on, enabled = enabled(index), role = Role.Tab) { onSelect(index) }
                     .padding(horizontal = 4.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
+                    title, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
                     color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled(index)) 1f else 0.4f),
                 )
             }
@@ -105,7 +111,7 @@ fun HeroCard(
     content: @Composable () -> Unit = {},
 ) {
     val c = HamyonTheme.colors
-    val shape = RoundedCornerShape(30.dp)
+    val shape = HamyonShape.L
     val brush = heroBrush()
     Column(
         modifier.fillMaxWidth()
@@ -113,7 +119,7 @@ fun HeroCard(
             .padding(start = if (flush) 18.dp else 22.dp, end = 22.dp, top = if (flush) 8.dp else 20.dp, bottom = if (flush) 24.dp else 20.dp),
     ) {
         header()
-        Text(caption, fontSize = 13.sp, color = Color.White.copy(alpha = 0.82f))
+        Text(caption, fontSize = HamyonType.Label, color = Color.White.copy(alpha = 0.82f))
         // На главной сумма крупнее, как в 2.0.
         SplitAmount(LocalMoneyFormat.current.money(amount, currency), if (flush) 52.sp else 40.sp, Color.White, Color.White.copy(alpha = 0.75f))
         content()
@@ -124,7 +130,7 @@ fun HeroCard(
 @Composable
 fun Modifier.fabSurface(): Modifier {
     val c = HamyonTheme.colors
-    val shape = RoundedCornerShape(24.dp)
+    val shape = HamyonShape.L
     return shadow(12.dp, shape, ambientColor = c.fab[0], spotColor = c.fab[0]).clip(shape).background(Brush.linearGradient(c.fab))
 }
 
@@ -132,12 +138,12 @@ fun Modifier.fabSurface(): Modifier {
 @Composable
 fun PrimaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = HamyonTheme.colors
-    val shape = RoundedCornerShape(22.dp)
+    val shape = HamyonShape.M
     Box(
         modifier.fillMaxWidth()
             .shadow(12.dp, shape, ambientColor = c.fab[0], spotColor = c.fab[0]).clip(shape).background(Brush.linearGradient(c.fab))
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
+    ) { Text(title, color = Color.White, fontSize = HamyonType.Body, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
 }

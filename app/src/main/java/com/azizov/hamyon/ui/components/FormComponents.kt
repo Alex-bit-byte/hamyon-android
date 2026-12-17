@@ -42,6 +42,8 @@ import com.azizov.hamyon.ui.format.IconCatalog
 import com.azizov.hamyon.ui.theme.AppColors
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Экран формы: заголовок, прокручиваемое содержимое и кнопка сохранения сверху. */
 @Composable
@@ -87,7 +89,7 @@ fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modi
 
 @Composable
 fun FooterText(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(horizontal = 4.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, modifier.padding(horizontal = 4.dp), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -157,7 +159,7 @@ fun AppDialogSheet(title: String, message: String?, choices: List<DialogChoice>,
             if (!message.isNullOrBlank()) Card(Modifier.fillMaxWidth()) { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             choices.forEach { choice ->
                 Row(
-                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                    Modifier.fillMaxWidth().clip(HamyonShape.M)
                         .background(if (choice.destructive) c.expense else c.accentStrong)
                         .clickable { onDismiss(); choice.action() }.padding(vertical = 14.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
@@ -178,7 +180,9 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     destructive: Boolean = true,
-) = AppDialogSheet(title, message, listOf(DialogChoice(confirmLabel, null, destructive) { onConfirm() }), onDismiss)
+    // Пояснение под заголовком; успокаивающие («записи останутся») не нужны, а о потере данных пишем.
+    showMessage: Boolean = true,
+) = AppDialogSheet(title, if (showMessage) message else "", listOf(DialogChoice(confirmLabel, null, destructive) { onConfirm() }), onDismiss)
 
 @Composable
 fun MessageDialog(message: String, onDismiss: () -> Unit, title: String? = null) {
@@ -209,7 +213,7 @@ fun ListRow(
         leading?.invoke()
         Column(Modifier.weight(1f)) {
             Text(title)
-            if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle != null) Text(subtitle, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
         trailing?.invoke()

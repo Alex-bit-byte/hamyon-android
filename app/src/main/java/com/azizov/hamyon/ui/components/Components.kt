@@ -42,6 +42,7 @@ import com.azizov.hamyon.ui.format.IconCatalog
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import kotlin.math.abs
+import com.azizov.hamyon.ui.theme.HamyonType
 
 /** Ровный фон, общий для всех экранов. */
 @Composable
@@ -95,7 +96,7 @@ fun MoneyText(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     sign: Boolean = false,
-    fontSize: Float = 16f,
+    fontSize: Float = HamyonType.Body.value,
     weight: FontWeight = FontWeight.SemiBold,
 ) {
     val fmt = LocalMoneyFormat.current
@@ -169,7 +170,7 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
             if (up) com.azizov.hamyon.ui.format.Glyphs.ArrowUp else com.azizov.hamyon.ui.format.Glyphs.ArrowDown,
             contentDescription = null, tint = tint, modifier = Modifier.size(13.dp),
         )
-        Text("$value %", color = tint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("$value %", color = tint, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -178,7 +179,7 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
 fun HeroAmount(caption: String, amount: Minor, currency: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            Text(caption, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(caption, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SplitAmount(
                 LocalMoneyFormat.current.money(amount, currency), 32.sp,
                 if (amount < 0) HamyonTheme.colors.expense else MaterialTheme.colorScheme.onSurface,

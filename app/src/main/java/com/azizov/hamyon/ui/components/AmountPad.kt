@@ -58,6 +58,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.Money
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Какая ячейка суммы сейчас набирается на клавиатуре под формой. */
 class AmountTarget(val id: Any, val get: () -> String, val set: (String) -> Unit, val decimals: Int)
@@ -113,23 +115,23 @@ fun AmountCell(
     fun activate() { focus.clearFocus(); keyboard?.hide(); pad?.active = target }
     LaunchedEffect(Unit) { if (autoActivate && pad?.active == null) activate() }
     Column(modifier) {
-        if (label != null) Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+        if (label != null) Text(label, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(HamyonShape.S)
                 .background(tint.copy(alpha = 0.16f))
-                .border(BorderStroke(if (highlighted) 2.dp else 1.dp, tint.copy(alpha = if (highlighted) 0.9f else 0.4f)), RoundedCornerShape(12.dp))
+                .border(BorderStroke(if (highlighted) 2.dp else 1.dp, tint.copy(alpha = if (highlighted) 0.9f else 0.4f)), HamyonShape.S)
                 .clickable { activate() }
                 .padding(horizontal = 14.dp, vertical = 8.dp)
                 .heightIn(min = 36.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text.ifEmpty { placeholder }, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                text.ifEmpty { placeholder }, Modifier.weight(1f), fontSize = HamyonType.Title, fontWeight = FontWeight.Bold,
                 color = if (text.isEmpty()) tint.copy(alpha = 0.5f) else tint, maxLines = 1,
             )
-            if (suffix != null) Text(suffix, fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (suffix != null) Text(suffix, fontSize = HamyonType.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -160,14 +162,14 @@ private fun AmountKeypad(state: AmountPadState, target: AmountTarget, nextTitle:
                         Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(HamyonShape.S)
                             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
-                            .border(BorderStroke(0.5.dp, c.stroke), RoundedCornerShape(10.dp))
+                            .border(BorderStroke(0.5.dp, c.stroke), HamyonShape.S)
                             .clickable { tap(key) },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (key == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = stringResource(R.string.keypad_erase))
-                        else Text(key, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                        else Text(key, fontSize = HamyonType.Title, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -176,11 +178,11 @@ private fun AmountKeypad(state: AmountPadState, target: AmountTarget, nextTitle:
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(HamyonShape.S)
                 .background(c.accentStrong)
                 .clickable { state.active = null },
             contentAlignment = Alignment.Center,
-        ) { Text(nextTitle, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+        ) { Text(nextTitle, color = Color.White, fontSize = HamyonType.Heading, fontWeight = FontWeight.SemiBold) }
     }
 }
 

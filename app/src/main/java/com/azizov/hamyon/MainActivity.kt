@@ -88,7 +88,10 @@ open class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             // Настройки читаются с диска не сразу: после этого решаем, закрывать ли приложение сразу.
             val settings = container.settings.settings.first { it != null }!!
-            if (settings.requireUnlock && savedInstanceState == null) container.locked.value = true
+            // Новый запуск или экран, восстановленный после того, как система выгрузила приложение, просят вход.
+            // Пересоздание экрана в том же процессе (поворот, смена темы) — нет.
+            if (settings.requireUnlock && (savedInstanceState == null || container.freshProcess)) container.locked.value = true
+            container.freshProcess = false
             container.settings.settings.collect { s ->
                 // Содержимое не попадает в список недавних приложений, пока включена блокировка.
                 if (s?.requireUnlock == true) window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)

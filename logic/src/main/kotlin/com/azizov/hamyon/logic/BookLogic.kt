@@ -497,19 +497,25 @@ fun Book.budgetRange(budget: Budget, at: Instant): DateRange {
     }
 }
 
-fun Book.matches(budget: Budget, type: RecordType, account: Id, category: Id?, labels: List<Id>): Boolean {
+/** `categories` — категории бюджета с подкатегориями; при проверке многих записей их передают готовыми. */
+fun Book.matches(
+    budget: Budget, type: RecordType, account: Id, category: Id?, labels: List<Id>,
+    categories: Set<Id> = expandCategories(budget.categoryIDs),
+): Boolean {
     if (type != RecordType.Expense) return false
     if (budget.accountIDs.isNotEmpty() && account !in budget.accountIDs) return false
     if (budget.categoryIDs.isNotEmpty()) {
-        if (category == null || category !in expandCategories(budget.categoryIDs)) return false
+        if (category == null || category !in categories) return false
     }
     if (budget.labelIDs.isNotEmpty() && budget.labelIDs.none { it in labels }) return false
     return true
 }
 
-fun Book.records(budget: Budget, range: DateRange): List<Record> =
-    records.filter { it.date in range && matches(budget, it.type, it.accountID, it.categoryID, it.labelIDs) }
+fun Book.records(budget: Budget, range: DateRange): List<Record> {
+    val categories = expandCategories(budget.categoryIDs)
+    return records.filter { it.date in range && matches(budget, it.type, it.accountID, it.categoryID, it.labelIDs, categories) }
         .sortedByDescending { it.date }
+}
 
 private fun Book.spent(records: List<Record>): Minor = records.sumOf { inBase(it) }
 
@@ -521,8 +527,9 @@ fun Book.status(budget: Budget, now: Instant = Instant.now()): BudgetStatus {
 
     // Плановые платежи, которые попадают на остаток периода и ещё не записаны.
     // С начала периода, чтобы просроченный платёж этого периода тоже считался.
+    val categories = expandCategories(budget.categoryIDs)
     val plannedDue = planned
-        .filter { matches(budget, it.type, it.accountID, it.categoryID, it.labelIDs) }
+        .filter { matches(budget, it.type, it.accountID, it.categoryID, it.labelIDs, categories) }
         .sumOf { payment -> occurrences(payment, range).size.toLong() * toBase(payment.amount, currencyOf(payment.accountID)) }
 
     // Обычные траты: среднее трёх последних полных периодов без плановых записей,

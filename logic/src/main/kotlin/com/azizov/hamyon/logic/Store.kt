@@ -212,7 +212,10 @@ class Store(
         } catch (e: Exception) {
             return null
         }
-        for (old in snapshots().drop(SNAPSHOT_LIMIT)) old.file.delete()
+        // Дневные копии и копии перед действиями хранятся раздельно: частые синхронизации не вытесняют вчерашний день.
+        val (days, events) = snapshots().map { it.file }.partition { it.name.length == DAILY_NAME_LENGTH }
+        for (old in days.sortedByDescending { it.name }.drop(DAILY_SNAPSHOT_LIMIT)) old.delete()
+        for (old in events.sortedByDescending { it.name }.drop(SNAPSHOT_LIMIT)) old.delete()
         return target
     }
 
@@ -615,7 +618,11 @@ class Store(
     fun setWidgets(widgets: List<DashboardWidget>) = update { it.copy(widgets = widgets) }
 
     companion object {
-        /** Сколько страховочных копий хранится; старые уходят первыми. */
+        /** Сколько копий перед действиями (сброс, загрузка, синхронизация) хранится; старые уходят первыми. */
         const val SNAPSHOT_LIMIT = 10
+        /** Сколько дневных копий хранится, отдельно от остальных. */
+        const val DAILY_SNAPSHOT_LIMIT = 10
+        /** Длина имени дневной копии: `hamyon-2026-01-01.json`. */
+        private const val DAILY_NAME_LENGTH = 22
     }
 }

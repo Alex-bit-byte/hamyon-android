@@ -156,7 +156,8 @@ private class DriveFiles(private val token: String) {
 
     fun find(): String? {
         val q = URLEncoder.encode("name = '$name'", "UTF-8")
-        val body = request("GET", "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=$q&fields=files(id)", null, null)
+        // Если два телефона создали файл одновременно, все берут самый старый, и данные не расходятся.
+        val body = request("GET", "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=$q&orderBy=createdTime&fields=files(id)", null, null)
         val match = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(body)
         return match?.groupValues?.get(1)
     }

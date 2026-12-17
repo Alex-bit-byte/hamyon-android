@@ -926,6 +926,9 @@ fun DataManager(onBack: () -> Unit) {
     var pickMonth by remember { mutableStateOf(false) }
     var monthToErase by remember { mutableStateOf<Instant?>(null) }
     var photoDelete by remember { mutableStateOf(false) }
+    val settings by settingsState()
+    // При синхронизации стёртое уходит и на другие устройства: предупреждение говорит об этом.
+    @Composable fun eraseWarning(text: String) = if (settings.syncEnabled) stringResource(R.string.data_reset_sync_note, text) else text
     var snapshots by remember { mutableStateOf(store.snapshots()) }
     var photoBytes by remember { mutableStateOf(container.photos.totalBytes()) }
     LaunchedEffect(book) { snapshots = store.snapshots() }
@@ -973,7 +976,7 @@ fun DataManager(onBack: () -> Unit) {
                     }
                 }
             }
-            FooterText(stringResource(R.string.data_snapshots_footer, Store.SNAPSHOT_LIMIT))
+            FooterText(stringResource(R.string.data_snapshots_footer, Store.DAILY_SNAPSHOT_LIMIT, Store.SNAPSHOT_LIMIT))
         }
         FormSection {
             ListRow(stringResource(R.string.data_csv), leading = { Icon(if (plus) Glyphs.Table else Glyphs.Lock, contentDescription = null) }) {
@@ -1011,7 +1014,7 @@ fun DataManager(onBack: () -> Unit) {
             onDismiss = { resetting = false },
         )
     }
-    if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), stringResource(R.string.data_reset_all_message), stringResource(R.string.data_reset_all), { store.eraseAll(); container.settings.update { it.copy(themeColor = ThemeColor.Teal, appearance = AppearanceMode.System, introSeen = false) } }, { eraseAll = false })
+    if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), eraseWarning(stringResource(R.string.data_reset_all_message)), stringResource(R.string.data_reset_all), { store.eraseAll(); container.settings.update { it.copy(themeColor = ThemeColor.Teal, appearance = AppearanceMode.System, introSeen = false) } }, { eraseAll = false })
     if (pickMonth) {
         val months = book.records.map { com.azizov.hamyon.logic.AppCalendar.current.monthRange(it.date).start }.distinct().sortedDescending()
         androidx.compose.material3.AlertDialog(
@@ -1024,7 +1027,7 @@ fun DataManager(onBack: () -> Unit) {
     }
     monthToErase?.let { month ->
         ConfirmDialog(
-            stringResource(R.string.data_reset_month_title, monthTitle(month)), stringResource(R.string.data_reset_month_message), stringResource(R.string.data_reset_records),
+            stringResource(R.string.data_reset_month_title, monthTitle(month)), eraseWarning(stringResource(R.string.data_reset_month_message)), stringResource(R.string.data_reset_records),
             onConfirm = { message = context.getString(R.string.data_erased_count, store.eraseRecords(month)) }, onDismiss = { monthToErase = null },
         )
     }

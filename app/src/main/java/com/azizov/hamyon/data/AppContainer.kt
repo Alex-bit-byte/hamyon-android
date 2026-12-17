@@ -70,6 +70,9 @@ class AppContainer(context: Context) {
     /** Заблокировано ли приложение (вход по отпечатку, лицу или коду устройства). */
     val locked = kotlinx.coroutines.flow.MutableStateFlow(false)
 
+    /** Процесс только что запущен, экран ещё не открывался. Восстановленный после выгрузки экран тоже просит вход. */
+    @Volatile var freshProcess = true
+
     init {
         // Бюджеты, которые изменение подвело к порогу или за лимит, сообщают о себе сразу.
         store.onChange = { old, new ->

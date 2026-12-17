@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -106,6 +107,8 @@ internal fun uuid(text: String): UUID? = text.takeIf { it.isNotEmpty() }?.let { 
 fun PlanningScreen() {
     val container = LocalContainer.current
     val book by bookState()
+    // Состояние бюджетов считается один раз на изменение книги, а не при каждой перерисовке.
+    val statuses = remember(book) { book.budgets.map { it to book.status(it) } }
     val settings by settingsState()
     val nav = LocalNavigator.current
     val fmt = LocalMoneyFormat.current
@@ -120,7 +123,7 @@ fun PlanningScreen() {
     @Composable
     fun info(section: PlanSection): Triple<String, String, Pair<String, Color>> = when (section) {
         PlanSection.Budgets -> {
-            val over = book.budgets.count { book.status(it).remaining < 0 }
+            val over = statuses.count { it.second.remaining < 0 }
             Triple(
                 stringResource(R.string.plans_budgets),
                 if (book.budgets.isEmpty()) stringResource(R.string.budgets_line_empty)
@@ -238,23 +241,22 @@ fun PlanningScreen() {
                     Card(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.plans_budgets_now), fontWeight = FontWeight.SemiBold, fontSize = HamyonType.Body)
                         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            book.budgets.forEach { budget ->
-                                BudgetSummary(budget, book.status(budget), book.baseCurrency, book) { nav.openRoute("budget/${budget.id}") }
+                            statuses.forEach { (budget, status) ->
+                                BudgetSummary(budget, status, book.baseCurrency, book) { nav.openRoute("budget/${budget.id}") }
                             }
                         }
                     }
                 }
-                item { BudgetTotals(book) }
+                item { BudgetTotals(book, statuses.map { it.second }) }
             }
         }
     }
 }
 
 @Composable
-private fun BudgetTotals(book: Book) {
+private fun BudgetTotals(book: Book, statuses: List<com.azizov.hamyon.logic.BudgetStatus>) {
     val c = HamyonTheme.colors
     val fmt = LocalMoneyFormat.current
-    val statuses = book.budgets.map { book.status(it) }
     val limit = statuses.sumOf { it.limit }
     val spent = statuses.sumOf { it.spent }
     val left = limit - spent

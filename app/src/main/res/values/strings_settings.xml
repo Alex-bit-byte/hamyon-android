@@ -168,7 +168,7 @@
     <string name="data_backup_load">Загрузить копию…</string>
     <string name="data_backup_footer">Копия — один файл JSON со всеми данными. Через него можно перенести данные между iPhone и Android.</string>
     <string name="data_snapshots">Страховочные копии</string>
-    <string name="data_snapshots_footer">Приложение само откладывает копию раз в день и перед сбросом или загрузкой копии. Хранятся последние %1$d. Нажмите на копию, чтобы вернуться к ней. Фото в копии не входят.</string>
+    <string name="data_snapshots_footer">Приложение само откладывает копию раз в день, а ещё перед сбросом, загрузкой копии и синхронизацией. Хранятся дневные копии за последние %1$d дней и %2$d последних остальных. Нажмите на копию, чтобы вернуться к ней. Фото в копии не входят.</string>
     <string name="data_csv">Выгрузить записи в CSV…</string>
     <string name="data_csv_footer">Таблица для Excel: дата, тип, сумма, валюта, счёт, категория, получатель, заметка, метки.</string>
     <string name="data_photos">Фото</string>
@@ -187,6 +187,7 @@
     <string name="data_reset_all_title">Стереть все данные?</string>
     <string name="data_reset_all_message">Счета, записи, бюджеты, цели и долги удалятся, приложение начнётся с первой настройки.</string>
     <string name="data_reset_month_title">Стереть записи за %1$s?</string>
+    <string name="data_reset_sync_note">%1$s\n\nСинхронизация включена: удалится и на других устройствах с этим аккаунтом Google.</string>
     <string name="data_reset_month_message">Удалятся только записи этого месяца. Счета и остальное останется.</string>
     <string name="data_reset_records">Стереть записи</string>
     <string name="data_erased_count">Удалено записей: %1$d.</string>

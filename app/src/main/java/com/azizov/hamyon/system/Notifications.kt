@@ -26,8 +26,6 @@ import androidx.work.WorkerParameters
 import com.azizov.hamyon.HamyonApp
 import com.azizov.hamyon.R
 import com.azizov.hamyon.data.SettingsRepository
-import com.azizov.hamyon.logic.Book
-import com.azizov.hamyon.logic.BookJson
 import com.azizov.hamyon.logic.Notice
 import com.azizov.hamyon.logic.NoticeKind
 import com.azizov.hamyon.ui.format.MoneyFormat
@@ -161,13 +159,12 @@ object Notifier {
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val context = applicationContext
-        val file = File(context.filesDir, "hamyon.json")
-        if (!file.exists()) return Result.success()
-        val book: Book = try { BookJson.decodeForStore(file.readText()) } catch (e: Exception) { return Result.success() }
+        // Книга уже в памяти приложения (оно запускается и для фоновой работы): файл заново не читается.
+        val container = (context as? HamyonApp)?.container ?: return Result.success()
+        val book = container.store.current
         if (!book.isSetUp) return Result.success()
         val settings = SettingsRepository.load(context)
-        val container = (context as? HamyonApp)?.container
-        val inbox = container?.inbox ?: com.azizov.hamyon.logic.NoticeInbox(fileStorage(context))
+        val inbox = container.inbox
         val before = inbox.list.map { it.id }.toSet()
         inbox.sync(book, Instant.now(), settings.remindPayments, settings.remindDebts, settings.remindLoans)
         val posted = postedIds(context)
@@ -177,12 +174,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
         savePosted(context, posted)
         return Result.success()
-    }
-
-    private fun fileStorage(context: Context) = object : com.azizov.hamyon.logic.NoticeStorage {
-        private val f = File(context.filesDir, "inbox.json")
-        override fun load(): String? = if (f.exists()) f.readText() else null
-        override fun save(text: String) = com.azizov.hamyon.logic.writeAtomically(f, text)
     }
 
     private fun postedIds(context: Context): MutableSet<String> {

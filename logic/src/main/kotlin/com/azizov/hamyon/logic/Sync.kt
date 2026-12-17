@@ -83,7 +83,8 @@ fun Book.track(old: Book, now: Instant = Instant.now()): Book {
         if (Duration.between(stone.date, stamp) >= TOMBSTONE_LIFE) continue
         trace += stone
     }
-    return next.copy(deleted = trace.ifEmpty { null })
+    // Порядок как после слияния: иначе слияние без новых данных давало бы «другую» книгу и лишнюю копию.
+    return next.copy(deleted = trace.sortedWith(compareBy({ it.kind }, { it.id })).ifEmpty { null })
 }
 
 /**

@@ -73,13 +73,42 @@ class SafetyTest {
         file.writeText(BookJson.encode(sample().book))
         var now = date("2026-01-01")
         val store = Store(file, clock = { now }, zone = testZone)
-        for (day in 0 until Store.SNAPSHOT_LIMIT + 5) {
+        for (day in 0 until Store.DAILY_SNAPSHOT_LIMIT + 5) {
             now = date("2026-01-01").plus(day.toLong(), ChronoUnit.DAYS)
             store.makeSnapshot(daily = true)
             // Копии различаются по времени изменения файла, как на iPhone по времени создания.
             store.snapshots().firstOrNull { it.file.name.contains(now.toString().take(0)) }
         }
-        assertEquals(Store.SNAPSHOT_LIMIT, store.snapshots().size)
+        assertEquals(Store.DAILY_SNAPSHOT_LIMIT, store.snapshots().size)
+    }
+
+    @Test fun manyCopiesBeforeActionsKeepYesterdaysCopy() {
+        val file = file()
+        file.writeText(BookJson.encode(sample().book))
+        var now = date("2026-01-01")
+        val store = Store(file, clock = { now }, zone = testZone)
+        store.makeSnapshot(daily = true)
+        // Назавтра много синхронизаций и сбросов: каждая оставляет свою копию.
+        now = date("2026-01-02")
+        repeat(Store.SNAPSHOT_LIMIT + 5) {
+            now = now.plusSeconds(1)
+            store.makeSnapshot(daily = false)
+        }
+        val names = store.snapshots().map { it.file.name }
+        assertTrue("hamyon-2026-01-01.json" in names)
+        assertEquals(Store.SNAPSHOT_LIMIT + 1, names.size)
+    }
+
+    @Test fun syncingAfterADeletionChangesNothing() {
+        val s = sample()
+        var tick = 0L
+        val store = Store(null, s.book, clock = { date("2026-11-10").plusSeconds(tick++) })
+        repeat(3) { store.save(Record(type = RecordType.Expense, amount = 1_00, accountID = s.cash, date = date("2026-11-10"))) }
+        val uploaded = store.current
+        // Удаляем записи в порядке, обратном алфавитному порядку их следов.
+        for (record in store.current.records.takeLast(3).sortedByDescending { it.id.track() }) store.deleteRecord(record.id)
+        val local = store.current
+        assertEquals(local, mergeBooks(local, uploaded))
     }
 
     // MARK: Исправления аудита

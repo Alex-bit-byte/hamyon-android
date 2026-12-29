@@ -187,7 +187,6 @@
     <string name="data_reset_all_title">Стереть все данные?</string>
     <string name="data_reset_all_message">Счета, записи, бюджеты, цели и долги удалятся, приложение начнётся с первой настройки.</string>
     <string name="data_reset_month_title">Стереть записи за %1$s?</string>
-    <string name="data_reset_sync_note">%1$s\n\nСинхронизация включена: удалится и на других устройствах с этим аккаунтом Google.</string>
     <string name="data_reset_month_message">Удалятся только записи этого месяца. Счета и остальное останется.</string>
     <string name="data_reset_records">Стереть записи</string>
     <string name="data_erased_count">Удалено записей: %1$d.</string>

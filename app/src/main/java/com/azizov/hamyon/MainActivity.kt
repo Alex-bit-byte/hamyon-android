@@ -4,6 +4,7 @@ import com.azizov.hamyon.system.WidgetRequest
 import com.azizov.hamyon.system.LauncherIcon
 import com.azizov.hamyon.logic.AppearanceMode
 import android.content.Intent
+import android.content.IntentSender
 import android.graphics.Color
 import android.os.Build
 import android.view.ViewGroup
@@ -16,6 +17,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.azizov.hamyon.logic.AppLock
 import com.azizov.hamyon.system.Notifier
@@ -35,6 +38,15 @@ open class MainActivity : FragmentActivity() {
         away = true
         @Suppress("DEPRECATION")
         super.startActivityForResult(intent, requestCode, options)
+    }
+
+    // Страница согласия Google открывается этим путём.
+    override fun startIntentSenderForResult(
+        intent: IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?,
+    ) {
+        away = true
+        @Suppress("DEPRECATION")
+        super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
     }
 
     override fun onResume() {
@@ -85,6 +97,8 @@ open class MainActivity : FragmentActivity() {
             ready = true
             content.invalidate()
         }
+        // Пока приложение на экране, чужие изменения ищутся раз в минуту (и сразу при открытии).
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { container.sync.watch() } }
         lifecycleScope.launch {
             // Настройки читаются с диска не сразу: после этого решаем, закрывать ли приложение сразу.
             val settings = container.settings.settings.first { it != null }!!
@@ -121,6 +135,8 @@ open class MainActivity : FragmentActivity() {
         leftAt = Instant.now()
         // Приложение уходит в фон и может быть закрыто: всё, что ждёт записи, ложится на диск сейчас.
         (application as HamyonApp).container.store.flush()
+        // Несданные правки уходят на Диск сразу.
+        (application as HamyonApp).container.let { app -> app.scope.launch { app.sync.hurry() } }
         applyLauncherIcon()
     }
 

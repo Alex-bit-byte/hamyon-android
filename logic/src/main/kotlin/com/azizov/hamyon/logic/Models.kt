@@ -319,6 +319,8 @@ data class LoanExtraPayment(
     val id: Id = UUID.randomUUID(),
     val date: Time,
     val amount: Minor,
+    /** Сколько платежей было записано к этому моменту; null в старых файлах, там считается только дата. */
+    val afterPayments: Int? = null,
 )
 
 @Serializable

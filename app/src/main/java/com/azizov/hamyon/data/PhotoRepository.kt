@@ -3,6 +3,7 @@ package com.azizov.hamyon.data
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.azizov.hamyon.logic.PhotoFiles
+import com.azizov.hamyon.logic.SyncPhotos
 import java.io.File
 import java.util.UUID
 
@@ -10,7 +11,7 @@ import java.util.UUID
  * Фото к записям: JPEG в папке приложения, до 1200 пикселей по большей стороне.
  * Хранилище `Store` просит удалить или скопировать файлы по именам.
  */
-class PhotoRepository(private val directory: File) : PhotoFiles {
+class PhotoRepository(private val directory: File) : PhotoFiles, SyncPhotos {
     init {
         directory.mkdirs()
     }
@@ -18,7 +19,18 @@ class PhotoRepository(private val directory: File) : PhotoFiles {
     fun file(name: String): File = File(directory, name)
 
     override fun delete(names: List<String>) {
-        for (name in names) file(name).delete()
+        for (name in names) if (safe(name)) file(name).delete()
+    }
+
+    // Имена приходят и из книги другого устройства: путь наружу папки не принимается.
+    private fun safe(name: String) = name.isNotEmpty() && name != ".." && File(name).name == name
+
+    override fun exists(name: String): Boolean = safe(name) && file(name).isFile
+
+    override fun read(name: String): ByteArray? = if (exists(name)) file(name).readBytes() else null
+
+    override fun write(name: String, data: ByteArray) {
+        if (safe(name)) file(name).writeBytes(data)
     }
 
     override fun copy(name: String): String? {

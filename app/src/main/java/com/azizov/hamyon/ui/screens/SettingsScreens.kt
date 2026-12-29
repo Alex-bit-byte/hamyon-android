@@ -130,6 +130,7 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.schemeOf
 import com.azizov.hamyon.ui.theme.tagColor
 import java.io.File
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.ZoneId
@@ -234,9 +235,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FormSection {
-                val signedIn = settings.syncEnabled && settings.syncAccount.isNotEmpty()
-                if (signedIn) Item(stringResource(R.string.settings_account), "person.crop.circle", c.accent, settings.syncAccount, "settings/sync")
-                else Item(stringResource(R.string.settings_sign_in), "person.crop.circle", c.accent, null, "settings/sync")
+                ProfileRow { nav.openRoute("settings/sync") }
             }
             FormSection {
                 Item(stringResource(R.string.settings_general), "slider.horizontal.3", tagColor(1), route = "settings/general")
@@ -928,7 +927,8 @@ fun DataManager(onBack: () -> Unit) {
     var photoDelete by remember { mutableStateOf(false) }
     val settings by settingsState()
     // При синхронизации стёртое уходит и на другие устройства: предупреждение говорит об этом.
-    @Composable fun eraseWarning(text: String) = if (settings.syncEnabled) stringResource(R.string.data_reset_sync_note, text) else text
+    val syncing by container.sync.state.collectAsStateWithLifecycle()
+    @Composable fun eraseWarning(text: String) = if (syncing.isOn) text + " " + stringResource(R.string.sync_everywhere_note) else text
     var snapshots by remember { mutableStateOf(store.snapshots()) }
     var photoBytes by remember { mutableStateOf(container.photos.totalBytes()) }
     LaunchedEffect(book) { snapshots = store.snapshots() }
@@ -998,7 +998,7 @@ fun DataManager(onBack: () -> Unit) {
     message?.let { MessageDialog(it, { message = null }, title = stringResource(R.string.settings_data)) }
     restoreText?.let { text ->
         ConfirmDialog(
-            stringResource(R.string.data_restore_title), stringResource(R.string.data_restore_message), stringResource(R.string.data_restore_confirm),
+            stringResource(R.string.data_restore_title), eraseWarning(stringResource(R.string.data_restore_message)), stringResource(R.string.data_restore_confirm),
             onConfirm = { message = try { store.restore(text); context.getString(R.string.data_restore_done) } catch (e: Exception) { context.getString(R.string.data_restore_failed, e.message ?: "") } },
             onDismiss = { restoreText = null }, destructive = false,
         )

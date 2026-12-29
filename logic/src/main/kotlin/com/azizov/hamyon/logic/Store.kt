@@ -73,6 +73,12 @@ class Store(
     /** Сообщают о каждом сохранённом изменении, сначала старая книга (напоминания слушают здесь). */
     var onChange: ((Book, Book) -> Unit)? = null
 
+    /** Сообщает, что книга уже не та (здесь слушает синхронизация). */
+    var onEdit: (() -> Unit)? = null
+
+    /** Последняя запись файла не удалась. */
+    @Volatile private var saveFailed = false
+
     init {
         if (book == null && file != null && file.exists()) {
             val text = try {
@@ -111,20 +117,18 @@ class Store(
         state.value = next
         save()
         onChange?.invoke(old, next)
+        onEdit?.invoke()
     }
 
     /**
-     * Сливает книгу из облака с текущей. Слияние идёт против книги на этот самый момент, под тем же замком, что и правки:
-     * то, что человек успел добавить, пока шла сеть, не теряется. Возвращает итог слияния.
+     * Принимает книгу, слитую с чужой: её время и отметки удалений уже верны. False, когда книгу успели изменить
+     * после того, как слияние её прочитало (`replacing`), — тогда сливать надо заново.
      */
     @Synchronized
-    fun mergeRemote(remote: Book): Book {
-        val merged = mergeBooks(current, remote)
-        if (merged != current) {
-            makeSnapshot(daily = false)
-            update(tracked = false) { merged }
-        }
-        return merged
+    fun adopt(merged: Book, replacing: Book): Boolean {
+        if (state.value !== replacing) return false
+        update(tracked = false) { merged }
+        return true
     }
 
     private fun save() {
@@ -140,14 +144,23 @@ class Store(
         if (blocked != null) return
         try {
             writeAtomically(target, BookJson.encode(state.value))
+            saveFailed = false
         } catch (e: Exception) {
+            saveFailed = true
             loadProblem = StoreIssue(StoreIssue.Kind.SaveFailed, e.message ?: "")
         }
     }
 
-    /** Ждёт, пока все поставленные в очередь записи лягут на диск (при уходе приложения в фон и перед копией файла). */
-    fun flush() {
+    /**
+     * Ждёт, пока все поставленные в очередь записи лягут на диск (при уходе приложения в фон и перед копией файла).
+     * False, когда записать не вышло и со второго раза (нет места).
+     */
+    fun flush(): Boolean {
         writer?.submit {}?.get()
+        if (saveFailed) {
+            if (writer == null) writeNow() else writer.submit { writeNow() }.get()
+        }
+        return !saveFailed
     }
 
     // MARK: Настройка и копии

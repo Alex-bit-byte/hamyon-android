@@ -108,7 +108,7 @@ class SafetyTest {
         // Удаляем записи в порядке, обратном алфавитному порядку их следов.
         for (record in store.current.records.takeLast(3).sortedByDescending { it.id.track() }) store.deleteRecord(record.id)
         val local = store.current
-        assertEquals(local, mergeBooks(local, uploaded))
+        assertEquals(local, Book.merged(uploaded, local, uploaded))
     }
 
     // MARK: Исправления аудита

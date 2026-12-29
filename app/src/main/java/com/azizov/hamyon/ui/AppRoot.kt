@@ -76,7 +76,7 @@ import com.azizov.hamyon.ui.screens.PlanRoutes
 import com.azizov.hamyon.ui.screens.NotificationsScreen
 import com.azizov.hamyon.ui.screens.LockScreen
 import com.azizov.hamyon.ui.screens.openTarget
-import com.azizov.hamyon.ui.screens.SyncScreen
+import com.azizov.hamyon.ui.screens.ProfileScreen
 import com.azizov.hamyon.ui.screens.PaywallScreen
 import com.azizov.hamyon.ui.theme.HamyonTheme
 
@@ -119,6 +119,7 @@ fun AppRoot() {
             LocalMoneyFormat provides format, com.azizov.hamyon.ui.screens.LocalHeroStatusBar provides heroShown, com.azizov.hamyon.ui.components.LocalSplashTarget provides splashTarget,
         ) {
             Box(Modifier.fillMaxSize()) {
+            SignInHost()
             if (loaded == null) {
                 AppBackground { Box(Modifier.fillMaxSize()) }
             } else {
@@ -149,6 +150,7 @@ private fun MainNavigation() {
     val route = backStack?.destination?.route
     val isTab = Destination.entries.any { it.route == route }
 
+    FormGateEffect(nav)
     // Плановые платежи с автоматикой записываются при открытии и при возврате в приложение.
     LaunchedEffect(Unit) { container.store.runDuePayments() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { container.store.runDuePayments() }
@@ -222,6 +224,20 @@ private fun MainNavigation() {
                 QuickMenuOverlay(quick, quickActions) { runQuickAction(it, container, navigator) }
             }
         }
+    }
+}
+
+/** Пока где-то в стопке экранов лежит лист-форма, чужие правки в книгу не вливаются (и после выбора категории из неё). */
+@android.annotation.SuppressLint("RestrictedApi")
+@Composable
+private fun FormGateEffect(nav: NavHostController) {
+    val gate = LocalContainer.current.formGate
+    val stack by nav.currentBackStack.collectAsStateWithLifecycle()
+    val open = stack.any { entry -> entry.destination.route?.let { isSheet(it) && !it.startsWith("paywall") } == true }
+    val id = remember { java.util.UUID.randomUUID() }
+    androidx.compose.runtime.DisposableEffect(open) {
+        if (open) gate.opened(id)
+        onDispose { gate.closed(id) }
     }
 }
 
@@ -337,7 +353,7 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
         composable("paywall/{feature}", listOf(navArgument("feature") { type = NavType.StringType })) {
             PaywallScreen(it.arguments?.getString("feature").orEmpty(), onBack = { nav.popBackStack() })
         }
-        composable("settings/sync") { SyncScreen(onBack = { nav.popBackStack() }) }
+        composable("settings/sync") { ProfileScreen(onBack = { nav.popBackStack() }) }
         composable("settings/bank") { com.azizov.hamyon.ui.screens.BankScreen(onBack = { nav.popBackStack() }) }
         SettingsRoutes(nav)
         PlanRoutes(nav)

@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.azizov.hamyon.ui.components.splashDestination
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -55,6 +56,14 @@ fun OnboardingScreen() {
     val c = HamyonTheme.colors
     var base by remember { mutableStateOf("TJS") }
     var problem by remember { mutableStateOf<String?>(null) }
+    var signingIn by remember { mutableStateOf(false) }
+    val sync by container.sync.state.collectAsStateWithLifecycle()
+    // Вход прямо с первого экрана: данные из облака заменят его сами.
+    if (signingIn) {
+        androidx.activity.compose.BackHandler { signingIn = false }
+        ProfileScreen(onBack = { signingIn = false }, sheet = true, onDone = { signingIn = false })
+        return
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         try {
@@ -106,6 +115,11 @@ fun OnboardingScreen() {
             }
             Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 com.azizov.hamyon.ui.components.PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base) }
+                if (!sync.isOn) {
+                    TextButton(onClick = { signingIn = true }, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.sync_have_data), color = c.accent, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
+                    }
+                }
                 TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.onb_restore), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
                 }

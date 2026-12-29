@@ -55,9 +55,11 @@ class ShoppingTest {
 
     @Test
     fun deletedListDoesNotComeBackFromOtherDevice() {
-        val before = Book(shopping = listOf(list)).track(Book(), Instant.ofEpochSecond(1_000_000))
+        val before = Book(isSetUp = true, shopping = listOf(list)).track(Book(), Instant.ofEpochSecond(1_000_000))
         val after = before.copy(shopping = emptyList()).track(before, Instant.ofEpochSecond(1_000_100))
-        assertTrue(mergeBooks(after, before, Instant.ofEpochSecond(1_000_200)).shopping.isNullOrEmpty())
-        assertEquals(1, mergeBooks(Book(), before, Instant.ofEpochSecond(1_000_200)).shopping?.size)
+        assertTrue(Book.merged(before, after, before, Instant.ofEpochSecond(1_000_200)).shopping.isNullOrEmpty())
+        // Без общей книги решает отметка об удалении.
+        assertTrue(Book.merged(null, after, before, Instant.ofEpochSecond(1_000_200)).shopping.isNullOrEmpty())
+        assertEquals(1, Book.merged(null, Book(), before, Instant.ofEpochSecond(1_000_200)).shopping?.size)
     }
 }

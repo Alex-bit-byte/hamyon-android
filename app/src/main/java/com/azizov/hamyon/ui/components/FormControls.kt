@@ -25,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -42,13 +42,19 @@ val LocalInCard = compositionLocalOf { false }
 
 /** Строки формы друг под другом с тонкими разделителями между ними, как в `Form` на iPhone. */
 @Composable
-fun DividedColumn(content: @Composable () -> Unit) {
+fun DividedColumn(content: @Composable () -> Unit) = InsetDividedColumn(0.dp, content)
+
+/** То же с разделителем от [inset], как в списках iPhone, где черта начинается у текста. */
+@Composable
+fun InsetDividedColumn(inset: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
     var lines by remember { mutableStateOf(emptyList<Int>()) }
     val color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
     Layout(
         content,
-        Modifier.drawBehind {
-            lines.forEach { y -> drawLine(color, Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()), 1f.coerceAtLeast(0.7.dp.toPx())) }
+        // Поверх строк: у строки со свайпом свой непрозрачный фон.
+        Modifier.drawWithContent {
+            drawContent()
+            lines.forEach { y -> drawLine(color, Offset(inset.toPx(), y.toFloat()), Offset(size.width, y.toFloat()), 1f.coerceAtLeast(0.7.dp.toPx())) }
         },
     ) { measurables, constraints ->
         val rows = measurables.map { it.measure(constraints.copy(minHeight = 0)) }.filter { it.height > 0 }

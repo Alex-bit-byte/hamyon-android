@@ -146,7 +146,7 @@ fun PlanningScreen() {
                 stringResource(R.string.plans_payments),
                 if (next == null) stringResource(R.string.planned_line_empty)
                 else stringResource(if (next < today) R.string.planned_line_overdue else R.string.planned_line_next, dayTitle(context, next).lowercase()),
-                "calendar" to c.balance,
+                "calendar.badge.clock" to c.balance,
             )
         }
         PlanSection.Goals -> {

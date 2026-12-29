@@ -132,7 +132,7 @@ fun GoalsScreen(onBack: () -> Unit) {
             if (goals.isEmpty()) return@forEach
             item { PlanHeader(goalStateTitle(state)) }
             item {
-                PlanCard {
+                PlanCard(76.dp) {
                     goals.forEach { goal -> key(goal.id) { GoalRow(goal, book.baseCurrency, onDelete = { deleting = goal }) } }
                 }
             }
@@ -331,7 +331,7 @@ fun DebtsScreen(onBack: () -> Unit) {
 /** Долги одной карточкой; каждую строку можно смахнуть влево. */
 @Composable
 private fun DebtsCard(debts: List<Debt>, book: Book, onDelete: (Debt) -> Unit, onOpen: (Debt) -> Unit) {
-    PlanCard {
+    PlanCard(68.dp) {
         debts.forEach { debt ->
             key(debt.id) { SwipeActionRow(trailing = listOf(deleteSwipe { onDelete(debt) })) { DebtRow(debt, book) { onOpen(debt) } } }
         }
@@ -578,7 +578,7 @@ fun LoansScreen(onBack: () -> Unit) {
                 PlanHeader(stringResource(R.string.loans_active), fmt.money(total, book.baseCurrency))
             }
             item {
-                PlanCard {
+                PlanCard(60.dp) {
                     active.forEach { (loan, summary) ->
                         key(loan.id) {
                             SwipeActionRow(trailing = listOf(deleteSwipe { deleting = loan })) {
@@ -600,7 +600,7 @@ fun LoansScreen(onBack: () -> Unit) {
         if (closed.isNotEmpty()) {
             item { PlanHeader(stringResource(R.string.loans_paid_off)) }
             item {
-                PlanCard {
+                PlanCard(60.dp) {
                     closed.forEach { (loan, summary) ->
                         key(loan.id) {
                             SwipeActionRow(trailing = listOf(deleteSwipe { deleting = loan })) {
@@ -701,7 +701,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
         }
         item { PlanHeader(stringResource(R.string.loan_schedule)) }
         item {
-            PlanCard { summary.schedule.forEach { InstallmentRow(it, it.index == next?.index, currency) } }
+            PlanCard(50.dp) { summary.schedule.forEach { InstallmentRow(it, it.index == next?.index, currency) } }
         }
         item { PlanCard { PlanActionRow(stringResource(R.string.loan_delete), Glyphs.Trash, tint = c.expense) { confirmDelete = true } } }
     }

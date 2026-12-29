@@ -35,7 +35,7 @@ fun dayTitle(context: Context, date: Instant, now: Instant = Instant.now()): Str
         0L -> context.getString(R.string.today)
         -1L -> context.getString(R.string.yesterday)
         1L -> context.getString(R.string.tomorrow)
-        else -> day.format(formatDate(if (day.year == today.year) "EEEMMMMd" else "yEEEMMMMd"))
+        else -> cap(day.format(formatDate(if (day.year == today.year) "EEEMMMMd" else "yEEEMMMMd")))
     }
 }
 

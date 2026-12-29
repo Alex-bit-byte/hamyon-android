@@ -404,7 +404,7 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
             }
             item { PlanHeader(stringResource(R.string.planned_upcoming)) }
             item {
-                PlanCard {
+                PlanCard(68.dp) {
                     active.forEach { (payment, date) ->
                         key(payment.id) {
                             SwipeActionRow(

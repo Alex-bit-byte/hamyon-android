@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.Minor
@@ -59,7 +60,7 @@ import com.azizov.hamyon.ui.components.ActionButton
 import com.azizov.hamyon.ui.components.AppDialogSheet
 import com.azizov.hamyon.ui.components.Card
 import com.azizov.hamyon.ui.components.DialogChoice
-import com.azizov.hamyon.ui.components.DividedColumn
+import com.azizov.hamyon.ui.components.InsetDividedColumn
 import com.azizov.hamyon.ui.components.PullToAdd
 import com.azizov.hamyon.ui.components.SubScreen
 import com.azizov.hamyon.ui.format.Glyphs
@@ -114,8 +115,8 @@ internal fun PlanFooter(text: String) {
 
 /** Карточка со строками друг под другом и разделителями, как секция списка на iPhone. */
 @Composable
-internal fun PlanCard(content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) { DividedColumn(content) }
+internal fun PlanCard(inset: Dp = 16.dp, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) { InsetDividedColumn(inset, content) }
 }
 
 /** «Название ... 2 500»: сумма без валюты, ноль прочерком, как `AmountLine` на iPhone. */

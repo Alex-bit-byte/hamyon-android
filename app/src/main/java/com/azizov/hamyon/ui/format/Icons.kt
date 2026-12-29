@@ -67,8 +67,7 @@ object IconCatalog {
         "bus.fill" -> Icons.Rounded.DirectionsBus
         "tram.fill" -> Icons.Rounded.Tram
         "train.side.front.car" -> Icons.Rounded.Train
-        "car.fill" -> Icons.Rounded.LocalTaxi
-        "car.side.fill" -> Icons.Rounded.DirectionsCar
+        "car.fill" -> Icons.Rounded.DirectionsCar
         "fuelpump.fill" -> Icons.Rounded.LocalGasStation
         "ev.charger.fill" -> Icons.Rounded.EvStation
         "parkingsign" -> Icons.Rounded.LocalParking
@@ -106,7 +105,6 @@ object IconCatalog {
         "thermometer.sun.fill" -> Icons.Rounded.DeviceThermostat
         "ladybug.fill" -> Icons.Rounded.BugReport
         "bag.fill" -> Icons.Rounded.ShoppingBag
-        "tshirt.fill" -> Icons.Rounded.Checkroom
         "applewatch" -> Icons.Rounded.Watch
         "diamond.fill" -> Icons.Rounded.Diamond
         "shippingbox.fill" -> Icons.Rounded.Inventory2

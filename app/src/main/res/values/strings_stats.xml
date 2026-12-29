@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_balance">Баланс</string>
-    <string name="stats_spending">Расходы</string>
+    <string name="stats_spending">Категории</string>
     <string name="stats_overview">Обзор</string>
     <string name="stats_report">Отчёт</string>
     <string name="stats_accounts">Счета</string>
@@ -17,7 +17,7 @@
     <string name="no_incomes">Доходов нет</string>
     <string name="no_records_in_period">За выбранный период записей нет.</string>
     <string name="forecast_end_period">К концу периода останется</string>
-    <string name="forecast_note">Баланс, плановые платежи, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: %1$d.</string>
+    <string name="forecast_note">Баланс, плановые платежи, записи с будущей датой, кредиты и долги до конца периода и обычные траты в темпе последних 30 дней (без плановых платежей, долгов, кредитов и вкладов в цели). Дней до конца: %1$d.</string>
     <string name="income_and_expenses">Доходы и расходы</string>
     <string name="no_records_short">Нет записей</string>
     <string name="report_note">Проценты сравнивают с таким же периодом раньше: (сейчас − тогда) ÷ тогда.</string>
@@ -49,4 +49,16 @@
     <string name="savings_share_note">Это %1$d %% остатка: остальное остаётся запасом на непредвиденное.</string>
     <string name="savings_nothing">Откладывать пока нечего: платежи, долги и бюджеты уже больше остатка на счетах.</string>
     <string name="savings_footer">В бюджеты входят плановые платежи, которые лежат внутри них, поэтому они не показаны отдельно и не считаются дважды. Доходы вне плановых платежей и деньги, которые должны вам, не учитываются.</string>
+    <string name="stats_section">Раздел</string>
+    <string name="stats_what">Что показать</string>
+    <string name="stats_as_list">Показать списком</string>
+    <string name="stats_as_tiles">Показать квадратиками</string>
+    <string name="stats_zero">ноль</string>
+    <string name="stats_short_year">%1$s г.</string>
+    <string name="stats_year_previous">Предыдущий год</string>
+    <string name="stats_year_next">Следующий год</string>
+    <string name="stats_swipe_chart">Листайте график вправо и влево</string>
+    <string name="stats_flow_chart">График доходов и расходов</string>
+    <string name="savings_scheduled">Записи с будущей датой</string>
+    <string name="savings_span">Срок</string>
 </resources>

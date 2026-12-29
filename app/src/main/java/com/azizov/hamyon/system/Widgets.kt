@@ -39,6 +39,7 @@ import com.azizov.hamyon.data.Settings
 import com.azizov.hamyon.logic.AppCalendar
 import com.azizov.hamyon.logic.Book
 import com.azizov.hamyon.logic.DateRange
+import com.azizov.hamyon.logic.Language
 import com.azizov.hamyon.logic.Period
 import com.azizov.hamyon.logic.PeriodMode
 import com.azizov.hamyon.logic.QuickAction
@@ -97,6 +98,11 @@ sealed interface WidgetRequest {
     }
 }
 
+/** Язык из настроек до того, как его прочтёт само приложение: иначе подписи и суммы разошлись бы. */
+internal fun useLanguage(context: Context, settings: Settings) {
+    Language.current = AppLocale.resolve(context, settings.language)
+}
+
 /** Перерисовывает все поставленные виджеты. */
 suspend fun refreshWidgets(context: Context) {
     BalanceWidget.refresh(context)
@@ -131,6 +137,7 @@ abstract class CanvasWidget : AppWidgetProvider() {
         if (ids.isEmpty()) return
         val container = (app as HamyonApp).container
         val settings = container.settings.settings.filterNotNull().first()
+        useLanguage(app, settings)
         val book = container.store.current.takeIf { container.store.blocked == null && it.isSetUp }
         ids.forEach { id ->
             val views = withContext(Dispatchers.Default) {
@@ -252,7 +259,7 @@ class TrendWidget : CanvasWidget() {
         val compact = height < 200
         val top = if (compact) 66f else 78f
         picture(header(context, width.toInt(), density, palette, amount, compact), 0f, 0f, width, top)
-        icon(Icons.Rounded.Visibility, width - 30, if (compact) 22f else 26f, 20f, 0xFFFFFFFF.toInt())
+        icon(Icons.Rounded.Visibility, width - 30, if (compact) 22f else 26f, 20f, palette.heroInk)
         text(context.getString(R.string.total_balance) + ": " + amount, 0f, -20f, 1f, 0)
         if (book != null) {
             val forecast = if (height >= 250) book.forecast(Period(PeriodMode.Month, Instant.now()).range(AppCalendar.current)) else null
@@ -361,7 +368,7 @@ class TodayWidget : CanvasWidget() {
             message(R.string.widget_open_app, 62f)
         }
         val top = height - 52
-        box(16f, top, width - 16, top + 40, 20f, palette.accent)
+        box(16f, top, width - 16, top + 40, 20f, palette.button)
         val label = context.getString(R.string.type_expense)
         val labelWidth = text(context, 800, 13f, 0).measureText(label)
         icon(Icons.Rounded.Add, width / 2 - labelWidth / 2 - 6, top + 20, 18f, 0xFFFFFFFF.toInt())
@@ -492,8 +499,8 @@ class AddWidget : CanvasWidget() {
         val side = minOf(width, height)
         val left = (width - side) / 2
         val top = (height - side) / 2
-        val paint = fill(palette.accent)
-        paint.shader = LinearGradient(left, top, left + side, top + side, palette.hero[1], palette.accent, Shader.TileMode.CLAMP)
+        val paint = fill(palette.button)
+        paint.shader = LinearGradient(left, top, left + side, top + side, palette.fab[0], palette.fab[1], Shader.TileMode.CLAMP)
         canvas.drawRoundRect(RectF(left, top, left + side, top + side), side * 0.32f, side * 0.32f, paint)
         icon(Icons.Rounded.Add, width / 2, height / 2, side * 0.45f, 0xFFFFFFFF.toInt())
         text(context.getString(R.string.widget_add), 0f, -20f, 1f, 0)

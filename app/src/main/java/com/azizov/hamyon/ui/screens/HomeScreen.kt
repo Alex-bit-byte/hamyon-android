@@ -139,16 +139,6 @@ private val HeaderHeight = 64.dp
 /** Сколько прокрутить, чтобы цветная плашка растаяла. */
 private val PanelFade = 90.dp
 
-/** Меньше, когда не помещается по ширине (`minimumScaleFactor` на iPhone). */
-internal fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(Constraints())
-    val scale = if (constraints.hasBoundedWidth && placeable.width > constraints.maxWidth) constraints.maxWidth.toFloat() / placeable.width else 1f
-    val width = (placeable.width * scale).toInt().coerceAtLeast(constraints.minWidth)
-    layout(width, (placeable.height * scale).toInt()) {
-        placeable.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
-    }
-}
-
 /** Где что стоит в покое: по этому «летящая» сумма находит дорогу в верхнюю строку. */
 private class HeroGeometry {
     var amount by mutableStateOf(Rect.Zero)

@@ -245,7 +245,7 @@ private fun MainNavigation() {
                             },
                             onAdd = { navigator.openRecord(null, "expense", null) },
                             quick = quick,
-                            onQuick = { runQuickAction(quickActions[it], container, navigator) },
+                            onQuick = { if (!quick.practice) runQuickAction(quickActions[it], container, navigator) },
                             collapse = collapse,
                         )
                     }

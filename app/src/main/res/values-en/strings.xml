@@ -113,19 +113,14 @@
     <string name="quick_new_account">New account</string>
     <string name="quick_from_template">From template</string>
     <string name="quick_access">Quick access</string>
-    <string name="quick_access_value">3 buttons</string>
-    <string name="quick_access_hint">Touch and hold “+” and slide to the button you need. A regular tap still opens a new expense.</string>
-    <string name="quick_access_buttons">Buttons</string>
+    <string name="quick_access_hint">Tap a button in the example to change its action.\n\nTouch and hold “+” and slide to the button you need. A regular tap still opens a new expense.</string>
     <string name="quick_access_button">Button %1$d</string>
-    <string name="quick_access_change">Edit</string>
-    <string name="quick_access_recommended">suggested</string>
+    <string name="quick_access_change">Button %1$d, %2$s. Change action</string>
+    <string name="quick_access_recommended">Recommended</string>
     <string name="quick_access_reset">Restore recommended</string>
     <string name="quick_menu_close">Close quick access</string>
     <string name="wizard_from">From</string>
     <string name="wizard_to_which_account">To account</string>
     <string name="wizard_where">To</string>
     <string name="plus_unit_mb">MB</string>
-    <string name="discard_title">Leave without saving?</string>
-    <string name="discard_message">What you entered won\'t be saved.</string>
-    <string name="discard_confirm">Don\'t save</string>
 </resources>

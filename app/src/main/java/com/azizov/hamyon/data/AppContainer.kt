@@ -208,5 +208,6 @@ class AppContainer(context: Context) {
         }
         Notifier.createChannel(context)
         Notifier.schedule(context)
+        com.azizov.hamyon.system.MidnightWorker.schedule(context)
     }
 }

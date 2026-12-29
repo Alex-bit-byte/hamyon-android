@@ -412,4 +412,11 @@ class OfferPathTest {
         assertNull(inbox.offer(sms, t0.plusSeconds(30), "sms", book))
         assertNotNull(inbox.offer(sms, t0.plusSeconds(90), "sms", book))
     }
+
+    @Test fun theCardAfterTheAmountIsNotThePayee() {
+        val alone = BankParser.parse("Покупка 45 TJS, карта *1234, 29.12.26 18:00")!!
+        assertEquals("", alone.payee)
+        assertEquals(listOf("1234"), alone.cards)
+        assertEquals("Корзина", BankParser.parse("Покупка 45 TJS, карта *1234, Корзина, 29.12.26 18:00")!!.payee)
+    }
 }

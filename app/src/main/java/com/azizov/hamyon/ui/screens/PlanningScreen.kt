@@ -229,7 +229,7 @@ fun PlanningScreen() {
                                     // Все плитки одной высоты, какой бы длинной ни была подпись.
                                     Column(Modifier.heightIn(min = 124.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         IconBadge(iconTint.first, iconTint.second, 40.dp)
-                                        Text(title, fontSize = HamyonType.Heading, fontWeight = FontWeight.SemiBold)
+                                        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                                         Text(subtitle, fontSize = HamyonType.Label, color = c.note, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }

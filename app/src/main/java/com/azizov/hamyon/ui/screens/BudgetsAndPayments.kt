@@ -261,7 +261,7 @@ fun BudgetDetailScreen(id: String, onBack: () -> Unit) {
         item {
             PlanCard {
                 if (records.isEmpty()) Text(stringResource(R.string.budget_no_records), Modifier.padding(16.dp), color = c.note)
-                records.forEach { r -> RecordRow(r, book, Modifier.clickable { nav.openRecord(r.id.toString(), null, null) }.padding(horizontal = 16.dp)) }
+                records.forEach { r -> RecordRow(r, book, Modifier.clickable { openRecord(nav, r, book) }.padding(horizontal = 16.dp)) }
             }
         }
     }

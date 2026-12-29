@@ -366,6 +366,8 @@ fun RemindersSettings(onBack: () -> Unit) {
         if (on) notifications.request()
     }
     val anyOn = settings.remindPayments || settings.remindDebts || settings.remindLoans || settings.remindBudgets
+    // Уже включено, а разрешения нет: спрашиваем сразу при открытии, как на iPhone.
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (anyOn && !notifications.granted) notifications.request() }
     FormScreen(stringResource(R.string.reminders_title), onBack) {
         FormSection {
             ToggleRow(stringResource(R.string.reminders_payments), settings.remindPayments, { on -> change(on) { it.copy(remindPayments = on) } })
@@ -404,6 +406,15 @@ fun AboutScreen(onBack: () -> Unit) {
             ListRow(
                 stringResource(R.string.about_guide), leading = { SettingIcon("graduationcap.fill", HamyonTheme.colors.accent) },
             ) { nav.openRoute("home"); container.guide.begin(hurried = true) }
+        }
+        val privacy = LegalLinks.privacy
+        val support = LegalLinks.support
+        if (privacy != null && support != null) {
+            val links = androidx.compose.ui.platform.LocalUriHandler.current
+            FormSection {
+                ListRow(stringResource(R.string.about_privacy), leading = { SettingIcon("hand.raised.fill", HamyonTheme.colors.accent) }) { links.openUri(privacy) }
+                ListRow(stringResource(R.string.about_support), leading = { SettingIcon("envelope.fill", HamyonTheme.colors.accent) }) { links.openUri(support) }
+            }
         }
     }
 }
@@ -726,13 +737,13 @@ fun TemplateForm(id: String, onBack: () -> Unit, expenseOnly: Boolean = false) {
     var amountText by remember { mutableStateOf(Money.editable(draft.amount)) }
     var pickCategory by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf(false) }
-    FormScreen(stringResource(if (existing == null) R.string.template_new else R.string.template_edit), onBack, isNew = existing == null, dirty = changed(draft, amountText), canSave = draft.name.isNotBlank(), onSave = {
+    FormScreen(stringResource(if (expenseOnly) R.string.home_frequent_title else if (existing == null) R.string.template_new else R.string.template_edit), onBack, isNew = existing == null, dirty = changed(draft, amountText), canSave = draft.name.isNotBlank(), onSave = {
         if (draft.type != RecordType.Transfer && book.category(draft.categoryID) == null) problem = true else {
             container.store.save(draft.copy(name = draft.name.trim(), amount = Money.parse(amountText) ?: 0)); onBack()
         }
     }) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.template_name), autoFocus = existing == null)
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(if (expenseOnly) R.string.frequent_name else R.string.template_name), autoFocus = existing == null)
             // Из плитки «Частых трат» правят только расход.
             if (!expenseOnly) SegmentedChoice(
                 RecordType.entries.map { it to com.azizov.hamyon.ui.components.recordTypeTitle(it) }, draft.type,
@@ -758,7 +769,7 @@ fun TemplateForm(id: String, onBack: () -> Unit, expenseOnly: Boolean = false) {
         }
     }
     if (pickCategory) CategoryPickerDialog(if (draft.type == RecordType.Income) CategoryKind.Income else CategoryKind.Expense, draft.categoryID, { draft = draft.copy(categoryID = it); pickCategory = false }, { pickCategory = false })
-    if (problem) MessageDialog(stringResource(R.string.template_pick_category), { problem = false }, title = stringResource(R.string.template_check))
+    if (problem) MessageDialog(stringResource(R.string.template_pick_category), { problem = false }, title = stringResource(if (expenseOnly) R.string.frequent_check else R.string.template_check))
 }
 
 // MARK: Данные
@@ -808,7 +819,7 @@ fun DataManager(onBack: () -> Unit) {
         FormSection {
             ListRow(stringResource(R.string.data_records_count), detail = book.records.size.toString())
             ListRow(stringResource(R.string.data_accounts_count), detail = book.accounts.size.toString())
-            ListRow(stringResource(R.string.data_kept), detail = stringResource(R.string.data_kept_value))
+            ListRow(stringResource(R.string.data_kept), detail = stringResource(if (syncing.isOn) R.string.about_data_value else R.string.data_kept_value))
         }
         FormSection(title = stringResource(R.string.data_backup)) {
             ListRow(stringResource(R.string.data_backup_save), leading = { Icon(Glyphs.Download, contentDescription = null) }) { saveBackup.launch("Finance $stamp.json") }
@@ -855,7 +866,7 @@ fun DataManager(onBack: () -> Unit) {
             onDismiss = { restoreText = null }, destructive = false,
         )
     }
-    if (photoDelete) ConfirmDialog(stringResource(R.string.data_photos_delete_title), stringResource(R.string.data_photos_delete_message), stringResource(R.string.delete), { store.deleteAllPhotos(); photoBytes = 0 }, { photoDelete = false })
+    if (photoDelete) ConfirmDialog(stringResource(R.string.data_photos_delete_title), stringResource(R.string.data_photos_delete_message), stringResource(R.string.data_photos_delete_confirm), { store.deleteAllPhotos(); photoBytes = 0 }, { photoDelete = false })
     if (resetting) {
         com.azizov.hamyon.ui.components.AppDialogSheet(
             stringResource(R.string.data_reset_title), eraseWarning(stringResource(R.string.data_reset_message)),

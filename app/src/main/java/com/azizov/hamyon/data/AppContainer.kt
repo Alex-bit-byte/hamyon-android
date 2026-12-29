@@ -115,6 +115,8 @@ class AppContainer(context: Context) {
 
     /** Заблокировано ли приложение (вход по отпечатку, лицу или коду устройства). */
     val locked = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** Вход открылся без проверки (на телефоне нет кода): null — ещё не случалось, true — сообщение на экране, false — уже показано. */
+    val openedWithoutCheck = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
 
     /** Процесс только что запущен, экран ещё не открывался. Восстановленный после выгрузки экран тоже просит вход. */
     @Volatile var freshProcess = true
@@ -174,7 +176,8 @@ class AppContainer(context: Context) {
         }
         scope.launch {
             settings.settings.first { it != null }
-            settings.update { it.settleReminders(store.current.isSetUp) }
+            // Не когда файл не прочитался: это старый пользователь, его напоминания терять нельзя.
+            if (store.blocked == null && store.loadProblem == null) settings.update { it.settleReminders(store.current.isSetUp) }
             // Прогноз стал страницей карусели: набор, выбранный раньше, получает его один раз.
             if (!settings.current.forecastPageAdded) settings.update { saved ->
                 saved.copy(

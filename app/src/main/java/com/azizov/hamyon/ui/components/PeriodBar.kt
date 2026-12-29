@@ -5,20 +5,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +36,6 @@ import com.azizov.hamyon.logic.PeriodMode
 import com.azizov.hamyon.ui.format.periodTitle
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import java.time.Instant
-import java.time.ZoneOffset
 
 @Composable
 fun periodModeTitle(mode: PeriodMode): String = stringResource(
@@ -52,7 +49,6 @@ fun periodModeTitle(mode: PeriodMode): String = stringResource(
 )
 
 /** Переключатель периода: стрелки по бокам, период посередине, меню недели, месяца, года и всего времени. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeriodBar(
     period: Period,
@@ -105,27 +101,26 @@ fun PeriodBar(
         }
     }
 
-    if (choosingDates) {
-        val state = rememberDateRangePickerState()
-        androidx.compose.material3.DatePickerDialog(
-            onDismissRequest = { choosingDates = false },
-            confirmButton = {
-                TextButton(
-                    enabled = state.selectedStartDateMillis != null,
-                    onClick = {
-                        val start = state.selectedStartDateMillis
-                        val end = state.selectedEndDateMillis ?: start
-                        if (start != null && end != null) {
-                            // Выбор возвращает полночь по UTC; переводим в дни по календарю приложения.
-                            fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate().atStartOfDay(calendar.zone).toInstant()
-                            onChange(Period.custom(day(start), day(end), calendar))
-                        }
-                        choosingDates = false
-                    },
-                ) { Text(stringResource(R.string.show)) }
-            },
-            dismissButton = { TextButton(onClick = { choosingDates = false }) { Text(stringResource(R.string.cancel)) } },
-        ) { DateRangePicker(state = state, modifier = Modifier.padding(bottom = 8.dp)) }
+    if (choosingDates) CustomPeriodSheet(period, { choosingDates = false }, onChange)
+}
+
+/** Две даты своего периода. */
+@Composable
+private fun CustomPeriodSheet(period: Period, onDismiss: () -> Unit, onChange: (Period) -> Unit) {
+    val calendar = AppCalendar.current
+    // Открывается на том, что сейчас на экране; у «Всего времени» границ нет, там сегодня.
+    val range = remember { if (period.mode == PeriodMode.All) null else period.range(calendar) }
+    var start by remember { mutableStateOf(range?.start ?: Instant.now()) }
+    var end by remember { mutableStateOf(range?.end?.let { calendar.at(it).minusDays(1).toInstant() } ?: Instant.now()) }
+    var saving by remember { mutableStateOf(false) }
+    FittedSheet(stringResource(R.string.period_custom_title), onDismiss, actions = { HeaderCapsule(stringResource(R.string.show), { saving = true }) }) { close ->
+        LaunchedEffect(saving) { if (saving) close { onChange(Period.custom(start, end, calendar)) } }
+        Card(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp), padding = PaddingValues(horizontal = 18.dp, vertical = 6.dp)) {
+            DividedColumn {
+                DateRow(stringResource(R.string.period_from), start) { start = it; if (end < it) end = it }
+                DateRow(stringResource(R.string.period_to), end, notBefore = start) { end = it }
+            }
+        }
     }
 }
 

@@ -195,7 +195,12 @@ fun HomeCarousel(book: Book, onTab: (String) -> Unit) {
                 Box(
                     Modifier.padding(horizontal = 16.dp).clickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = title,
-                    ) { StatsNav.requested = chartPage(chart); onTab("statistics") },
+                    ) {
+                        // Пока гид просит полистать, нажатие в статистику не уводит.
+                        if (container.guide.step != com.azizov.hamyon.logic.GuideStep.Carousel) {
+                            StatsNav.requested = chartPage(chart); onTab("statistics")
+                        }
+                    },
                 ) { ChartPage(chart, book) }
             }
             if (count > 1) {

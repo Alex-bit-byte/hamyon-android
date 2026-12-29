@@ -74,7 +74,7 @@
     <string name="home_wizard_kind">What kind of account?</string>
     <string name="home_wizard_name">What\'s it called?</string>
     <string name="home_wizard_name_field">Name</string>
-    <string name="home_wizard_name_hint">For example, “%1$s”</string>
+    <string name="home_wizard_name_hint">E.g., “%1$s”</string>
     <string name="home_wizard_currency">Currency</string>
     <string name="home_wizard_color">Color</string>
     <string name="home_wizard_owe">How much do you owe?</string>

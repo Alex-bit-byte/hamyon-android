@@ -295,6 +295,7 @@ object IconCatalog {
         "questionmark" -> Icons.Rounded.HelpOutline
         "gauge", "gauge.with.dots.needle.33percent" -> Icons.Rounded.Speed
         "calendar.badge.clock" -> Icons.Rounded.EventRepeat
+        "bell.slash" -> Icons.Rounded.NotificationsOff
         "chart.pie" -> Icons.Rounded.PieChart
         "chart.bar" -> Icons.Rounded.BarChart
         "list.bullet" -> Icons.Rounded.FormatListBulleted

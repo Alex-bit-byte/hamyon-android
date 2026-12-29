@@ -184,7 +184,7 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                         group.records.forEachIndexed { index, record ->
                             // Разделитель начинается под названием, а не под значком.
                             if (index > 0) HorizontalDivider(Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-                            RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { nav.openRecord(record.id.toString(), null, null) }
+                            RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { openRecord(nav, record, book) }
                         }
                     }
                 }

@@ -537,7 +537,7 @@ private fun LastRecordsWidget(book: Book) {
     if (records.isEmpty()) {
         EmptyHint(stringResource(R.string.empty_records_title), stringResource(R.string.empty_records_message), "square.and.pencil")
     } else {
-        Column { records.forEach { record -> RecordRow(record, book) { nav.openRecord(record.id.toString(), null, null) } } }
+        Column { records.forEach { record -> RecordRow(record, book) { openRecord(nav, record, book) } } }
     }
 }
 

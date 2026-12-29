@@ -27,16 +27,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.azizov.hamyon.R
+import com.azizov.hamyon.system.nothingToCheck
 import com.azizov.hamyon.system.promptUnlock
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.HamyonType
 
 /** Экран блокировки: закрывает приложение, пока вход не подтверждён отпечатком, лицом или кодом устройства. */
 @Composable
-fun LockScreen(onUnlocked: () -> Unit) {
-    val activity = LocalContext.current as? FragmentActivity
+fun LockScreen(onNothingToCheck: () -> Unit, onUnlocked: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
     val title = stringResource(R.string.unlock_prompt)
-    val ask = { activity?.let { promptUnlock(it, title, onUnlocked) } ?: Unit }
+    val ask = { if (nothingToCheck(context)) onNothingToCheck() else activity?.let { promptUnlock(it, title, onUnlocked) } ?: Unit }
     LaunchedEffect(Unit) { ask() }
     Column(
         Modifier.fillMaxSize().background(HamyonTheme.colors.top).clickable(enabled = false) {}.padding(32.dp),

@@ -1,12 +1,28 @@
 # Hamyon для Android: выжимка для продолжения работы
 
 Версия учёта личных финансов для Android. Отдельный проект рядом с iPhone-версией (`/Users/alex/Documents/replika/Hamyon`, на SwiftUI). Функции и вид повторяют её, код пишется заново на Kotlin и Jetpack Compose.
-Создан 18 ноября 2026. Состояние: пустой проект собирается и запускается на эмуляторе (см. ниже), дальше этапы 2 и 3.
+Создан 18 ноября 2026. Текущая версия 1.9.2: по функциям и виду выровнена с iPhone 1.9.2 (коммит `4d2bc55`). Раздел «1.9.2» новее всего, что ниже.
 
-- Путь: `/Users/alex/Documents/replika/finance Android`. Git инициализирован, ничего не закоммичено; коммитить только после явного «комит» от пользователя.
+- Путь: `/Users/alex/Documents/replika/finance Android`. Главная ветка `android`. Законченную работу коммитить локально, отправлять на GitHub только по просьбе.
 - Язык интерфейса и общения: русский.
 - Правила проекта: `AGENTS.md`.
-- Образцы из iPhone-проекта: `reference/` (только чтение, см. `reference/README.md`, взято с коммита `aad5644`).
+- Образцы из iPhone-проекта: `reference/` (только чтение, см. `reference/README.md`, часть файлов старая; источник правды — сам iPhone-проект).
+
+## 1.9.2 (29 декабря 2026)
+
+Перенесены коммиты iPhone от `d6dfed4` до `4d2bc55`.
+
+- **Не переносилось**: упрощённый режим (убран и на iPhone), Mac и iPad, iCloud, StoreKit, вход через свой сервер.
+- **Есть только на Android, при выравнивании не убирать**: чтение уведомлений банка (`BankScreen`, `BankMessage.kt`), «В день / В неделю / За месяц» в накоплениях, быстрое меню смахиванием от «+», значок приложения по режиму оформления, белые карточки в светлых темах, `FLAG_SECURE` при входе по отпечатку.
+- **Где что**: главная — `HomeScreen.kt`, `HomeCarousel.kt`, `FrequentCard.kt`, `WidgetSettings.kt`; гид — `ui/guide/`, правила в `logic/`; вступление и «Плюс» — `IntroScreen.kt`, `PaywallScreen.kt`, `PlusOffers.kt`; окна по высоте содержимого — `FittedSheet.kt`; синхронизация — `logic/CloudSync.kt`, `logic/GoogleDrive.kt`, вход — `system/`.
+- **Язык**: русский и английский, `values` и `values-en`. Новая строка нужна в обоих файлах. Язык берётся через `AppLocale`, а не из системы напрямую.
+- **Текст**: межстрочный интервал 1,3 от размера шрифта задан один раз в `Theme.kt`.
+- **Связанная запись** открывается через `openRecord(nav, record, book)` (долг, кредит, цель или форма), а не через `nav.openRecord`.
+- **Напоминания** выключены, пока пользователь не согласится; у прежних пользователей остаются как были (`Settings.settleReminders`, тесты `ReminderSettingsTest`). При нечитаемом файле данных не трогаются.
+- **Вход** (`DeviceLock.kt`): если с телефона сняли код, приложение открывается и один раз говорит об этом.
+- **Ссылки на сайт** (условия, политика, поддержка) скрыты, пока в `LegalLinks` нет адреса.
+- **`TEST_PLUS`** включён и в релизной сборке: выключить перед публикацией.
+- **Google Диск общий с iPhone** только внутри одного проекта Google Cloud: в проекте iPhone-версии нужен OAuth-клиент типа Android (`com.azizov.hamyon` и SHA-1 ключа).
 
 ## Состояние на 18 ноября 2026
 
@@ -16,7 +32,7 @@
 - `logic/` — чистый Kotlin (без Android): модели, деньги, периоды, расчёты, `Store` (файл, копии, правки), напоминания как данные, права, слияние трёх книг `Book.merged` и обмен с Диском (`CloudSync`, `GoogleDrive`), как на iPhone. Тесты `logic/src/test`: 114 с iPhone (кроме фото и цветов) плюс совместимость идентификаторов с файлом iPhone, тесты слияния и обмена с iPhone.
 - `app/` — Compose. `data/` (настройки DataStore, контейнер, фото), `system/` (уведомления и WorkManager, биометрия, Google Play Billing, синхронизация с Google Диском), `ui/` (`AppRoot` с навигацией, `theme/`, `components/`, `format/`, `screens/`).
 - Стартовое место: `MainActivity` → `AppRoot` (тема из настроек, проверка файла, первый запуск, вкладки). Все правки данных идут через `Store`; экраны читают `Store.book` (StateFlow).
-- Строки интерфейса в `app/src/main/res/values/strings*.xml`, по областям. Значки категорий в данных — имена SF Symbols; экран показывает их эмодзи (`ui/format/Icons.kt`).
+- Строки интерфейса в `app/src/main/res/values/strings*.xml`, по областям. Значки категорий в данных — имена SF Symbols; рисует их `ui/format/Icons.kt` (Material) и `DrawnIcons.kt` (свои контуры).
 - Зависимости: Compose (BOM 2026.03.01), navigation-compose 2.9.7, lifecycle 2.9.4, datastore-preferences 1.1.7, biometric 1.1.0, work-runtime 2.11.2, billing-ktx 8.3.0, play-services-auth 21.4.0 (доступ к Google Диску), kotlinx-serialization-json 1.9.0, kotlinx-coroutines 1.10.2, material-icons-core.
 
 ### Что нужно сделать вам (из кода не сделать)

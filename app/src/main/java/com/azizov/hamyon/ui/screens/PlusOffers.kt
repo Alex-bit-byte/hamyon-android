@@ -65,6 +65,7 @@ internal object LegalLinks {
     private val site: String? = null
     val terms: String? = page("terms")
     val privacy: String? = page("privacy")
+    val support: String? = page("support")
     const val SUBSCRIPTIONS = "https://play.google.com/store/account/subscriptions"
 
     private fun page(name: String): String? = site?.let { "$it/$name" }

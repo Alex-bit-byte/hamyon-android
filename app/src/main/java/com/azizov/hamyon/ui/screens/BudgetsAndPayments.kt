@@ -424,7 +424,12 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
                                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         PlannedRow(payment, date, book)
                                         if (payment.id in dueIds) {
-                                            Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            // Крупным шрифтом две кнопки в ряд ломают слова: тогда они друг под другом.
+                                            val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+                                            androidx.compose.foundation.layout.FlowRow(
+                                                Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (stacked) 1 else 2,
+                                            ) {
                                                 PlanButton(stringResource(R.string.planned_record), Glyphs.Check, true, Modifier.weight(1f)) { record(payment.id) }
                                                 PlanButton(stringResource(R.string.planned_skip), Glyphs.Skip, false, Modifier.weight(1f)) { skip(payment.id) }
                                             }

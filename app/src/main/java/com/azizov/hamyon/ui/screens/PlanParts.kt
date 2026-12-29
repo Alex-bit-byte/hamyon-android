@@ -4,6 +4,7 @@ package com.azizov.hamyon.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,9 +110,7 @@ internal fun PlanHeader(title: String, trailing: String? = null) {
 
 /** Пояснение под карточкой. */
 @Composable
-internal fun PlanFooter(text: String) {
-    Text(text, Modifier.padding(horizontal = 16.dp), fontSize = HamyonType.Label, color = HamyonTheme.colors.note)
-}
+internal fun PlanFooter(text: String) = com.azizov.hamyon.ui.components.FooterText(text)
 
 /** Карточка со строками друг под другом и разделителями, как секция списка на iPhone. */
 @Composable
@@ -141,12 +140,18 @@ internal fun PlanValueLine(title: String, value: String, modifier: Modifier = Mo
 
 /** Строка-действие со значком цветом темы, справа может стоять значение. */
 @Composable
-internal fun PlanActionRow(title: String, icon: ImageVector, value: String? = null, tint: Color = HamyonTheme.colors.accent, onClick: () -> Unit) {
+internal fun PlanActionRow(
+    title: String, icon: ImageVector, value: String? = null, tint: Color = HamyonTheme.colors.accent,
+    /** Значок в кольце, как `….circle` у SF Symbols. */
+    ringed: Boolean = false, onClick: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(24.dp).then(if (ringed) Modifier.border(1.8.dp, tint, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(if (ringed) 15.dp else 24.dp))
+        }
         Text(title, Modifier.weight(1f), color = tint)
         if (value != null) Text(value, color = HamyonTheme.colors.note, maxLines = 1)
     }

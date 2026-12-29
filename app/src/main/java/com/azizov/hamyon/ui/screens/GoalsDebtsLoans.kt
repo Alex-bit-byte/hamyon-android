@@ -9,14 +9,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Exposure
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
@@ -403,9 +405,9 @@ fun DebtDetailScreen(id: String, onBack: () -> Unit) {
         item {
             PlanCard {
                 if (debt.state == DebtState.Active) {
-                    PlanActionRow(stringResource(if (lent) R.string.debt_get_part else R.string.debt_return_part), Icons.Rounded.Replay) { nav.openRoute("repayment/$id") }
+                    PlanActionRow(stringResource(if (lent) R.string.debt_get_part else R.string.debt_return_part), Icons.AutoMirrored.Rounded.Undo, ringed = true) { nav.openRoute("repayment/$id") }
                     if (lent) PlanActionRow(stringResource(R.string.debt_forgive), Icons.Rounded.FavoriteBorder) { confirm = DebtAction.Forgive }
-                    PlanActionRow(stringResource(R.string.debt_close), Icons.Rounded.Verified) { confirm = DebtAction.Close }
+                    PlanActionRow(stringResource(R.string.debt_close), Icons.Outlined.Verified) { confirm = DebtAction.Close }
                 } else {
                     PlanActionRow(stringResource(R.string.debt_reopen), Icons.Rounded.RestartAlt) { container.store.setDebtState(DebtState.Active, debt.id) }
                 }
@@ -419,7 +421,7 @@ fun DebtDetailScreen(id: String, onBack: () -> Unit) {
                 repayments.forEach { r -> RecordRow(r, book, Modifier.clickable { nav.openRecord(r.id.toString(), null, null) }.padding(horizontal = 16.dp)) }
             }
         }
-        item { PlanCard { PlanActionRow(stringResource(R.string.debt_delete), Glyphs.Trash, tint = c.expense) { confirm = DebtAction.Delete } } }
+        item { PlanCard { PlanActionRow(stringResource(R.string.debt_delete), Icons.Outlined.Delete, tint = c.expense) { confirm = DebtAction.Delete } } }
     }
     when (confirm) {
         DebtAction.Close -> AppDialogSheet(
@@ -694,7 +696,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
                     PlanActionRow(stringResource(R.string.loan_payment_record), Icons.Rounded.CheckCircleOutline, fmt.money(next.payment, currency)) {
                         container.store.payNextInstallment(loan.id); container.inbox.dismiss(NoticeTarget.Loan(loan.id))
                     }
-                    PlanActionRow(stringResource(R.string.loan_extra), Icons.Rounded.Bolt) { nav.openRoute("loanExtra/$id") }
+                    PlanActionRow(stringResource(R.string.loan_extra), Icons.Outlined.Bolt) { nav.openRoute("loanExtra/$id") }
                 }
             }
             item { PlanFooter(stringResource(R.string.loan_next_footer, shortDate(next.date), book.account(loan.accountID)?.name.orEmpty())) }
@@ -703,7 +705,7 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
         item {
             PlanCard(50.dp) { summary.schedule.forEach { InstallmentRow(it, it.index == next?.index, currency) } }
         }
-        item { PlanCard { PlanActionRow(stringResource(R.string.loan_delete), Glyphs.Trash, tint = c.expense) { confirmDelete = true } } }
+        item { PlanCard { PlanActionRow(stringResource(R.string.loan_delete), Icons.Outlined.Delete, tint = c.expense) { confirmDelete = true } } }
     }
     if (confirmDelete) DeleteDialog(
         stringResource(R.string.loan_delete_title, loan.name), stringResource(R.string.loan_delete_message),

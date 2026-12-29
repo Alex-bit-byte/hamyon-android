@@ -54,7 +54,7 @@ fun InsetDividedColumn(inset: androidx.compose.ui.unit.Dp, content: @Composable 
         // Поверх строк: у строки со свайпом свой непрозрачный фон.
         Modifier.drawWithContent {
             drawContent()
-            lines.forEach { y -> drawLine(color, Offset(inset.toPx(), y.toFloat()), Offset(size.width, y.toFloat()), 1f.coerceAtLeast(0.7.dp.toPx())) }
+            lines.forEach { y -> drawLine(color, Offset(inset.toPx(), y.toFloat()), Offset(size.width - if (inset > 0.dp) 16.dp.toPx() else 0f, y.toFloat()), 1f.coerceAtLeast(0.7.dp.toPx())) }
         },
     ) { measurables, constraints ->
         val rows = measurables.map { it.measure(constraints.copy(minHeight = 0)) }.filter { it.height > 0 }

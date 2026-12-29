@@ -4,6 +4,11 @@ import com.azizov.hamyon.system.WidgetRequest
 import com.azizov.hamyon.system.LauncherIcon
 import com.azizov.hamyon.logic.AppearanceMode
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.res.Resources
+import com.azizov.hamyon.logic.AppLanguage
+import com.azizov.hamyon.logic.Language
+import com.azizov.hamyon.system.AppLocale
 import android.content.IntentSender
 import android.graphics.Color
 import android.os.Build
@@ -20,10 +25,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.azizov.hamyon.logic.AppLanguage
 import com.azizov.hamyon.logic.AppLock
 import com.azizov.hamyon.logic.DemoData
-import com.azizov.hamyon.logic.Language
 import com.azizov.hamyon.logic.ThemeColor
 import com.azizov.hamyon.system.Notifier
 import com.azizov.hamyon.ui.AppRoot
@@ -39,10 +42,31 @@ open class MainActivity : FragmentActivity() {
     /** Открыт чужой экран (выбор файла, вход, настройки телефона) и приложение ждёт возврата. */
     private var away = false
 
+    private var translated: Pair<Triple<AppLanguage, Configuration, Resources>, Resources>? = null
+
+    /**
+     * Ресурсы на языке приложения. Здесь, а не подменой `LocalContext`: отсюда их берут и диалоги, шторки и меню
+     * (у них свой контекст поверх активити), а сама активити остаётся собой для отпечатка и системных окон.
+     */
+    override fun getResources(): Resources {
+        val base = super.getResources()
+        val override = AppLocale.override(base.configuration) ?: return base
+        val cached = translated
+        if (cached != null && cached.first.first == Language.current && cached.first.third === base && cached.first.second == base.configuration) return cached.second
+        val result = createConfigurationContext(override).resources
+        translated = Triple(Language.current, Configuration(base.configuration), base) to result
+        return result
+    }
+
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
         away = true
         @Suppress("DEPRECATION")
         super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        (application as HamyonApp).container.syncLanguage()
     }
 
     // Страница согласия Google открывается этим путём.

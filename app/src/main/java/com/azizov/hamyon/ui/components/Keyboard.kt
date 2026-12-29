@@ -1,11 +1,21 @@
 package com.azizov.hamyon.ui.components
 
+import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,20 +84,37 @@ fun FormTextField(
             keyboard?.show()
         }
     }
-    OutlinedTextField(
+    // Без рамки и плавающей подписи: серая подсказка прямо в строке, как `TextField` в форме на iPhone.
+    val c = HamyonTheme.colors
+    val inCard = LocalInCard.current
+    val ink = MaterialTheme.colorScheme.onSurface
+    BasicTextField(
         value, onChange,
-        modifier.fillMaxWidth().padding(vertical = 4.dp)
+        modifier.fillMaxWidth()
             .focusRequester(requester)
             .onFocusChanged {
                 if (it.isFocused && pad?.active != null) { pad.toText = true; pad.active = null }
             },
-        label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it) } },
         singleLine = singleLine,
+        textStyle = LocalTextStyle.current.merge(color = ink),
+        cursorBrush = SolidColor(c.accent),
         keyboardOptions = KeyboardOptions(
             keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text,
             imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
         ),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); keyboard?.hide() }),
+        decorationBox = { field ->
+            Box(
+                // Вне карточки поле рисует свою.
+                Modifier
+                    .then(if (inCard) Modifier else Modifier.clip(HamyonShape.M).background(c.card).padding(horizontal = 16.dp))
+                    .heightIn(min = 48.dp)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) Text(placeholder ?: label, color = c.note.copy(alpha = 0.55f), maxLines = if (singleLine) 1 else 3)
+                field()
+            }
+        },
     )
 }

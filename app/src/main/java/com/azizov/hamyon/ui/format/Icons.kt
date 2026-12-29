@@ -11,67 +11,317 @@ import com.azizov.hamyon.logic.AccountKind
  * соответствует похожий значок Material Symbols (скруглённые), чтобы приложение выглядело как на iPhone.
  */
 object IconCatalog {
-    private val map: Map<String, ImageVector> = mapOf(
-        "cart.fill" to Icons.Rounded.ShoppingCart, "cart" to Icons.Rounded.ShoppingCart,
-        "basket.fill" to Icons.Rounded.ShoppingBasket, "basket" to Icons.Rounded.ShoppingBasket,
-        "carrot.fill" to Icons.Rounded.Eco, "carrot" to Icons.Rounded.Eco,
-        "fork.knife" to Icons.Rounded.Restaurant, "cup.and.saucer.fill" to Icons.Rounded.LocalCafe,
-        "takeoutbag.and.cup.and.straw.fill" to Icons.Rounded.TakeoutDining,
-        "house.fill" to Icons.Rounded.Home, "key.fill" to Icons.Rounded.VpnKey, "bolt.fill" to Icons.Rounded.Bolt,
-        "hammer.fill" to Icons.Rounded.Hardware, "drop.fill" to Icons.Rounded.WaterDrop,
-        "flame.fill" to Icons.Rounded.LocalFireDepartment, "bus.fill" to Icons.Rounded.DirectionsBus, "bus" to Icons.Rounded.DirectionsBus,
-        "car.fill" to Icons.Rounded.LocalTaxi, "tram.fill" to Icons.Rounded.Tram, "fuelpump.fill" to Icons.Rounded.LocalGasStation,
-        "car.side.fill" to Icons.Rounded.DirectionsCar, "wrench.and.screwdriver.fill" to Icons.Rounded.Build,
-        "parkingsign" to Icons.Rounded.LocalParking, "airplane" to Icons.Rounded.Flight, "bicycle" to Icons.Rounded.PedalBike,
-        "bag.fill" to Icons.Rounded.ShoppingBag, "tshirt.fill" to Icons.Rounded.Checkroom, "desktopcomputer" to Icons.Rounded.Computer,
-        "sofa.fill" to Icons.Rounded.Chair, "wifi" to Icons.Rounded.Wifi, "iphone" to Icons.Rounded.PhoneIphone,
-        "play.rectangle.fill" to Icons.Rounded.SmartDisplay, "tv.fill" to Icons.Rounded.Tv,
-        "gamecontroller.fill" to Icons.Rounded.SportsEsports, "gamecontroller" to Icons.Rounded.SportsEsports, "film" to Icons.Rounded.Movie,
-        "cross.case.fill" to Icons.Rounded.MedicalServices, "pills.fill" to Icons.Rounded.Medication, "stethoscope" to Icons.Rounded.MonitorHeart,
-        "figure.run" to Icons.Rounded.DirectionsRun, "ticket.fill" to Icons.Rounded.ConfirmationNumber,
-        "figure.2.and.child.holdinghands" to Icons.Rounded.FamilyRestroom, "graduationcap.fill" to Icons.Rounded.School,
-        "gift.fill" to Icons.Rounded.CardGiftcard, "building.columns.fill" to Icons.Rounded.AccountBalance, "building.columns" to Icons.Rounded.AccountBalance,
-        "percent" to Icons.Rounded.Percent, "doc.text.fill" to Icons.Rounded.Description, "creditcard.fill" to Icons.Rounded.CreditCard,
-        "creditcard" to Icons.Rounded.CreditCard, "creditcard.trianglebadge.exclamationmark" to Icons.Rounded.CreditCardOff,
-        "arrow.left.arrow.right" to Icons.Rounded.SwapHoriz, "square.grid.2x2.fill" to Icons.Rounded.GridView, "square.grid.2x2" to Icons.Rounded.GridView,
-        "briefcase.fill" to Icons.Rounded.Work, "hammer.circle.fill" to Icons.Rounded.Handyman,
-        "arrow.uturn.backward.circle.fill" to Icons.Rounded.Undo, "plus.circle.fill" to Icons.Rounded.AddCircle,
-        "heart.fill" to Icons.Rounded.Favorite, "book.fill" to Icons.Rounded.MenuBook, "pawprint.fill" to Icons.Rounded.Pets,
-        "leaf.fill" to Icons.Rounded.Eco, "scissors" to Icons.Rounded.ContentCut, "banknote.fill" to Icons.Rounded.Payments,
-        "banknote" to Icons.Rounded.Payments, "chart.line.uptrend.xyaxis" to Icons.Rounded.ShowChart, "star.fill" to Icons.Rounded.Star,
-        "star" to Icons.Rounded.StarBorder, "flag.fill" to Icons.Rounded.Flag, "flag" to Icons.Rounded.Flag,
-        "music.note" to Icons.Rounded.MusicNote, "camera.fill" to Icons.Rounded.PhotoCamera, "sun.max.fill" to Icons.Rounded.WbSunny,
-        "moon.fill" to Icons.Rounded.NightsStay, "sparkles" to Icons.Rounded.AutoAwesome, "wallet.bifold" to Icons.Rounded.AccountBalanceWallet,
-        "wallet.bifold.fill" to Icons.Rounded.AccountBalanceWallet, "questionmark" to Icons.Rounded.HelpOutline,
-        "gauge" to Icons.Rounded.Speed, "gauge.with.dots.needle.33percent" to Icons.Rounded.Speed, "calendar" to Icons.Rounded.CalendarMonth,
-        "calendar.badge.clock" to Icons.Rounded.EventRepeat, "chart.pie" to Icons.Rounded.PieChart, "chart.pie.fill" to Icons.Rounded.PieChart,
-        "chart.bar" to Icons.Rounded.BarChart, "list.bullet" to Icons.Rounded.FormatListBulleted, "tray" to Icons.Rounded.Inbox,
-        "tag" to Icons.Rounded.Sell, "tag.fill" to Icons.Rounded.Sell, "slider.horizontal.3" to Icons.Rounded.Tune,
-        "paintpalette" to Icons.Rounded.Palette, "paintpalette.fill" to Icons.Rounded.Palette, "bell" to Icons.Rounded.Notifications,
-        "bell.badge.fill" to Icons.Rounded.NotificationsActive, "lock" to Icons.Rounded.Lock, "wand.and.stars" to Icons.Rounded.AutoFixHigh, "target" to Icons.Rounded.TrackChanges, "chart.bar.fill" to Icons.Rounded.BarChart, "lock.shield.fill" to Icons.Rounded.VerifiedUser, "person.crop.circle" to Icons.Rounded.AccountCircle, "lock.fill" to Icons.Rounded.Lock,
-        "externaldrive" to Icons.Rounded.Storage, "externaldrive.fill" to Icons.Rounded.Storage, "square.and.pencil" to Icons.Rounded.EditNote,
-        "trash" to Icons.Rounded.Delete, "checkmark" to Icons.Rounded.Check, "doc.on.doc" to Icons.Rounded.ContentCopy,
-        "doc.on.doc.fill" to Icons.Rounded.ContentCopy, "info.circle.fill" to Icons.Rounded.Info, "magnifyingglass" to Icons.Rounded.Search,
-        "photo.on.rectangle" to Icons.Rounded.PhotoLibrary, "tablecells" to Icons.Rounded.TableChart,
-        "dollarsign.arrow.circlepath" to Icons.Rounded.CurrencyExchange, "rectangle.3.group.fill" to Icons.Rounded.Dashboard,
-        "plus.circle" to Icons.Rounded.AddCircleOutline,
-    )
-
-    private val fallback = Icons.Rounded.Circle
+    private val fallback get() = Icons.Rounded.Circle
 
     /** Значок по имени SF Symbol; для неизвестного — точка. */
-    fun vector(name: String): ImageVector = map[name] ?: fallback
+    fun vector(name: String): ImageVector = find(name) ?: fallback
 
-    /** Значки, из которых выбирают для категорий, целей и счетов. */
-    val choices = listOf(
-        "cart.fill", "basket.fill", "fork.knife", "cup.and.saucer.fill", "house.fill", "key.fill", "bolt.fill",
-        "drop.fill", "flame.fill", "bus.fill", "car.fill", "fuelpump.fill", "airplane", "tram.fill", "bicycle",
-        "bag.fill", "tshirt.fill", "gift.fill", "desktopcomputer", "iphone", "wifi", "tv.fill", "gamecontroller.fill",
-        "book.fill", "graduationcap.fill", "cross.case.fill", "pills.fill", "heart.fill", "figure.run", "pawprint.fill",
-        "leaf.fill", "scissors", "wrench.and.screwdriver.fill", "hammer.fill", "briefcase.fill", "building.columns.fill",
-        "creditcard.fill", "banknote.fill", "percent", "chart.line.uptrend.xyaxis", "star.fill", "flag.fill",
-        "music.note", "ticket.fill", "camera.fill", "sun.max.fill", "moon.fill", "sparkles", "square.grid.2x2.fill",
-    )
+    /** Как [vector], но null для неизвестного имени. Векторы строятся только те, что спросили. */
+    fun find(name: String): ImageVector? = material(name) ?: DrawnIcons.vector(name)
+
+    private fun material(name: String): ImageVector? = when (name) {
+        // Значки каталога категорий (имена — как на iPhone)
+        "cart.fill" -> Icons.Rounded.ShoppingCart
+        "basket.fill" -> Icons.Rounded.ShoppingBasket
+        "fork.knife" -> Icons.Rounded.Restaurant
+        "cup.and.saucer.fill" -> Icons.Rounded.LocalCafe
+        "mug.fill" -> Icons.Rounded.SportsBar
+        "takeoutbag.and.cup.and.straw.fill" -> Icons.Rounded.TakeoutDining
+        "wineglass.fill" -> Icons.Rounded.WineBar
+        "birthday.cake.fill" -> Icons.Rounded.Cake
+        "refrigerator.fill" -> Icons.Rounded.Kitchen
+        "microwave.fill" -> Icons.Rounded.Microwave
+        "house.fill" -> Icons.Rounded.Home
+        "key.fill" -> Icons.Rounded.VpnKey
+        "building.2.fill" -> Icons.Rounded.Apartment
+        "bolt.fill" -> Icons.Rounded.Bolt
+        "drop.fill" -> Icons.Rounded.WaterDrop
+        "flame.fill" -> Icons.Rounded.LocalFireDepartment
+        "lightbulb.fill" -> Icons.Rounded.Lightbulb
+        "trash.fill" -> Icons.Rounded.Delete
+        "sofa.fill" -> Icons.Rounded.Chair
+        "bed.double.fill" -> Icons.Rounded.Bed
+        "bathtub.fill" -> Icons.Rounded.Bathtub
+        "shower.fill" -> Icons.Rounded.Shower
+        "washer.fill" -> Icons.Rounded.LocalLaundryService
+        "bubbles.and.sparkles.fill" -> Icons.Rounded.CleaningServices
+        "hammer.fill" -> Icons.Rounded.Hardware
+        "wrench.and.screwdriver.fill" -> Icons.Rounded.Build
+        "paintbrush.fill" -> Icons.Rounded.Brush
+        "door.left.hand.closed" -> Icons.Rounded.DoorFront
+        "lock.fill" -> Icons.Rounded.Lock
+        "house.lodge.fill" -> Icons.Rounded.Cottage
+        "building.fill" -> Icons.Rounded.Business
+        "chair.fill" -> Icons.Rounded.ChairAlt
+        "table.furniture.fill" -> Icons.Rounded.TableRestaurant
+        "curtains.closed" -> Icons.Rounded.CurtainsClosed
+        "window.vertical.closed" -> Icons.Rounded.Window
+        "door.garage.closed" -> Icons.Rounded.Garage
+        "fireplace.fill" -> Icons.Rounded.Fireplace
+        "pipe.and.drop.fill" -> Icons.Rounded.Plumbing
+        "poweroutlet.type.b.fill" -> Icons.Rounded.Outlet
+        "powerplug.fill" -> Icons.Rounded.Power
+        "lightswitch.on.fill" -> Icons.Rounded.ToggleOn
+        "ruler.fill" -> Icons.Rounded.Straighten
+        "video.doorbell.fill" -> Icons.Rounded.Doorbell
+        "bus.fill" -> Icons.Rounded.DirectionsBus
+        "tram.fill" -> Icons.Rounded.Tram
+        "train.side.front.car" -> Icons.Rounded.Train
+        "car.fill" -> Icons.Rounded.LocalTaxi
+        "car.side.fill" -> Icons.Rounded.DirectionsCar
+        "fuelpump.fill" -> Icons.Rounded.LocalGasStation
+        "ev.charger.fill" -> Icons.Rounded.EvStation
+        "parkingsign" -> Icons.Rounded.LocalParking
+        "bicycle" -> Icons.Rounded.PedalBike
+        "scooter" -> Icons.Rounded.ElectricScooter
+        "motorcycle.fill" -> Icons.Rounded.TwoWheeler
+        "truck.box.fill" -> Icons.Rounded.LocalShipping
+        "ferry.fill" -> Icons.Rounded.DirectionsBoat
+        "exclamationmark.triangle.fill" -> Icons.Rounded.Warning
+        "bolt.car.fill" -> Icons.Rounded.ElectricCar
+        "box.truck.fill" -> Icons.Rounded.AirportShuttle
+        "tirepressure" -> Icons.Rounded.TireRepair
+        "oilcan.fill" -> Icons.Rounded.OilBarrel
+        "airplane.departure" -> Icons.Rounded.FlightTakeoff
+        "sailboat.fill" -> Icons.Rounded.Sailing
+        "airplane" -> Icons.Rounded.Flight
+        "suitcase.fill" -> Icons.Rounded.CardTravel
+        "beach.umbrella.fill" -> Icons.Rounded.BeachAccess
+        "map.fill" -> Icons.Rounded.Map
+        "globe.europe.africa.fill" -> Icons.Rounded.Public
+        "mountain.2.fill" -> Icons.Rounded.Terrain
+        "tree.fill" -> Icons.Rounded.Park
+        "leaf.fill" -> Icons.Rounded.Eco
+        "camera.macro" -> Icons.Rounded.LocalFlorist
+        "sun.max.fill" -> Icons.Rounded.WbSunny
+        "moon.fill" -> Icons.Rounded.NightsStay
+        "snowflake" -> Icons.Rounded.AcUnit
+        "suitcase.rolling.fill" -> Icons.Rounded.Luggage
+        "signpost.right.fill" -> Icons.Rounded.Signpost
+        "mappin.and.ellipse" -> Icons.Rounded.PinDrop
+        "water.waves" -> Icons.Rounded.Waves
+        "figure.hiking" -> Icons.Rounded.Hiking
+        "figure.fishing" -> Icons.Rounded.Phishing
+        "umbrella.fill" -> Icons.Rounded.Umbrella
+        "thermometer.sun.fill" -> Icons.Rounded.DeviceThermostat
+        "ladybug.fill" -> Icons.Rounded.BugReport
+        "bag.fill" -> Icons.Rounded.ShoppingBag
+        "tshirt.fill" -> Icons.Rounded.Checkroom
+        "applewatch" -> Icons.Rounded.Watch
+        "diamond.fill" -> Icons.Rounded.Diamond
+        "shippingbox.fill" -> Icons.Rounded.Inventory2
+        "tag.fill" -> Icons.Rounded.Sell
+        "gift.fill" -> Icons.Rounded.CardGiftcard
+        "giftcard.fill" -> Icons.Rounded.Redeem
+        "qrcode" -> Icons.Rounded.QrCode2
+        "archivebox.fill" -> Icons.Rounded.Archive
+        "iphone" -> Icons.Rounded.PhoneIphone
+        "phone.fill" -> Icons.Rounded.Phone
+        "simcard.fill" -> Icons.Rounded.SimCard
+        "wifi" -> Icons.Rounded.Wifi
+        "desktopcomputer" -> Icons.Rounded.DesktopMac
+        "laptopcomputer" -> Icons.Rounded.Laptop
+        "headphones" -> Icons.Rounded.Headphones
+        "tv.fill" -> Icons.Rounded.Tv
+        "printer.fill" -> Icons.Rounded.Print
+        "play.rectangle.fill" -> Icons.Rounded.SmartDisplay
+        "icloud.fill" -> Icons.Rounded.Cloud
+        "app.fill" -> Icons.Rounded.Square
+        "ipad" -> Icons.Rounded.TabletMac
+        "display" -> Icons.Rounded.Monitor
+        "keyboard.fill" -> Icons.Rounded.Keyboard
+        "computermouse.fill" -> Icons.Rounded.Mouse
+        "airpods" -> Icons.Rounded.Earbuds
+        "hifispeaker.fill" -> Icons.Rounded.Speaker
+        "radio.fill" -> Icons.Rounded.Radio
+        "antenna.radiowaves.left.and.right" -> Icons.Rounded.CellTower
+        "wifi.router.fill" -> Icons.Rounded.Router
+        "battery.100percent" -> Icons.Rounded.BatteryFull
+        "cable.connector" -> Icons.Rounded.Cable
+        "memorychip.fill" -> Icons.Rounded.Memory
+        "externaldrive.fill" -> Icons.Rounded.Storage
+        "server.rack" -> Icons.Rounded.Dns
+        "envelope.fill" -> Icons.Rounded.Mail
+        "message.fill" -> Icons.Rounded.ChatBubble
+        "video.fill" -> Icons.Rounded.Videocam
+        "bell.fill" -> Icons.Rounded.Notifications
+        "cross.case.fill" -> Icons.Rounded.MedicalServices
+        "pills.fill" -> Icons.Rounded.Medication
+        "stethoscope" -> Icons.Rounded.MonitorHeart
+        "syringe.fill" -> Icons.Rounded.Vaccines
+        "eye.fill" -> Icons.Rounded.Visibility
+        "brain.head.profile" -> Icons.Rounded.Psychology
+        "heart.fill" -> Icons.Rounded.Favorite
+        "scissors" -> Icons.Rounded.ContentCut
+        "sparkles" -> Icons.Rounded.AutoAwesome
+        "figure.mind.and.body" -> Icons.Rounded.SelfImprovement
+        "cross.fill" -> Icons.Rounded.LocalHospital
+        "heart.text.square.fill" -> Icons.Rounded.MedicalInformation
+        "bandage.fill" -> Icons.Rounded.Healing
+        "medical.thermometer.fill" -> Icons.Rounded.Thermostat
+        "ear.fill" -> Icons.Rounded.Hearing
+        "microbe.fill" -> Icons.Rounded.Coronavirus
+        "figure.roll" -> Icons.Rounded.Accessible
+        "figure.walk" -> Icons.Rounded.DirectionsWalk
+        "face.smiling.fill" -> Icons.Rounded.Mood
+        "figure.run" -> Icons.Rounded.DirectionsRun
+        "dumbbell.fill" -> Icons.Rounded.FitnessCenter
+        "figure.pool.swim" -> Icons.Rounded.Pool
+        "soccerball" -> Icons.Rounded.SportsSoccer
+        "basketball.fill" -> Icons.Rounded.SportsBasketball
+        "tennis.racket" -> Icons.Rounded.SportsTennis
+        "figure.martial.arts" -> Icons.Rounded.SportsMartialArts
+        "trophy.fill" -> Icons.Rounded.EmojiEvents
+        "figure.outdoor.cycle" -> Icons.Rounded.DirectionsBike
+        "figure.skiing.downhill" -> Icons.Rounded.DownhillSkiing
+        "figure.snowboarding" -> Icons.Rounded.Snowboarding
+        "figure.ice.skating" -> Icons.Rounded.IceSkating
+        "figure.gymnastics" -> Icons.Rounded.SportsGymnastics
+        "figure.boxing" -> Icons.Rounded.SportsMma
+        "volleyball.fill" -> Icons.Rounded.SportsVolleyball
+        "hockey.puck.fill" -> Icons.Rounded.SportsHockey
+        "baseball.fill" -> Icons.Rounded.SportsBaseball
+        "american.football.fill" -> Icons.Rounded.SportsFootball
+        "figure.golf" -> Icons.Rounded.GolfCourse
+        "skateboard.fill" -> Icons.Rounded.Skateboarding
+        "surfboard.fill" -> Icons.Rounded.Surfing
+        "medal.fill" -> Icons.Rounded.MilitaryTech
+        "sportscourt.fill" -> Icons.Rounded.Stadium
+        "gamecontroller.fill" -> Icons.Rounded.SportsEsports
+        "ticket.fill" -> Icons.Rounded.ConfirmationNumber
+        "film.fill" -> Icons.Rounded.Theaters
+        "theatermasks.fill" -> Icons.Rounded.TheaterComedy
+        "music.note" -> Icons.Rounded.MusicNote
+        "camera.fill" -> Icons.Rounded.PhotoCamera
+        "paintpalette.fill" -> Icons.Rounded.Palette
+        "puzzlepiece.fill" -> Icons.Rounded.Extension
+        "party.popper.fill" -> Icons.Rounded.Celebration
+        "book.fill" -> Icons.Rounded.MenuBook
+        "newspaper.fill" -> Icons.Rounded.Newspaper
+        "smoke.fill" -> Icons.Rounded.SmokingRooms
+        "dice.fill" -> Icons.Rounded.Casino
+        "headset" -> Icons.Rounded.HeadsetMic
+        "opticaldisc.fill" -> Icons.Rounded.Album
+        "pianokeys" -> Icons.Rounded.Piano
+        "music.mic" -> Icons.Rounded.Mic
+        "books.vertical.fill" -> Icons.Rounded.LibraryBooks
+        "magazine.fill" -> Icons.Rounded.AutoStories
+        "photo.fill" -> Icons.Rounded.Image
+        "movieclapper.fill" -> Icons.Rounded.Movie
+        "fireworks" -> Icons.Rounded.Flare
+        "wand.and.stars" -> Icons.Rounded.AutoFixHigh
+        "figure.2.and.child.holdinghands" -> Icons.Rounded.FamilyRestroom
+        "figure.and.child.holdinghands" -> Icons.Rounded.EscalatorWarning
+        "person.2.fill" -> Icons.Rounded.People
+        "person.fill" -> Icons.Rounded.Person
+        "stroller.fill" -> Icons.Rounded.Stroller
+        "pawprint.fill" -> Icons.Rounded.Pets
+        "hare.fill" -> Icons.Rounded.CrueltyFree
+        "figure.child" -> Icons.Rounded.ChildCare
+        "person.3.fill" -> Icons.Rounded.Groups
+        "figure.stand.dress" -> Icons.Rounded.Woman
+        "hand.thumbsup.fill" -> Icons.Rounded.ThumbUp
+        "graduationcap.fill" -> Icons.Rounded.School
+        "backpack.fill" -> Icons.Rounded.Backpack
+        "pencil.and.ruler.fill" -> Icons.Rounded.DesignServices
+        "character.book.closed.fill" -> Icons.Rounded.Translate
+        "briefcase.fill" -> Icons.Rounded.Work
+        "hammer.circle.fill" -> Icons.Rounded.Handyman
+        "person.crop.rectangle.fill" -> Icons.Rounded.Badge
+        "shippingbox.and.arrow.backward.fill" -> Icons.Rounded.AssignmentReturn
+        "storefront.fill" -> Icons.Rounded.Storefront
+        "gearshape.fill" -> Icons.Rounded.Settings
+        "studentdesk" -> Icons.Rounded.Desk
+        "pencil" -> Icons.Rounded.Edit
+        "paperclip" -> Icons.Rounded.AttachFile
+        "folder.fill" -> Icons.Rounded.Folder
+        "function" -> Icons.Rounded.Functions
+        "flask.fill" -> Icons.Rounded.Science
+        "globe.desk.fill" -> Icons.Rounded.Language
+        "person.2.badge.gearshape.fill" -> Icons.Rounded.ManageAccounts
+        "megaphone.fill" -> Icons.Rounded.Campaign
+        "chart.bar.fill" -> Icons.Rounded.BarChart
+        "chart.pie.fill" -> Icons.Rounded.PieChart
+        "list.clipboard.fill" -> Icons.Rounded.Assignment
+        "checkmark.seal.fill" -> Icons.Rounded.Verified
+        "creditcard.fill" -> Icons.Rounded.CreditCard
+        "banknote.fill" -> Icons.Rounded.Payments
+        "wallet.bifold.fill" -> Icons.Rounded.AccountBalanceWallet
+        "building.columns.fill" -> Icons.Rounded.AccountBalance
+        "percent" -> Icons.Rounded.Percent
+        "chart.line.uptrend.xyaxis" -> Icons.Rounded.ShowChart
+        "bitcoinsign.circle.fill" -> Icons.Rounded.CurrencyBitcoin
+        "arrow.left.arrow.right" -> Icons.Rounded.SwapHoriz
+        "arrow.uturn.backward.circle.fill" -> Icons.Rounded.Undo
+        "doc.text.fill" -> Icons.Rounded.Description
+        "shield.fill" -> Icons.Rounded.Shield
+        "hand.raised.fill" -> Icons.Rounded.PanTool
+        "hands.and.sparkles.fill" -> Icons.Rounded.CleanHands
+        "dollarsign.circle.fill" -> Icons.Rounded.MonetizationOn
+        "eurosign.circle.fill" -> Icons.Rounded.EuroSymbol
+        "rublesign.circle.fill" -> Icons.Rounded.CurrencyRuble
+        "dollarsign.arrow.circlepath" -> Icons.Rounded.CurrencyExchange
+        "chart.line.downtrend.xyaxis" -> Icons.Rounded.TrendingDown
+        "scalemass.fill" -> Icons.Rounded.Scale
+        "signature" -> Icons.Rounded.Draw
+        "document.badge.clock.fill" -> Icons.Rounded.PendingActions
+        "arrow.down.circle.fill" -> Icons.Rounded.ArrowCircleDown
+        "arrow.up.circle.fill" -> Icons.Rounded.ArrowCircleUp
+        "square.grid.2x2.fill" -> Icons.Rounded.GridView
+        "plus.circle.fill" -> Icons.Rounded.AddCircle
+        "star.fill" -> Icons.Rounded.Star
+        "flag.fill" -> Icons.Rounded.Flag
+        "questionmark.circle.fill" -> Icons.Rounded.Help
+        "clock.fill" -> Icons.Rounded.AccessTimeFilled
+        "calendar" -> Icons.Rounded.CalendarMonth
+        "bookmark.fill" -> Icons.Rounded.Bookmark
+        "pin.fill" -> Icons.Rounded.PushPin
+        "checkmark.circle.fill" -> Icons.Rounded.CheckCircle
+        "hourglass" -> Icons.Rounded.HourglassEmpty
+        "alarm.fill" -> Icons.Rounded.Alarm
+        "building.columns" -> Icons.Rounded.Museum
+        // Значки интерфейса
+        "cart" -> Icons.Rounded.ShoppingCart
+        "basket" -> Icons.Rounded.ShoppingBasket
+        "bus" -> Icons.Rounded.DirectionsBus
+        "gamecontroller" -> Icons.Rounded.SportsEsports
+        "film" -> Icons.Rounded.Movie
+        "creditcard" -> Icons.Rounded.CreditCard
+        "creditcard.trianglebadge.exclamationmark" -> Icons.Rounded.CreditCardOff
+        "square.grid.2x2" -> Icons.Rounded.GridView
+        "banknote" -> Icons.Rounded.Payments
+        "star" -> Icons.Rounded.StarBorder
+        "flag" -> Icons.Rounded.Flag
+        "wallet.bifold" -> Icons.Rounded.AccountBalanceWallet
+        "questionmark" -> Icons.Rounded.HelpOutline
+        "gauge", "gauge.with.dots.needle.33percent" -> Icons.Rounded.Speed
+        "calendar.badge.clock" -> Icons.Rounded.EventRepeat
+        "chart.pie" -> Icons.Rounded.PieChart
+        "chart.bar" -> Icons.Rounded.BarChart
+        "list.bullet" -> Icons.Rounded.FormatListBulleted
+        "tray" -> Icons.Rounded.Inbox
+        "tag" -> Icons.Rounded.Sell
+        "slider.horizontal.3" -> Icons.Rounded.Tune
+        "paintpalette" -> Icons.Rounded.Palette
+        "bell" -> Icons.Rounded.Notifications
+        "bell.badge.fill" -> Icons.Rounded.NotificationsActive
+        "lock" -> Icons.Rounded.Lock
+        "target" -> Icons.Rounded.TrackChanges
+        "lock.shield.fill" -> Icons.Rounded.VerifiedUser
+        "person.crop.circle" -> Icons.Rounded.AccountCircle
+        "externaldrive" -> Icons.Rounded.Storage
+        "square.and.pencil" -> Icons.Rounded.EditNote
+        "trash" -> Icons.Rounded.Delete
+        "checkmark" -> Icons.Rounded.Check
+        "doc.on.doc", "doc.on.doc.fill" -> Icons.Rounded.ContentCopy
+        "info.circle.fill" -> Icons.Rounded.Info
+        "magnifyingglass" -> Icons.Rounded.Search
+        "photo.on.rectangle" -> Icons.Rounded.PhotoLibrary
+        "tablecells" -> Icons.Rounded.TableChart
+        "rectangle.3.group.fill" -> Icons.Rounded.Dashboard
+        "plus.circle" -> Icons.Rounded.AddCircleOutline
+        else -> null
+    }
 
     fun accountKind(kind: AccountKind): ImageVector = when (kind) {
         AccountKind.Cash -> Icons.Rounded.Payments

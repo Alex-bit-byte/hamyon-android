@@ -101,20 +101,33 @@ fun AppRoot() {
         }
     }
 
+    // Смена языка без пересоздания экрана: новые настройки под корнем перерисовывают всё дерево, а ресурсы
+    // на новом языке отдаёт сама активити.
+    val systemConfiguration = androidx.compose.ui.platform.LocalConfiguration.current
+    val spoken = com.azizov.hamyon.logic.Language.current
+    val configuration = remember(systemConfiguration, spoken) {
+        android.content.res.Configuration(systemConfiguration).apply { setLocales(android.os.LocaleList(com.azizov.hamyon.system.AppLocale.of(spoken))) }
+    }
+    val rootContext = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalConfiguration provides configuration,
+        androidx.compose.ui.platform.LocalResources provides remember(configuration) { rootContext.resources },
+    ) {
     HamyonTheme(color, appearance) {
         // Значки в системных панелях следуют теме приложения; экран при смене темы не пересоздаётся.
         val dark = com.azizov.hamyon.ui.theme.HamyonTheme.colors.dark
         val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
         val heroShown = remember { androidx.compose.runtime.mutableStateOf(false) }
+        val heroColored = com.azizov.hamyon.ui.theme.HamyonTheme.colors.heroColored
         var splash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(!splashShown) }
-        androidx.compose.runtime.LaunchedEffect(dark, activity, heroShown.value, splash) {
+        androidx.compose.runtime.LaunchedEffect(dark, activity, heroShown.value, heroColored, splash) {
             val clear = android.graphics.Color.TRANSPARENT
             val bars = if (dark) androidx.activity.SystemBarStyle.dark(clear) else androidx.activity.SystemBarStyle.light(clear, clear)
-            // Над цветным верхом главной часы и значки всегда белые.
-            val top = if (heroShown.value && !splash) androidx.activity.SystemBarStyle.dark(clear) else bars
+            // Над цветным верхом главной часы и значки всегда белые; у белой темы верх светлый, и они как везде.
+            val top = if (heroShown.value && heroColored && !splash) androidx.activity.SystemBarStyle.dark(clear) else bars
             activity?.enableEdgeToEdge(statusBarStyle = top, navigationBarStyle = bars)
         }
-        val format = remember(settings.showDecimals, settings.hideAmounts) { MoneyFormat(settings.showDecimals, settings.hideAmounts) }
+        val format = remember(settings.showDecimals, settings.hideAmounts, spoken) { MoneyFormat(settings.showDecimals, settings.hideAmounts) }
         val splashTarget = remember { com.azizov.hamyon.ui.components.SplashTarget(splashShown) }
         androidx.compose.runtime.CompositionLocalProvider(
             LocalMoneyFormat provides format, com.azizov.hamyon.ui.screens.LocalHeroStatusBar provides heroShown, com.azizov.hamyon.ui.components.LocalSplashTarget provides splashTarget,
@@ -152,6 +165,7 @@ fun AppRoot() {
             if (splash) com.azizov.hamyon.ui.components.SplashOverlay(ready = loaded != null) { splash = false; splashShown = true; splashTarget.landed = true }
             }
         }
+    }
     }
 }
 

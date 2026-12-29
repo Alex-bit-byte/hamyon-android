@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
@@ -72,10 +74,10 @@ val HeroHeaderHeight = 64.dp
 fun HeroHeader(title: String, faded: Float, actions: @Composable RowScope.() -> Unit) {
     val c = com.azizov.hamyon.ui.theme.HamyonTheme.colors
     // Цвет текста меняется разом: посередине перехода серое на бледно-зелёном не читается.
-    val ink = if (faded < 0.5f) Color.White else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+    val ink = if (faded < 0.5f) c.heroInk else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     TopAppBar(
         title = { Text(title, fontSize = HamyonType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
-        actions = { HeaderActions(androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), c.card, faded), actions) },
+        actions = { HeaderActions(androidx.compose.ui.graphics.lerp(c.heroInk.copy(alpha = 0.16f), c.card, faded), actions) },
         expandedHeight = HeroHeaderHeight,
         windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
         colors = TopAppBarDefaults.topAppBarColors(
@@ -108,15 +110,15 @@ fun SubScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, fontSize = HamyonType.Title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+            androidx.compose.material3.CenterAlignedTopAppBar(
+                title = { Text(title, maxLines = 1, fontSize = HamyonType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (sheet) {
-                        androidx.compose.material3.TextButton(onClick = onBack) { Text(closeTitle ?: stringResource(R.string.cancel)) }
+                        HeaderCapsule(closeTitle ?: stringResource(R.string.cancel), onBack, Modifier.padding(start = 12.dp))
                     } else {
                         IconButton(
                             onClick = onBack,
-                            modifier = Modifier.padding(horizontal = 8.dp).size(42.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            modifier = Modifier.padding(horizontal = 8.dp).size(38.dp).clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(com.azizov.hamyon.ui.theme.HamyonTheme.colors.card),
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -135,10 +137,18 @@ fun SubScreen(
     }
 }
 
-/** Кнопка-значок в шапке экрана: узкая, чтобы значки стояли плотнее. */
+/** Кнопка-значок в шапке экрана: на пятую часть меньше системной, как на iPhone. */
 @Composable
 fun ActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
-    IconButton(onClick, modifier.size(width = 46.dp, height = 40.dp), enabled = enabled) { content() }
+    Box(
+        modifier.size(width = 42.dp, height = 36.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Значки приходят обычного размера (24): уменьшаются здесь, чтобы не задавать размер в каждом экране.
+        Box(Modifier.graphicsLayer { scaleX = 0.84f; scaleY = 0.84f }) { content() }
+    }
 }
 
 /** Подложка под значками шапки: полупрозрачная таблетка с тонкой линией, как на iPhone. Пустая группа не видна. */

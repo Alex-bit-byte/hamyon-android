@@ -1,6 +1,8 @@
 package com.azizov.hamyon.ui.format
 
 import androidx.compose.runtime.compositionLocalOf
+import com.azizov.hamyon.logic.AppLanguage
+import com.azizov.hamyon.logic.Language
 import com.azizov.hamyon.logic.Minor
 import java.math.BigDecimal
 import java.text.DecimalFormat
@@ -8,31 +10,34 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.abs
 
-/** Валюты, которые предлагаются при добавлении: код, название по-русски и знак рядом с суммой. */
+/** Валюты, которые предлагаются при добавлении: код, название и знак рядом с суммой — на языке приложения. */
 object CurrencyCatalog {
-    class Entry(val code: String, val name: String, val symbol: String)
+    class Entry(val code: String, private val russian: String, private val english: String, private val sign: String, private val englishSign: String = sign) {
+        val name: String get() = if (Language.current == AppLanguage.En) english else russian
+        val symbol: String get() = if (Language.current == AppLanguage.En) englishSign else sign
+    }
 
     val all = listOf(
-        Entry("TJS", "Таджикский сомони", "смн"),
-        Entry("USD", "Доллар США", "$"),
-        Entry("EUR", "Евро", "€"),
-        Entry("RUB", "Российский рубль", "₽"),
-        Entry("UZS", "Узбекский сум", "сум"),
-        Entry("KZT", "Казахстанский тенге", "₸"),
-        Entry("KGS", "Киргизский сом", "сом"),
-        Entry("CNY", "Китайский юань", "¥"),
-        Entry("TRY", "Турецкая лира", "₺"),
-        Entry("AED", "Дирхам ОАЭ", "AED"),
-        Entry("GBP", "Фунт стерлингов", "£"),
-        Entry("JPY", "Японская иена", "¥"),
-        Entry("CHF", "Швейцарский франк", "CHF"),
-        Entry("UAH", "Украинская гривна", "₴"),
-        Entry("BYN", "Белорусский рубль", "Br"),
-        Entry("AZN", "Азербайджанский манат", "₼"),
-        Entry("GEL", "Грузинский лари", "₾"),
-        Entry("AMD", "Армянский драм", "֏"),
-        Entry("INR", "Индийская рупия", "₹"),
-        Entry("KRW", "Южнокорейская вона", "₩"),
+        Entry("TJS", "Таджикский сомони", "Tajik somoni", "смн", "SM"),
+        Entry("USD", "Доллар США", "US dollar", "$"),
+        Entry("EUR", "Евро", "Euro", "€"),
+        Entry("RUB", "Российский рубль", "Russian ruble", "₽"),
+        Entry("UZS", "Узбекский сум", "Uzbek sum", "сум", "UZS"),
+        Entry("KZT", "Казахстанский тенге", "Kazakhstani tenge", "₸"),
+        Entry("KGS", "Киргизский сом", "Kyrgyz som", "сом", "KGS"),
+        Entry("CNY", "Китайский юань", "Chinese yuan", "¥"),
+        Entry("TRY", "Турецкая лира", "Turkish lira", "₺"),
+        Entry("AED", "Дирхам ОАЭ", "UAE dirham", "AED"),
+        Entry("GBP", "Фунт стерлингов", "Pound sterling", "£"),
+        Entry("JPY", "Японская иена", "Japanese yen", "¥"),
+        Entry("CHF", "Швейцарский франк", "Swiss franc", "CHF"),
+        Entry("UAH", "Украинская гривна", "Ukrainian hryvnia", "₴"),
+        Entry("BYN", "Белорусский рубль", "Belarusian ruble", "Br"),
+        Entry("AZN", "Азербайджанский манат", "Azerbaijani manat", "₼"),
+        Entry("GEL", "Грузинский лари", "Georgian lari", "₾"),
+        Entry("AMD", "Армянский драм", "Armenian dram", "֏"),
+        Entry("INR", "Индийская рупия", "Indian rupee", "₹"),
+        Entry("KRW", "Южнокорейская вона", "South Korean won", "₩"),
     )
 
     fun symbol(code: String): String = all.firstOrNull { it.code == code }?.symbol ?: code
@@ -65,21 +70,20 @@ class MoneyFormat(val showDecimals: Boolean = true, val hidden: Boolean = false)
         return number(BigDecimal(amount).movePointLeft(2), if (cents) 2 else 0)
     }
 
-    /** Коротко для осей и плиток: «12,5 тыс.», «1,2 млн». */
+    /** Коротко для осей и плиток: «12,5 тыс.», «1,2 млн»; по-английски «12,5K», «1,2M». */
     fun compact(amount: Minor): String {
         if (hidden) return "•••"
         val value = amount / 100.0
-        val a = abs(value)
-        fun short(v: Double, suffix: String): String {
-            val text = DecimalFormat("0.#", symbols).format(v)
-            return "$text $suffix"
+        val english = Language.current == AppLanguage.En
+        val steps = if (english) listOf("", "K", "M", "B") else listOf("", "\u00A0тыс.", "\u00A0млн", "\u00A0млрд")
+        var step = 0
+        var short = value
+        // 999 999 — это уже «1 млн», а не «1000 тыс.»: сравнивается округлённое до десятой.
+        while (step < steps.lastIndex && Math.round(abs(short) * 10) >= 10_000) {
+            short /= 1000
+            step += 1
         }
-        return when {
-            a >= 1_000_000_000 -> short(value / 1_000_000_000, "млрд")
-            a >= 1_000_000 -> short(value / 1_000_000, "млн")
-            a >= 1_000 -> short(value / 1_000, "тыс.")
-            else -> DecimalFormat("0.#", symbols).format(value)
-        }
+        return DecimalFormat("0.#", symbols).format(short) + steps[step]
     }
 }
 

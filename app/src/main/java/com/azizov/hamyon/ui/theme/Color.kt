@@ -3,30 +3,9 @@ package com.azizov.hamyon.ui.theme
 import androidx.compose.ui.graphics.Color
 import com.azizov.hamyon.logic.ThemeColor
 
-/** Одна цветовая схема интерфейса (reference/ios-design/AppTheme.swift): акцент, фон сверху и снизу, карточка, линия. */
-class SchemeColors(
-    val accentLight: Color, val accentDark: Color,
-    val topLight: Color, val topDark: Color,
-    val bottomLight: Color, val bottomDark: Color,
-    val cardLight: Color, val cardDark: Color,
-    val strokeLight: Color, val strokeDark: Color,
-)
-
 private fun c(hex: Long) = Color(0xFF000000 or hex)
 
-fun schemeOf(color: ThemeColor): SchemeColors = when (color) {
-    ThemeColor.Green -> SchemeColors(c(0x609B71), c(0x8DBB9B), c(0xE1F3E5), c(0x141916), c(0xD0E8D7), c(0x1B221E), c(0xF6F9F6), c(0x232B27), c(0xCADACF), c(0x34413A))
-    ThemeColor.Blue -> SchemeColors(c(0x447BC0), c(0x8DB1E0), c(0xE3EBF6), c(0x131820), c(0xD0DEEF), c(0x1A212B), c(0xF6F8FB), c(0x222A36), c(0xC7D4E7), c(0x34404F))
-    ThemeColor.Purple -> SchemeColors(c(0x7454B4), c(0xB09CDC), c(0xE8E3F6), c(0x161420), c(0xDAD1F0), c(0x1D1A29), c(0xF8F6FB), c(0x2A2536), c(0xD3C9E7), c(0x3F3852))
-    ThemeColor.Pink -> SchemeColors(c(0xC75481), c(0xE49DBB), c(0xF6E3EA), c(0x1E1418), c(0xF0D1DD), c(0x281A20), c(0xFBF6F8), c(0x36232B), c(0xE7C7D3), c(0x4F343E))
-    ThemeColor.Orange -> SchemeColors(c(0xCC8334), c(0xE6B073), c(0xF5ECE1), c(0x1C1713), c(0xEEE0CD), c(0x261F19), c(0xFAF8F5), c(0x332B22), c(0xE5D6C3), c(0x4D4132))
-    ThemeColor.Teal -> SchemeColors(c(0x3C9999), c(0x7CCBC9), c(0xDFF4F4), c(0x111A1B), c(0xC9EDED), c(0x172526), c(0xF5FAFA), c(0x1F2D2E), c(0xC2E0E0), c(0x304546))
-    ThemeColor.Red -> SchemeColors(c(0xC0443E), c(0xE8908A), c(0xF6E3E3), c(0x1E1414), c(0xEFD2CF), c(0x281A19), c(0xFBF6F6), c(0x362524), c(0xE7C8C6), c(0x4F3736))
-    ThemeColor.Yellow -> SchemeColors(c(0x9C7C1C), c(0xE8C85A), c(0xF4F0DE), c(0x1C1A11), c(0xEDE5C8), c(0x262216), c(0xFAF9F4), c(0x332E1F), c(0xE3DBBE), c(0x4D4630))
-    ThemeColor.White -> SchemeColors(c(0x3A4452), c(0xAEB8C6), c(0xF4F6F3), c(0x0C1117), c(0xF4F6F3), c(0x0C1117), c(0xFFFFFF), c(0x171F29), c(0xEBEEF2), c(0x232D3A))
-}
-
-/** Акцент темы: в тёмной яркий, в светлой насыщенный. */
+/** Акцент темы: в тёмной яркий, в светлой насыщенный (`AppTheme.swift`, `accent`). */
 fun accentOf(color: ThemeColor, dark: Boolean): Color = c(
     when (color) {
         ThemeColor.Green -> if (dark) 0x5DD39E else 0x2E9E6B
@@ -36,23 +15,45 @@ fun accentOf(color: ThemeColor, dark: Boolean): Color = c(
         ThemeColor.Orange -> if (dark) 0xFDA45C else 0xD9701F
         ThemeColor.Teal -> if (dark) 0x2DD4BF else 0x0F9D96
         ThemeColor.Red -> if (dark) 0xF87171 else 0xD64A3A
-        ThemeColor.Yellow -> if (dark) 0xFACC15 else 0x9C7C1C
+        ThemeColor.Yellow -> if (dark) 0xF2BC4B else 0x956300
         ThemeColor.White -> if (dark) 0xAEB8C6 else 0x3A4452
     },
 )
 
-/** Насыщенный цвет для заливки кнопок с белым текстом: следует цвету темы (reference/ios-design/AppTheme.swift, `strong`). */
-fun strongOf(color: ThemeColor): Color = when (color) {
-    ThemeColor.Green -> c(0x278255)
-    ThemeColor.Blue -> c(0x2F6BC4)
-    ThemeColor.Purple -> c(0x6A4BC4)
-    ThemeColor.Pink -> c(0xB83F72)
-    ThemeColor.Orange -> c(0xB85F14)
-    ThemeColor.Teal -> c(0x0C857F)
-    ThemeColor.Red -> c(0xB83B2C)
-    ThemeColor.Yellow -> c(0x7F6410)
-    ThemeColor.White -> c(0x4A5563)
+/** Насыщенный цвет для заливки кнопок с белым текстом (`strong`). */
+fun strongOf(color: ThemeColor): Color = c(
+    when (color) {
+        ThemeColor.Green -> 0x278255
+        ThemeColor.Blue -> 0x2F6BC4
+        ThemeColor.Purple -> 0x6A4BC4
+        ThemeColor.Pink -> 0xB83F72
+        ThemeColor.Orange -> 0xB85F14
+        ThemeColor.Teal -> 0x0C857F
+        ThemeColor.Red -> 0xB83B2C
+        ThemeColor.Yellow -> 0x956300
+        ThemeColor.White -> 0x4A5563
+    },
+)
+
+/**
+ * Крупная плашка с суммой: от глубокого к яркому, по горизонтали. Оттенки подобраны вручную: смешанный с чёрным
+ * цвет выходит грязным. У белой темы плашка — одна из карточек, поэтому цвет карточки передаётся сюда.
+ */
+fun heroOf(color: ThemeColor, card: Color): List<Color> = when (color) {
+    ThemeColor.Teal -> listOf(c(0x06544F), c(0x0C857F), c(0x1FA399))
+    ThemeColor.Green -> listOf(c(0x0F5A39), c(0x1F8556), c(0x35A56F))
+    ThemeColor.Blue -> listOf(c(0x1B3C82), c(0x2F6BC4), c(0x4A8BDD))
+    ThemeColor.Purple -> listOf(c(0x3D2788), c(0x6A4BC4), c(0x8766DC))
+    ThemeColor.Pink -> listOf(c(0x82204D), c(0xB83F72), c(0xD6608F))
+    ThemeColor.Orange -> listOf(c(0x9A3D08), c(0xC65F14), c(0xE07F2C))
+    ThemeColor.Red -> listOf(c(0x7D1D16), c(0xB83B2C), c(0xD65645))
+    ThemeColor.Yellow -> listOf(c(0x8C5200), c(0xB87500), c(0xD69A14))
+    ThemeColor.White -> listOf(card, card, card)
 }
+
+/** Залитый вариант переключателя под белый текст (`segment`). */
+fun segmentFillOf(color: ThemeColor): List<Color> =
+    if (color == ThemeColor.White) listOf(strongOf(color), c(0x667282)) else heroOf(color, Color.White).drop(1)
 
 /** Цвета, которые экраны берут из темы по смыслу, а не пишут сами. */
 class HamyonColors(
@@ -63,10 +64,12 @@ class HamyonColors(
     val bottom: Color,
     val card: Color,
     val stroke: Color,
-    /** Плашка выбранного варианта в переключателе. */
-    val segment: Color,
-    /** Приглушённый текст: подписи, неактивные вкладки. */
+    /** Заливка выбранного варианта в переключателе (белый текст на ней читается). */
+    val segmentFill: List<Color>,
+    /** Пустые суммы, обводки, неактивные вкладки. */
     val mute: Color,
+    /** Пояснения, подписи и прочий второстепенный текст: темнее `mute`, читается легко (`Palette.note`). */
+    val note: Color,
     /** Бледная подложка акцента: выбранная вкладка, «+ Счёт». */
     val soft: Color,
     /** Панель вкладок. */
@@ -75,6 +78,12 @@ class HamyonColors(
     val button: Color,
     /** Градиент крупной плашки с суммой. */
     val hero: List<Color>,
+    /** Текст и значки на плашке: белые на цветной, обычные чернила на белой. */
+    val heroInk: Color,
+    /** Плашка цветная, и над ней значки строки состояния белые; у белой темы — как у всего экрана. */
+    val heroColored: Boolean,
+    /** Линия месяца на главной: цвет темы, у белой темы синий. */
+    val trend: Color,
     /** Градиент круглой «+». */
     val fab: List<Color>,
     val black: Boolean,

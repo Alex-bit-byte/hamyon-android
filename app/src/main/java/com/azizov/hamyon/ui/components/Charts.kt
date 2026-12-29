@@ -90,6 +90,52 @@ fun BalanceChart(points: List<BalancePoint>, description: String, modifier: Modi
     }
 }
 
+/**
+ * Кольцо долей со скруглёнными дольками и зазорами (`ShareRing` на iPhone). [hole] — отверстие как часть радиуса.
+ */
+@Composable
+fun ShareRing(shares: List<CategoryShare>, modifier: Modifier = Modifier, hole: Float = 0.62f, corner: Dp = 4.dp) {
+    // Цвета берутся вне Canvas: им нужна тема.
+    val colors = shares.map { share -> share.category?.let { tagColor(it.color) } ?: Color.Gray }
+    Canvas(modifier) {
+        val outer = this.size.minDimension / 2f
+        val inner = outer * hole
+        val center = Offset(this.size.width / 2f, this.size.height / 2f)
+        val parts = shares.indices.filter { shares[it].amount > 0 }
+        val total = parts.sumOf { shares[it].amount.toDouble() }
+        if (total <= 0) return@Canvas
+        fun box(radius: Float) = androidx.compose.ui.geometry.Rect(center, radius)
+        fun degrees(radians: Float) = Math.toDegrees(radians.toDouble()).toFloat()
+        var start = (-Math.PI / 2).toFloat()
+        for (i in parts) {
+            val angle = (shares[i].amount / total * 2 * Math.PI).toFloat()
+            val color = colors[i]
+            if (parts.size == 1) {
+                drawCircle(color, (outer + inner) / 2, center, style = Stroke(outer - inner))
+                break
+            }
+            // Половина ширины дольки у отверстия: у тонкой дольки меньше и зазор, и скругление.
+            val half = inner * kotlin.math.sin(minOf(angle / 2, (Math.PI / 2).toFloat()))
+            val gap = minOf(1.5.dp.toPx(), half / 2)
+            val round = minOf(corner.toPx(), (half - gap) * 0.9f).coerceAtLeast(0f)
+            // Долька меньше на `round` со всех сторон и обведена такой толщиной: углы выходят круглыми.
+            val far = outer - round
+            val near = inner + round
+            val side = gap + round
+            val farTurn = kotlin.math.asin(minOf(1f, side / far))
+            val nearTurn = kotlin.math.asin(minOf(1f, side / near))
+            val slice = Path().apply {
+                arcTo(box(far), degrees(start + farTurn), degrees(angle - farTurn * 2), true)
+                arcTo(box(near), degrees(start + angle - nearTurn), -degrees(angle - nearTurn * 2), false)
+                close()
+            }
+            drawPath(slice, color)
+            drawPath(slice, color, style = Stroke(round * 2, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            start += angle
+        }
+    }
+}
+
 /** Кольцо категорий. В центре подпись «Всего» и сумма. */
 @Composable
 fun SpendingRing(
@@ -102,24 +148,8 @@ fun SpendingRing(
     size: Dp = 170.dp,
 ) {
     val fmt = LocalMoneyFormat.current
-    val neutral = MaterialTheme.colorScheme.outline
-    val colors = shares.map { share -> share.category?.let { tagColor(it.color) } ?: neutral }
     Box(modifier.size(size).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = this.size.minDimension * 0.19f
-            val inset = stroke / 2f
-            val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
-            var start = -90f
-            val gap = if (shares.size > 1) 1.5f else 0f
-            shares.forEachIndexed { i, share ->
-                val sweep = (share.share * 360f).toFloat()
-                drawArc(
-                    color = colors[i], startAngle = start + gap / 2, sweepAngle = (sweep - gap).coerceAtLeast(0.5f), useCenter = false,
-                    topLeft = Offset(inset, inset), size = arcSize, style = Stroke(width = stroke, cap = StrokeCap.Butt),
-                )
-                start += sweep
-            }
-        }
+        ShareRing(shares, Modifier.fillMaxSize())
         androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(totalLabel, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(fmt.money(total, currency), fontSize = HamyonType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1)

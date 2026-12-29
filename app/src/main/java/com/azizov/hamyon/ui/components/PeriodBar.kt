@@ -54,13 +54,20 @@ fun periodModeTitle(mode: PeriodMode): String = stringResource(
 /** Переключатель периода: стрелки по бокам, период посередине, меню недели, месяца, года и всего времени. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PeriodBar(period: Period, onChange: (Period) -> Unit, modifier: Modifier = Modifier) {
+fun PeriodBar(
+    period: Period,
+    onChange: (Period) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Дата последней записи на экране: стрелка ведёт дальше сегодняшнего дня до неё. */
+    latest: Instant? = null,
+) {
     val context = LocalContext.current
     val c = HamyonTheme.colors
     val calendar = AppCalendar.current
     var menu by remember { mutableStateOf(false) }
     var choosingDates by remember { mutableStateOf(false) }
-    val atNow = period.mode == PeriodMode.All || period.range(calendar).end > Instant.now()
+    val end = period.range(calendar).end
+    val atNow = period.mode == PeriodMode.All || (end > Instant.now() && (latest == null || latest < end))
 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         IconButton(onClick = { onChange(period.shifted(-1, calendar)) }, enabled = period.mode != PeriodMode.All) {

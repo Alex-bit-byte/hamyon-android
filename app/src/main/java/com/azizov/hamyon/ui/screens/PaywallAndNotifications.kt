@@ -120,7 +120,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
             groups.forEach { (day, notices) ->
                 item {
                     Text(
-                        DateTimeFormatter.ofPattern("d MMMM, EEEE", Locale("ru")).format(calendar.at(day)).replaceFirstChar { it.uppercase() },
+                        DateTimeFormatter.ofPattern("d MMMM, EEEE", com.azizov.hamyon.system.AppLocale.locale).format(calendar.at(day)).replaceFirstChar { it.uppercase() },
                         fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

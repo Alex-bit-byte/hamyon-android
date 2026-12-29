@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="leave_title">Leave without saving?</string>
+    <string name="leave_new_message">What you entered will be lost.</string>
+    <string name="leave_edit_message">Your changes won\'t be saved.</string>
+    <string name="leave_confirm">Leave</string>
+    <string name="plus_locked_message">Subscription only</string>
+    <string name="row_planned">scheduled</string>
+    <string name="language_title">Language</string>
+    <string name="language_footer">Names you typed aren\'t translated. System windows switch language at next launch.</string>
+</resources>

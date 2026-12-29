@@ -39,14 +39,16 @@ private fun buildColors(color: ThemeColor, dark: Boolean, black: Boolean): Hamyo
         bottom = bg,
         card = card,
         stroke = pick(0xEBEEF2, 0x232D3A),
-        segment = if (dark) rgb(0x3A4757) else Color.White,
+        segmentFill = segmentFillOf(color),
         mute = pick(0x737E8F, 0x8C97A8),
+        note = pick(0x48515F, 0xBCC5D2),
         soft = lerp(if (dark) bg else card, accent, if (dark) 0.18f else 0.12f),
         bar = if (black) rgb(0x161B22) else pick(0xFFFFFF, 0x1E2834),
-        // У жёлтой темы белый текст на ярком акценте не читается.
-        button = if (color == ThemeColor.Yellow) strongOf(color) else accent,
-        // Как в 2.0: насыщенный цвет темы, без ухода в яркий край.
-        hero = strongOf(color).let { listOf(lerp(it, Color.Black, 0.35f), it, lerp(it, Color.White, 0.12f)) },
+        button = strongOf(color),
+        hero = heroOf(color, card),
+        heroInk = if (color == ThemeColor.White) ink(dark) else Color.White,
+        heroColored = color != ThemeColor.White,
+        trend = if (color == ThemeColor.White) pick(0x2F6FB0, 0x6FA8E8) else accent,
         fab = listOf(base, lerp(base, bright, 0.7f)),
         black = black,
         dark = dark,
@@ -54,14 +56,17 @@ private fun buildColors(color: ThemeColor, dark: Boolean, black: Boolean): Hamyo
         expense = rgb(0xDC5845),
         loan = rgb(0xC48A1E),
         saving = pick(0x3F7F92, 0x7FC4D6),
-        savingsButton = if (color == ThemeColor.Yellow) strongOf(color) else accent,
-        balance = pick(0x5F7F9C, 0x9DB3C2),
-        chart = rgb(0x3B7DD8),
+        savingsButton = pick(0x2F6FB0, 0x7DB4E8),
+        balance = pick(0x5B7488, 0x9DB3C2),
+        chart = pick(0x2F6FB0, 0x6FA8E8),
     )
 }
 
+/** Основной цвет текста. */
+private fun ink(dark: Boolean) = if (dark) Color(0xFFF1F4F8) else Color(0xFF0E1726)
+
 private fun materialScheme(c: HamyonColors): ColorScheme {
-    val text = if (c.dark) Color(0xFFF1F4F8) else Color(0xFF0E1726)
+    val text = ink(c.dark)
     val base = if (c.dark) {
         darkColorScheme(primary = c.accent, onPrimary = Color.White)
     } else {
@@ -77,7 +82,7 @@ private fun materialScheme(c: HamyonColors): ColorScheme {
         onBackground = text,
         surface = c.top,
         onSurface = text,
-        onSurfaceVariant = c.mute,
+        onSurfaceVariant = c.note,
         surfaceContainer = c.card,
         surfaceContainerLow = c.card,
         surfaceContainerHigh = c.card,

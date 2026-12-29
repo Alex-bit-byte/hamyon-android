@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import com.azizov.hamyon.system.AppLocale
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +59,7 @@ fun Card(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
-    radius: Dp = 26.dp,
+    radius: Dp = 22.dp,
     color: Color? = null,
     content: @Composable () -> Unit,
 ) {
@@ -71,20 +74,20 @@ fun Card(
             .background(color ?: c.card, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
-    ) { content() }
+    ) { CompositionLocalProvider(LocalInCard provides true) { content() } }
 }
 
 /** Круглый значок с эмодзи на фоне цвета ярлыка. */
 @Composable
-fun IconBadge(icon: String, tint: Color, size: Dp = 36.dp, modifier: Modifier = Modifier) {
+fun IconBadge(icon: String, tint: Color, size: Dp = 36.dp, modifier: Modifier = Modifier, filled: Boolean = false) {
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(tint.copy(alpha = 0.14f)),
+            .background(if (filled) tint else tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f))
+        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = if (filled) Color.White else tint, modifier = Modifier.size(size * 0.54f))
     }
 }
 
@@ -111,41 +114,47 @@ fun MoneyText(
     )
 }
 
-/** Подсказка вместо пустого списка. */
+/** Подсказка вместо пустого списка: значок, строка, пояснение и, если есть, кнопка. */
 @Composable
-fun EmptyHint(title: String, message: String, icon: String, modifier: Modifier = Modifier) {
+fun EmptyHint(title: String, message: String, icon: String, modifier: Modifier = Modifier, actionTitle: String? = null, action: (() -> Unit)? = null) {
     Column(
         modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(32.dp))
+        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(34.dp))
         Text(title, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Text(
-            message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            message, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = HamyonTheme.colors.note,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+        if (actionTitle != null && action != null) {
+            androidx.compose.material3.Button(
+                onClick = action, modifier = Modifier.padding(top = 4.dp),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = HamyonTheme.colors.accentStrong, contentColor = Color.White),
+            ) { Text(actionTitle) }
+        }
     }
 }
 
-/** Полоска прогресса. После `warnAt` (доля 0..1) окрашивается красным. */
+/** Полоска прогресса. После `warnAt` (доля 0..1) окрашивается красным. Пустая — без точки. */
 @Composable
 fun ProgressBar(value: Double, tint: Color, modifier: Modifier = Modifier, warnAt: Double = 2.0) {
-    val c = HamyonTheme.colors
-    val color = if (value > warnAt) c.expense else tint
+    val color = if (value > warnAt) HamyonTheme.colors.expense else tint
     Box(
         modifier
             .fillMaxWidth()
-            .height(7.dp)
+            .height(10.dp)
             .clip(CircleShape)
-            .background(c.stroke),
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
     ) {
-        Box(
+        if (value > 0) Box(
             Modifier
-                .fillMaxWidth(value.coerceIn(0.0, 1.0).toFloat())
-                .height(7.dp)
+                .fillMaxWidth(value.coerceAtMost(1.0).toFloat())
+                .widthIn(min = 8.dp)
+                .height(10.dp)
                 .clip(CircleShape)
                 .background(color),
         )
@@ -161,7 +170,7 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
     val up = change >= 0
     val good = up == growthIsGood
     val tint = if (good) c.income else c.expense
-    val value = String.format(java.util.Locale("ru"), "%.1f", abs(change)).replace(",0", "")
+    val value = String.format(AppLocale.locale, "%.1f", abs(change)).replace(",0", "")
     Row(
         Modifier.clip(CircleShape).background(tint.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -170,7 +179,7 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
             if (up) com.azizov.hamyon.ui.format.Glyphs.ArrowUp else com.azizov.hamyon.ui.format.Glyphs.ArrowDown,
             contentDescription = null, tint = tint, modifier = Modifier.size(13.dp),
         )
-        Text("$value %", color = tint, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold)
+        Text("$value\u00A0%", color = tint, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold)
     }
 }
 

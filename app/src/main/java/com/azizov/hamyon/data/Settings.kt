@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.azizov.hamyon.logic.AppearanceMode
+import com.azizov.hamyon.logic.Language
+import com.azizov.hamyon.system.AppLocale
 import com.azizov.hamyon.logic.PeriodMode
 import com.azizov.hamyon.logic.ThemeColor
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +74,10 @@ data class Settings(
     val quickActions: String = "",
     /** Язык интерфейса («ru», «en»); пусто — ещё не выбран, берётся по языкам телефона. */
     val language: String = "",
+    /** Выбор языка передан в системные настройки приложения (Android 13+): пустой системный после этого значит «как в системе». */
+    val languageSynced: Boolean = false,
+    /** Один раз решено, оставить ли русский тем, у кого книга появилась до выбора языка. */
+    val languageAsked: Boolean = false,
     /** Страницы карусели на главной по порядку (имена `HomeChart`); null — обычный набор. */
     val homeCharts: List<String>? = null,
     /** «К концу месяца» уже добавлена в набор, сохранённый до её появления. */
@@ -94,6 +100,16 @@ data class Settings(
         remindersOffered != null -> this
         isSetUp -> copy(remindersOffered = true)
         else -> withoutReminders()
+    }
+
+    /**
+     * До появления выбора языка приложение на любом телефоне было русским: кто уже пользуется, так и остаётся
+     * (как `keepRussianForOldUsers` на iPhone). [chosen] — язык уже выбран в системе или в приложении.
+     */
+    fun settleLanguage(isSetUp: Boolean, chosen: Boolean): Settings = when {
+        languageAsked -> this
+        isSetUp && !chosen && language.isEmpty() -> copy(languageAsked = true, language = "ru")
+        else -> copy(languageAsked = true)
     }
 
     /** Как на новом телефоне: всё выключено, предложение впереди (и после «Стереть всё»). */
@@ -135,6 +151,8 @@ private object Keys {
     val quickActions = stringPreferencesKey("quickActions")
     val offered = booleanPreferencesKey("remindersOffered")
     val language = stringPreferencesKey("language")
+    val languageSynced = booleanPreferencesKey("languageSynced")
+    val languageAsked = booleanPreferencesKey("languageAsked")
     val homeCharts = stringPreferencesKey("homeCharts")
     val forecastPage = booleanPreferencesKey("forecastPageAdded")
     val homeChart = stringPreferencesKey("homeChart")
@@ -147,7 +165,8 @@ private object Keys {
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
     companion object {
         /** Читает настройки один раз (для фоновой работы, где репозитория нет). */
-        suspend fun load(context: Context): Settings = read(context.dataStore.data.first())
+        suspend fun load(context: Context): Settings =
+            read(context.dataStore.data.first()).also { Language.current = AppLocale.resolve(context, it.language) }
 
         private inline fun <reified E : Enum<E>> Preferences.enumOf(key: Preferences.Key<String>, default: E): E =
             this[key]?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
@@ -187,6 +206,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 quickActions = p[Keys.quickActions] ?: d.quickActions,
                 remindersOffered = p[Keys.offered],
                 language = p[Keys.language] ?: d.language,
+                languageSynced = p[Keys.languageSynced] ?: d.languageSynced,
+                languageAsked = p[Keys.languageAsked] ?: d.languageAsked,
                 homeCharts = p[Keys.homeCharts]?.let(::list),
                 forecastPageAdded = p[Keys.forecastPage] ?: d.forecastPageAdded,
                 homeChart = p[Keys.homeChart] ?: d.homeChart,
@@ -212,6 +233,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
     /** Меняет настройки: сразу в памяти, потом на диск. */
     fun update(change: (Settings) -> Settings) {
         val next = change(current)
+        // До публикации настроек: экран перерисовывается по ним и читает уже новый язык.
+        Language.current = AppLocale.resolve(context, next.language)
         state.value = next
         scope.launch {
             context.dataStore.edit { p ->
@@ -245,6 +268,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.quickActions] = next.quickActions
                 next.remindersOffered?.let { p[Keys.offered] = it }
                 p[Keys.language] = next.language
+                p[Keys.languageSynced] = next.languageSynced
+                p[Keys.languageAsked] = next.languageAsked
                 next.homeCharts?.let { p[Keys.homeCharts] = it.joinToString(",") } ?: p.remove(Keys.homeCharts)
                 p[Keys.forecastPage] = next.forecastPageAdded
                 p[Keys.homeChart] = next.homeChart

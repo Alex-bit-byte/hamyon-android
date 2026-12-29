@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -138,7 +137,7 @@ abstract class CanvasWidget : AppWidgetProvider() {
                 val options = manager.getAppWidgetOptions(id)
                 val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: defaultWidth
                 val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: defaultHeight
-                val scope = Scope(app, id, width.toFloat(), height.toFloat(), settings)
+                val scope = Scope(app.localized(), id, width.toFloat(), height.toFloat(), settings)
                 scope.draw(book)
                 scope.finish()
             }
@@ -321,9 +320,7 @@ class TodayWidget : CanvasWidget() {
             val range = DateRange(start, calendar.plus(start, 1, ChronoUnit.DAYS))
             val spent = book.statRecords(range).filter { it.type == RecordType.Expense }.sortedByDescending { it.date }
             big(money.money(spent.sumOf { book.inBase(it) }, book.baseCurrency), 16f, 62f, 30f, palette.text, width - 32)
-            // Строки приложения русские, поэтому и форму слова берём по русским правилам, а не по языку телефона.
-            val russian = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale("ru")) })
-            if (height >= 136) text(russian.resources.getQuantityString(R.plurals.widget_records, spent.size, spent.size), 16f, 80f, 11f, palette.mute, max = width - 32)
+            if (height >= 136) text(context.resources.getQuantityString(R.plurals.widget_records, spent.size, spent.size), 16f, 80f, 11f, palette.mute, max = width - 32)
 
             // Свободное место занимают сегодняшние траты и сумма за месяц.
             var y = 90f
@@ -445,7 +442,7 @@ class PaymentsWidget : CanvasWidget() {
             val amountWidth = text(amount, width - 16, y + 25, 13f, palette.text, 800, 1)
             val room = width - 56 - 24 - amountWidth
             text(due.name, 56f, y + 19, 13f, palette.text, 700, max = room)
-            val date = calendar.at(due.date).format(java.time.format.DateTimeFormatter.ofPattern("EE, d MMMM", Locale("ru")))
+            val date = calendar.at(due.date).format(java.time.format.DateTimeFormatter.ofPattern("EE, d MMMM", com.azizov.hamyon.system.AppLocale.locale))
             val overdue = due.date.startOfDay < today
             text(if (overdue) context.getString(R.string.widget_overdue, date) else date, 56f, y + 34, 10.5f, if (overdue) 0xFFDC5845.toInt() else palette.mute, 600, max = room)
         }

@@ -163,7 +163,10 @@ fun RecordRow(
             DirectedMoney(shownAmount, shownCurrency, shownType)
             val original = record.originalAmount
             val originalCurrency = record.originalCurrency
-            if (balanceAfter != null) {
+            if (record.date >= com.azizov.hamyon.logic.AppCalendar.current.let { it.plus(it.startOfDay(java.time.Instant.now()), 1, java.time.temporal.ChronoUnit.DAYS) }) {
+                // В остаток не входит, пока не настанет её день.
+                Text(stringResource(R.string.row_planned), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (balanceAfter != null) {
                 Text(
                     stringResource(R.string.balance_after, fmt.money(balanceAfter, shownCurrency)),
                     fontSize = HamyonType.Label, color = if (balanceAfter < 0) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -171,7 +174,7 @@ fun RecordRow(
             } else if (original != null && originalCurrency != null) {
                 Text(fmt.money(original, originalCurrency), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Text(timeOfDay(record.date), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                Text(timeOfDay(record.date), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (record.photoNames.isNotEmpty()) Icon(Glyphs.Attach, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -310,5 +313,17 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: (@Comp
 /** Доля в процентах; маленькую, но не нулевую, не показываем как «0 %». */
 fun percentText(share: Double): String {
     val percent = (share * 100).roundToInt()
-    return if (percent == 0 && share > 0) "<1 %" else "$percent %"
+    // Неразрывный пробел: знак не должен переезжать на другую строку.
+    return if (percent == 0 && share > 0) "<1\u00A0%" else "$percent\u00A0%"
+}
+
+/** Значок строки настроек: залитый, своего цвета и без подложки — кружки остались у категорий и счетов. */
+@Composable
+fun SettingIcon(icon: String, tint: Color) = SettingIcon(IconCatalog.vector(icon), tint)
+
+@Composable
+fun SettingIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color) {
+    Box(Modifier.width(30.dp).height(30.dp), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+    }
 }

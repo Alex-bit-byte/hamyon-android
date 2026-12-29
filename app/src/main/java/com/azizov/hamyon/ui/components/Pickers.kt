@@ -186,17 +186,23 @@ private fun TimePick(value: Instant, onChange: (Instant) -> Unit, onDone: () -> 
 
 /** Только дата. */
 @Composable
-fun DateRow(title: String, value: Instant, onChange: (Instant) -> Unit) = DateRowImpl(title, value, onChange)
+fun DateRow(title: String, value: Instant, notBefore: Instant? = null, onChange: (Instant) -> Unit) = DateRowImpl(title, value, notBefore, onChange)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateRowImpl(title: String, value: Instant, onChange: (Instant) -> Unit) {
+private fun DateRowImpl(title: String, value: Instant, notBefore: Instant?, onChange: (Instant) -> Unit) {
     val calendar = AppCalendar.current
     var picking by remember { mutableStateOf(false) }
     val zoned = calendar.at(value)
     PickerRow(title, com.azizov.hamyon.ui.format.shortDate(value)) { picking = true }
     if (picking) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = zoned.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        val earliest = notBefore?.let { calendar.at(it).toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() } ?: Long.MIN_VALUE
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = zoned.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= earliest
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = {

@@ -96,7 +96,7 @@ fun DirectedMoney(amount: Minor, currency: String, type: RecordType?, modifier: 
         RecordType.Transfer -> c.balance
         null -> if (amount < 0) c.expense else MaterialTheme.colorScheme.onSurface
     }
-    Text(text, modifier, color = tint, fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(text, modifier.spokenAmount(fmt.hidden), color = tint, fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Одна запись в списке: значок категории, название, счёт и заметка, сумма. */
@@ -177,7 +177,7 @@ fun RecordRow(
             } else {
                 Text(timeOfDay(record.date), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (record.photoNames.isNotEmpty()) Icon(Glyphs.Attach, contentDescription = null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (record.photoNames.isNotEmpty()) Icon(Glyphs.Attach, contentDescription = stringResource(R.string.row_has_photo), modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -335,8 +335,8 @@ fun GoalSummary(goal: Goal, currency: String, modifier: Modifier = Modifier, onC
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = HamyonTheme.colors.note, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }

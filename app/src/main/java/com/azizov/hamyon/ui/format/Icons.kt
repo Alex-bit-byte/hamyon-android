@@ -1,6 +1,7 @@
 package com.azizov.hamyon.ui.format
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -297,9 +298,12 @@ object IconCatalog {
         "questionmark" -> Icons.Rounded.HelpOutline
         "gauge", "gauge.with.dots.needle.33percent" -> Icons.Rounded.Speed
         "calendar.badge.clock" -> Icons.Rounded.EventRepeat
+        "bell.slash" -> Icons.Rounded.NotificationsOff
         "chart.pie" -> Icons.Rounded.PieChart
         "chart.bar" -> Icons.Rounded.BarChart
         "list.bullet" -> Icons.Rounded.FormatListBulleted
+        "list.bullet.rectangle" -> Icons.AutoMirrored.Rounded.ListAlt
+        "calendar.badge.plus" -> Icons.Rounded.EditCalendar
         "tray" -> Icons.Rounded.Inbox
         "tag" -> Icons.Rounded.Sell
         "slider.horizontal.3" -> Icons.Rounded.Tune

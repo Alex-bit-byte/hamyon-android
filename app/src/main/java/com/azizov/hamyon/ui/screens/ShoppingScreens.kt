@@ -500,8 +500,11 @@ private fun RenameSheet(current: String, onDismiss: () -> Unit, onSave: (String)
         actions = { HeaderCapsule(stringResource(R.string.save), { saving = true }, enabled = name.isNotBlank()) },
     ) { close ->
         LaunchedEffect(saving) { if (saving) close { onSave(name.trim().take(40)) } }
-        Card(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp), padding = PaddingValues(horizontal = 2.dp)) {
-            PlanTextField(name, { name = it.take(40) }, stringResource(R.string.shopping_name))
-        }
+        // Поле капсулой, как на iPhone.
+        Box(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp).fillMaxWidth()
+                .clip(CircleShape).background(HamyonTheme.colors.card).heightIn(min = 54.dp).padding(horizontal = 2.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { PlanTextField(name, { name = it.take(40) }, stringResource(R.string.shopping_name)) }
     }
 }

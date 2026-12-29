@@ -71,7 +71,7 @@ fun guideHole(step: GuideStep, frames: Map<GuideStep, Rect>, singleAccount: Bool
 fun guideRadius(step: GuideStep): Float = when (step) {
     GuideStep.Cash, GuideStep.Balance, GuideStep.Account, GuideStep.Carousel, GuideStep.Setup, GuideStep.Days,
     GuideStep.Sections, GuideStep.OpenBudgets, GuideStep.BalancePage, GuideStep.SpendingPage, GuideStep.FlowPage,
-    GuideStep.ReportPage,
+    GuideStep.ReportPage, GuideStep.Period,
     -> 24f
     else -> 40f
 }

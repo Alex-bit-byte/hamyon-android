@@ -120,7 +120,11 @@ fun FrequentTiles(book: Book, onChoose: (String) -> Unit) {
                                 Face(
                                     stringResource(R.string.home_frequent_add), stringResource(R.string.home_frequent_own), false,
                                     Modifier.clickable(onClickLabel = label, role = Role.Button, onClick = add),
-                                ) { IconBadge("plus", c.accent, 38.dp) }
+                                ) {
+                                    Box(Modifier.size(38.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                                        Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
+                                    }
+                                }
                             } else {
                                 Tile(expense, book, done?.tileID == expense.id, onTap = {
                                     val amount = expense.amount
@@ -219,6 +223,7 @@ fun FrequentAmountSheet(book: Book, tileID: String?, onDismiss: () -> Unit) {
     val back = typing && expense.usual.isNotEmpty()
     val template = book.templates.firstOrNull { it.id == expense.templateID }
     var menu by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
 
     FittedSheet(
         expense.name, onDismiss,
@@ -249,6 +254,7 @@ fun FrequentAmountSheet(book: Book, tileID: String?, onDismiss: () -> Unit) {
         fun record(amount: Minor) {
             if (amount <= 0) return
             frequentEntry.add(expense, amount, container.store)
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             close {}
         }
         Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

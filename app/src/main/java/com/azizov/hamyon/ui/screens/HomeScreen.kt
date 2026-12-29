@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,6 +51,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -74,10 +77,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azizov.hamyon.R
@@ -157,6 +162,23 @@ private class HeroGeometry {
     var date by mutableStateOf(Rect.Zero)
     var buttons by mutableIntStateOf(0)
     var height by mutableIntStateOf(0)
+    var width by mutableIntStateOf(0)
+
+    /** Между датой и кнопками сумме не уместиться (узкий экран, крупный шрифт): тогда она занимает место даты. */
+    fun crowded(density: Density): Boolean = with(density) { width - date.width - buttons - 48.dp.toPx() < 96.dp.toPx() }
+
+    companion object {
+        /** Переживает уход на другой экран: при возврате в прокрученный список плашка не измеряется заново. */
+        val Saver = listSaver<HeroGeometry, Float>(
+            save = { listOf(it.amount.left, it.amount.top, it.amount.right, it.amount.bottom, it.height.toFloat()) },
+            restore = { saved ->
+                HeroGeometry().apply {
+                    amount = Rect(saved[0], saved[1], saved[2], saved[3])
+                    height = saved[4].toInt()
+                }
+            },
+        )
+    }
 }
 
 /** Прокручено в пикселях. Читать только при отрисовке: иначе главная пересчитывается на каждом кадре. */
@@ -183,7 +205,7 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
     val header = statusBar + HeaderHeight
     val headerPx = with(density) { header.toPx() }
     val fade = with(density) { PanelFade.toPx() }
-    val geometry = remember { HeroGeometry() }
+    val geometry = rememberSaveable(saver = HeroGeometry.Saver) { HeroGeometry() }
     /** Насколько экран оттянут вниз. */
     val pull = remember { mutableFloatStateOf(0f) }
     val visibility = remember(list, fade) { { (1f - list.heroScroll() / fade).coerceIn(0f, 1f) } }
@@ -219,6 +241,8 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
         }
     }
 
+    // Высота строки по самому шрифту, как на iPhone: от основного стиля мелкие подписи стоят слишком просторно.
+    ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.3.em)) {
     Box(Modifier.fillMaxSize()) {
         HeroPanel(headerPx, geometry, { list.heroScroll() }, { pull.floatValue }, visibility)
         // Список начинается под строкой с датой и обрезается по её нижнему краю.
@@ -253,12 +277,13 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
         // Край под строкой даты: список уходит под него мягко, когда плашка уже растаяла.
         Box(
             Modifier.padding(top = header).fillMaxWidth().height(10.dp)
-                .graphicsLayer { alpha = 1f - visibility() }
+                .graphicsLayer { alpha = (1f - visibility() * 4f).coerceAtLeast(0f) }
                 .background(Brush.verticalGradient(listOf(HamyonTheme.colors.top, HamyonTheme.colors.top.copy(alpha = 0f)))),
         )
         HomeHeader(geometry, underPanel, visibility)
         FlyingAmount(amountText, geometry, { list.heroScroll() }, { pull.floatValue }, visibility)
         FrequentUndoBar(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 10.dp))
+    }
     }
     FrequentAmountSheet(book, choosing, onDismiss = { choosing = null })
 }
@@ -338,7 +363,7 @@ private fun FlyingAmount(amount: String, geometry: HeroGeometry, scrolled: () ->
                     val date = geometry.date
                     // Свободное место между датой и кнопками.
                     val gap = with(density) { 8.dp.toPx() }
-                    val left = date.right + gap
+                    val left = if (geometry.crowded(density)) gap else date.right + gap
                     val right = width - geometry.buttons - with(density) { 16.dp.toPx() } - gap
                     val scroll = scrolled()
                     val way = (rest.center.y - date.center.y).coerceAtLeast(1f)
@@ -382,8 +407,9 @@ private fun HomeHeader(geometry: HeroGeometry, underPanel: Boolean, visibility: 
         container.inbox.sync(book, java.time.Instant.now(), settings.remindPayments, settings.remindDebts, settings.remindLoans)
         soon = container.inbox.list.isNotEmpty() || container.suggestions.list.isNotEmpty()
     }
+    val density = LocalDensity.current
     Row(
-        Modifier.fillMaxWidth().padding(top = statusBar).height(HeaderHeight).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().onSizeChanged { geometry.width = it.width }.padding(top = statusBar).height(HeaderHeight).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -391,7 +417,7 @@ private fun HomeHeader(geometry: HeroGeometry, underPanel: Boolean, visibility: 
                 geometry.date = Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
             },
         ) {
-            Text(today, Modifier.graphicsLayer { alpha = 1f - visibility() }, fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            Text(today, Modifier.graphicsLayer { alpha = if (geometry.crowded(density)) 0f else 1f - visibility() }, fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
             Text(
                 today, Modifier.graphicsLayer { alpha = visibility() }.clearAndSetSemantics {},
                 fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold, color = c.heroInk, maxLines = 1,

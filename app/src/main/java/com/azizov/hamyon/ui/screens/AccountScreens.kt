@@ -151,7 +151,7 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                             val balance = book.balance(accountId)
                             val ink = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface
                             Text(stringResource(R.string.home_balance), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.note)
-                            SplitAmount(LocalMoneyFormat.current.money(balance, account.currency), 34.sp, ink, c.note)
+                            Box(Modifier.shrinkToFit()) { Text(LocalMoneyFormat.current.money(balance, account.currency), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, softWrap = false) }
                         }
                         if (account.currency != book.baseCurrency) {
                             Text("≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency), fontSize = 15.sp, color = c.note)

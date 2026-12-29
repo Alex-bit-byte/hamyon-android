@@ -120,7 +120,11 @@ fun FrequentTiles(book: Book, onChoose: (String) -> Unit) {
                                 Face(
                                     stringResource(R.string.home_frequent_add), stringResource(R.string.home_frequent_own), false,
                                     Modifier.clickable(onClickLabel = label, role = Role.Button, onClick = add),
-                                ) { IconBadge("plus", c.accent, 38.dp) }
+                                ) {
+                                    Box(Modifier.size(38.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                                        Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
+                                    }
+                                }
                             } else {
                                 Tile(expense, book, done?.tileID == expense.id, onTap = {
                                     val amount = expense.amount

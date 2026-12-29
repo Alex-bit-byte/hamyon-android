@@ -39,8 +39,6 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -82,7 +80,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azizov.hamyon.R
@@ -142,13 +139,13 @@ fun widgetTitle(widget: DashboardWidget): String = stringResource(
 
 fun widgetIcon(widget: DashboardWidget): String = when (widget) {
     DashboardWidget.BalanceTrend -> "chart.line.uptrend.xyaxis"
-    DashboardWidget.LastRecords -> "list.bullet"
+    DashboardWidget.LastRecords -> "list.bullet.rectangle"
     DashboardWidget.Spending -> "chart.pie"
     DashboardWidget.CashFlow -> "chart.bar"
     DashboardWidget.Planned -> "calendar.badge.clock"
     DashboardWidget.Budgets -> "gauge"
     DashboardWidget.Goals -> "flag"
-    DashboardWidget.Frequent -> "bolt.fill"
+    DashboardWidget.Frequent -> "bolt"
 }
 
 /** Высота строки с датой и кнопками. */
@@ -241,8 +238,6 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
         }
     }
 
-    // Высота строки по самому шрифту, как на iPhone: от основного стиля мелкие подписи стоят слишком просторно.
-    ProvideTextStyle(LocalTextStyle.current.copy(lineHeight = 1.3.em)) {
     Box(Modifier.fillMaxSize()) {
         HeroPanel(headerPx, geometry, { list.heroScroll() }, { pull.floatValue }, visibility)
         // Список начинается под строкой с датой и обрезается по её нижнему краю.
@@ -283,7 +278,6 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
         HomeHeader(geometry, underPanel, visibility)
         FlyingAmount(amountText, geometry, { list.heroScroll() }, { pull.floatValue }, visibility)
         FrequentUndoBar(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 10.dp))
-    }
     }
     FrequentAmountSheet(book, choosing, onDismiss = { choosing = null })
 }
@@ -428,7 +422,8 @@ private fun HomeHeader(geometry: HeroGeometry, underPanel: Boolean, visibility: 
             Modifier
                 .onSizeChanged { geometry.buttons = it.width }
                 .drawBehind {
-                    val v = visibility()
+                    // Белая тема: капсула над плашкой такая же светлая, как ниже.
+                    val v = if (c.heroColored) visibility() else 0f
                     val radius = CornerRadius(size.height / 2)
                     drawRoundRect(lerp(c.card, c.heroInk.copy(alpha = 0.16f), v), cornerRadius = radius)
                     drawRoundRect(lerp(c.stroke, c.heroInk.copy(alpha = 0.22f), v), cornerRadius = radius, style = Stroke(1.dp.toPx()))
@@ -628,7 +623,7 @@ private fun FlowLine(title: String, amount: Long, total: Long, tint: Color, curr
 private fun PlannedWidget(book: Book) {
     val upcoming = remember(book) { book.planned.mapNotNull { p -> book.nextDate(p)?.let { p to it } }.sortedBy { it.second }.take(4) }
     if (upcoming.isEmpty()) {
-        EmptyHint(stringResource(R.string.empty_planned_title), stringResource(R.string.empty_planned_message), "calendar")
+        EmptyHint(stringResource(R.string.empty_planned_title), stringResource(R.string.empty_planned_message), "calendar.badge.plus")
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { upcoming.forEach { (payment, date) -> PlannedRow(payment, date, book) } }
     }

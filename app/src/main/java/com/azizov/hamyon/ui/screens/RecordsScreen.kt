@@ -272,9 +272,9 @@ fun RecordsScreen() {
                     item(key = "h" + group.day.epochSecond) {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 8.dp)) {
                             val muted = MaterialTheme.colorScheme.onSurfaceVariant
-                            Text(dayTitle(context, group.day), Modifier.weight(1f), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = muted)
+                            Text(dayTitle(context, group.day), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = muted)
                             val net = book.net(group.records)
-                            if (net != 0L) Text(LocalMoneyFormat.current.money(net, book.baseCurrency, sign = true), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = muted)
+                            if (net != 0L) Text(LocalMoneyFormat.current.money(net, book.baseCurrency, sign = true), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = muted)
                         }
                     }
                     item(key = "d" + group.day.epochSecond) {
@@ -423,7 +423,7 @@ private fun Total(text: String, color: Color, size: TextUnit = HamyonType.Body) 
 @Composable
 private fun RowScope.TotalColumn(title: String, text: String, color: Color, modifier: Modifier = Modifier, alignment: Alignment.Horizontal = Alignment.Start) {
     Column(modifier, horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(title, fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Total(text, color)
     }
 }
@@ -556,7 +556,7 @@ private fun MonthCalendar(month: Instant, records: List<Record>, book: Book, sel
     val today = Instant.now().startOfDay
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.padding(bottom = 1.dp)) { weekdays.forEach { Text(it, Modifier.weight(1f), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) } }
+        Row(Modifier.padding(bottom = 1.dp)) { weekdays.forEach { Text(it, Modifier.weight(1f), fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) } }
         val cells = List(firstWeekday) { -1 } + (0 until dayCount).toList()
         cells.chunked(7).forEach { week ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -604,7 +604,7 @@ private fun MonthCalendar(month: Instant, records: List<Record>, book: Book, sel
 @Composable
 private fun DaySum(text: String, color: Color) {
     BasicText(
-        text, style = LocalTextStyle.current.merge(color = color, fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-        maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = HamyonType.Caption),
+        text, style = LocalTextStyle.current.merge(color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp),
     )
 }

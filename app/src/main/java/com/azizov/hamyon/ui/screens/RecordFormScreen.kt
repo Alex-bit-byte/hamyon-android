@@ -438,9 +438,9 @@ private fun ClassicRecordForm(vm: RecordFormViewModel, book: Book, onClose: () -
                 Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedAmountField(
                         value = vm.amountText, onChange = { vm.amountText = Money.sanitize(it) }, tint = tint,
-                        label = stringResource(R.string.amount), modifier = Modifier.weight(1f),
+                        label = null, modifier = Modifier.weight(1f), size = 34.sp,
                     )
-                    Text(CurrencyCatalog.symbol(vm.typedCurrency), Modifier.padding(start = 10.dp), fontSize = HamyonType.Title, color = muted)
+                    Text(CurrencyCatalog.symbol(vm.typedCurrency), Modifier.padding(start = 10.dp), fontSize = HamyonType.Title, fontWeight = FontWeight.SemiBold, color = tint.copy(alpha = 0.8f))
                 }
                 if (draft.type != RecordType.Transfer && (book.currencies.size > 1 || vm.paidInOtherCurrency)) {
                     if (vm.paidInOtherCurrency && book.currencies.none { it.code == vm.typedCurrency }) {
@@ -453,6 +453,7 @@ private fun ClassicRecordForm(vm: RecordFormViewModel, book: Book, onClose: () -
                             OutlinedAmountField(
                                 value = vm.debitedText, onChange = { vm.debitedText = Money.sanitize(it) }, tint = tint,
                                 label = null, placeholder = vm.suggestedDebit(), modifier = Modifier.weight(1f),
+                                size = 20.sp, align = androidx.compose.ui.text.style.TextAlign.End,
                             )
                             Text(CurrencyCatalog.symbol(vm.fromCurrency), Modifier.padding(start = 10.dp), color = muted)
                         }
@@ -463,7 +464,7 @@ private fun ClassicRecordForm(vm: RecordFormViewModel, book: Book, onClose: () -
                         OutlinedAmountField(
                             value = vm.toAmountText, onChange = { vm.toAmountText = Money.sanitize(it) }, tint = tint,
                             label = stringResource(R.string.arrived_to, book.account(draft.toAccountID)?.name ?: stringResource(R.string.account_word)),
-                            placeholder = vm.suggestedToAmount(), modifier = Modifier.weight(1f),
+                            placeholder = vm.suggestedToAmount(), modifier = Modifier.weight(1f), size = HamyonType.Title,
                         )
                         Text(CurrencyCatalog.symbol(vm.toCurrency), Modifier.padding(start = 10.dp), color = muted)
                     }
@@ -616,8 +617,10 @@ fun OutlinedAmountField(
     placeholder: String = "0",
     decimals: Int = 2,
     autoActivate: Boolean = false,
+    size: androidx.compose.ui.unit.TextUnit? = null,
+    align: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Start,
 ) {
-    com.azizov.hamyon.ui.components.AmountCell(value, onChange, tint, modifier, placeholder, label, decimals = decimals, autoActivate = autoActivate)
+    com.azizov.hamyon.ui.components.AmountCell(value, onChange, tint, modifier, placeholder, label, decimals = decimals, autoActivate = autoActivate, size = size, align = align)
 }
 
 /** Два уровня категорий: верхние сеткой, нажатие на ту, у которой есть подкатегории, открывает их. */

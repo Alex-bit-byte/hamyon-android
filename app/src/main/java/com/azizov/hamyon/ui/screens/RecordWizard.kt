@@ -386,7 +386,7 @@ private fun DebitedField(vm: RecordFormViewModel) {
     Card(Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
         OutlinedAmountField(
             value = vm.debitedText, onChange = { vm.debitedText = Money.sanitize(it) }, tint = HamyonTheme.colors.accent,
-            label = stringResource(R.string.debited_from_in, CurrencyCatalog.symbol(vm.fromCurrency)), placeholder = vm.suggestedDebit(),
+            label = stringResource(R.string.debited_from_in, CurrencyCatalog.symbol(vm.fromCurrency)), placeholder = vm.suggestedDebit(), size = 20.sp,
         )
     }
 }
@@ -402,7 +402,7 @@ private fun ArrivedField(vm: RecordFormViewModel, book: Book) {
                 R.string.arrived_to_in, book.account(vm.draft.toAccountID)?.name ?: stringResource(R.string.account_word),
                 CurrencyCatalog.symbol(vm.toCurrency),
             ),
-            placeholder = vm.suggestedToAmount(),
+            placeholder = vm.suggestedToAmount(), size = 20.sp,
         )
     }
 }

@@ -201,7 +201,7 @@ internal fun BigButton(title: String, onClick: () -> Unit) {
 @Composable
 internal fun Question(text: String, hint: String? = null) {
     Column(Modifier.padding(horizontal = 4.dp)) {
-        Text(text, fontSize = HamyonType.Title, fontWeight = FontWeight.Bold)
+        Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         if (hint != null) Text(hint, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -270,7 +270,7 @@ internal fun BigKeypad(text: String, onChange: (String) -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) {
                         if (key == "⌫") Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = stringResource(R.string.keypad_erase))
-                        else Text(key, fontSize = HamyonType.Screen, fontWeight = FontWeight.SemiBold)
+                        else Text(key, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -312,7 +312,7 @@ fun Tile(icon: String, tint: Color, name: String, selected: Boolean, modifier: M
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         IconBadge(icon, tint, 44.dp)
-        Text(name, fontSize = HamyonType.Label, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+        Text(name, fontSize = HamyonType.Caption, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
     }
 }
 
@@ -476,7 +476,7 @@ private fun SmallAccountTile(account: Account, balance: Long, selected: Boolean,
             AccountBadge(account, 30.dp)
             Text(account.name, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(fmt.money(balance, account.currency), fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold, maxLines = 1, color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface)
+        Text(fmt.money(balance, account.currency), fontSize = HamyonType.Body, fontWeight = FontWeight.Bold, maxLines = 1, color = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface)
     }
 }
 

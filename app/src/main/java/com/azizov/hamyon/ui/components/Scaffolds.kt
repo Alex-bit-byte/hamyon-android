@@ -169,7 +169,7 @@ private fun HeaderActions(background: Color, actions: @Composable RowScope.() ->
 @Composable
 private fun headerColors() = TopAppBarDefaults.topAppBarColors(
     containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent,
-    actionIconContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+    actionIconContentColor = com.azizov.hamyon.ui.theme.HamyonTheme.colors.accent,
     navigationIconContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
 )
 

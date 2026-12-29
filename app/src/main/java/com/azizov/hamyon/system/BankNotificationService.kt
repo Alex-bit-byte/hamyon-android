@@ -44,6 +44,8 @@ class BankNotificationService : NotificationListenerService() {
         scope.launch {
             val settings = SettingsRepository.load(applicationContext)
             if (!settings.bankReadEnabled) return@launch
+            // Служба может подняться раньше приложения: язык уведомления берётся из настроек.
+            com.azizov.hamyon.logic.Language.current = AppLocale.resolve(applicationContext, settings.language)
             val allowed = com.azizov.hamyon.logic.BankSources.allowed(
                 pkg, defaultSmsApp(applicationContext), com.azizov.hamyon.logic.BankSources.parse(settings.bankSources),
                 settings.bankReadAll, testBuild = com.azizov.hamyon.BuildConfig.DEBUG || com.azizov.hamyon.BuildConfig.TEST_PLUS,

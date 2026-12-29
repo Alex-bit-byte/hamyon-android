@@ -100,6 +100,7 @@ class BalanceWidget : AppWidgetProvider() {
             if (ids.isEmpty()) return
             val container = (app as HamyonApp).container
             val settings = container.settings.settings.filterNotNull().first()
+            useLanguage(app, settings)
             val book = container.store.current
             val blocked = container.store.blocked != null
             ids.forEach { id ->
@@ -128,7 +129,8 @@ class BalanceWidget : AppWidgetProvider() {
                 }
                 views.setOnClickPendingIntent(view, broadcast(context, id, ACTION_KEY, key))
             }
-            views.setInt(R.id.eq_bg, "setColorFilter", palette.accent)
+            views.setInt(R.id.eq_bg, "setColorFilter", palette.button)
+            views.setInt(R.id.eye_icon, "setColorFilter", palette.heroInk)
             showCalculator(context, views, id)
 
             // При входе по отпечатку суммы на рабочем столе не показываются.

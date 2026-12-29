@@ -63,7 +63,8 @@ import com.azizov.hamyon.ui.components.DropdownRow
 import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.IconChoice
 import com.azizov.hamyon.ui.components.PickerRow
-import com.azizov.hamyon.ui.components.PillSegments
+import com.azizov.hamyon.ui.components.SegmentedChoice
+import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.components.TextFieldRow
 import com.azizov.hamyon.ui.components.ToggleRow
 import com.azizov.hamyon.ui.components.recordTypeTitle
@@ -113,7 +114,7 @@ fun BudgetWizard(onClose: () -> Unit) {
 
     WizardScreen(
         stringResource(R.string.budget_new), stringResource(R.string.budget_edit), count = 3,
-        dirty = com.azizov.hamyon.ui.components.changed(draft, amountText, typedName),
+        dirty = amountText.isNotEmpty() || draft.categoryIDs.isNotEmpty() || typedName != null,
         onClose = onClose, problemTitle = stringResource(R.string.check_budget),
         problem = { step ->
             when {
@@ -137,7 +138,7 @@ fun BudgetWizard(onClose: () -> Unit) {
             }
             1 -> {
                 SummaryBar(name, icons)
-                PillSegments(BudgetPeriod.entries.map { budgetPeriodTitle(it) }, draft.period.ordinal) { draft = draft.copy(period = BudgetPeriod.entries[it]) }
+                SegmentedChoice(BudgetPeriod.entries.map { it to budgetPeriodTitle(it) }, draft.period, { draft = draft.copy(period = it) }, label = stringResource(R.string.budget_period))
                 if (once()) FormSection {
                     DateRow(stringResource(R.string.budget_from), draft.start ?: Instant.now()) { draft = draft.copy(start = it) }
                     DateRow(stringResource(R.string.budget_to), draft.end ?: Instant.now()) { draft = draft.copy(end = it) }
@@ -165,7 +166,7 @@ fun BudgetWizard(onClose: () -> Unit) {
                     Question(stringResource(R.string.wz_check))
                     TextFieldRow(name, { typedName = it }, stringResource(R.string.account_name))
                     FormSection {
-                        StepperRow(
+                        PlanStepper(
                             stringResource(R.string.budget_alert, draft.alertPercent),
                             { draft = draft.copy(alertPercent = (draft.alertPercent - 5).coerceAtLeast(10)) },
                             { draft = draft.copy(alertPercent = (draft.alertPercent + 5).coerceAtMost(100)) },
@@ -196,15 +197,6 @@ fun BudgetWizard(onClose: () -> Unit) {
     }
 }
 
-@Composable
-private fun StepperRow(title: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-        Text(title, Modifier.weight(1f))
-        TextButton(onClick = onMinus) { Icon(Glyphs.Minus, contentDescription = null) }
-        TextButton(onClick = onPlus) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CheckSheet(title: String, footer: String?, onDismiss: () -> Unit, rows: @Composable () -> Unit) {
@@ -227,9 +219,11 @@ fun PlannedWizard(onClose: () -> Unit) {
     val turnOnReminders = rememberTurnOnReminders()
     val book by bookState()
     val fmt = LocalMoneyFormat.current
+    // Напоминать по умолчанию так, как настроено в общем виде напоминаний.
+    val reminders by settingsState()
     var draft by remember {
         mutableStateOf(
-            PlannedPayment(name = "", amount = 0, accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), startDate = Instant.now(), remind = true),
+            PlannedPayment(name = "", amount = 0, accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), startDate = Instant.now(), remind = reminders.remindPayments),
         )
     }
     var amountText by remember { mutableStateOf("") }
@@ -251,7 +245,7 @@ fun PlannedWizard(onClose: () -> Unit) {
 
     WizardScreen(
         stringResource(R.string.planned_new), recordTypeTitle(draft.type), count = steps.size,
-        dirty = com.azizov.hamyon.ui.components.changed(draft, amountText, typedName),
+        dirty = amountText.isNotEmpty() || draft.categoryID != null || typedName != null,
         onClose = onClose, problemTitle = stringResource(R.string.check_payment),
         problem = { step ->
             when (steps[step]) {
@@ -276,7 +270,7 @@ fun PlannedWizard(onClose: () -> Unit) {
         if (shown != PayStep.Amount) SummaryBar(money, summaryIcons, category?.name.orEmpty())
         when (shown) {
             PayStep.Amount -> {
-                PillSegments(RecordType.entries.map { recordTypeTitle(it) }, draft.type.ordinal) { setType(RecordType.entries[it]) }
+                SegmentedChoice(RecordType.entries.map { it to recordTypeTitle(it) }, draft.type, { setType(it) })
                 BigAmount(amountText, currency, { amountText = it })
             }
             PayStep.Category -> StepScroll {
@@ -309,9 +303,8 @@ fun PlannedWizard(onClose: () -> Unit) {
                     if (more) {
                         DropdownRow(stringResource(R.string.planned_repeat), repeatTitle(draft.repeatUnit), RepeatUnit.entries.map { it to repeatTitle(it) }, { draft = draft.copy(repeatUnit = it) })
                         if (draft.repeatUnit != RepeatUnit.None) {
-                            val unit = stringResource(when (draft.repeatUnit) { RepeatUnit.Day -> R.string.unit_day; RepeatUnit.Week -> R.string.unit_week; RepeatUnit.Month -> R.string.unit_month; else -> R.string.unit_year })
-                            StepperRow(
-                                stringResource(R.string.planned_every, draft.repeatEvery, unit),
+                            PlanStepper(
+                                stringResource(R.string.wz_every_n, draft.repeatEvery),
                                 { draft = draft.copy(repeatEvery = (draft.repeatEvery - 1).coerceAtLeast(1)) },
                                 { draft = draft.copy(repeatEvery = (draft.repeatEvery + 1).coerceAtMost(36)) },
                             )
@@ -321,7 +314,6 @@ fun PlannedWizard(onClose: () -> Unit) {
                         if (draft.remind) {
                             ToggleRow(stringResource(R.string.planned_remind_before), draft.remindsDayBefore, { draft = draft.copy(remindDayBefore = it) })
                             ToggleRow(stringResource(R.string.planned_remind_day), draft.remindsOnDay, { draft = draft.copy(remindOnDay = it) })
-                            ReminderTimeRow(draft.reminderMinutes) { draft = draft.copy(remindMinutes = it) }
                         }
                         TextFieldRow(draft.payee, { draft = draft.copy(payee = it) }, stringResource(R.string.payee_hint))
                         TextFieldRow(draft.note, { draft = draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)
@@ -379,7 +371,7 @@ fun GoalWizard(onClose: () -> Unit) {
 
     WizardScreen(
         stringResource(R.string.goal_new), stringResource(R.string.goal_edit), count = 3,
-        dirty = com.azizov.hamyon.ui.components.changed(draft, targetText, savedText, months, date),
+        dirty = draft.name.isNotEmpty() || targetText.isNotEmpty(),
         onClose = onClose, problemTitle = stringResource(R.string.check_goal),
         problem = { step ->
             when {
@@ -424,7 +416,7 @@ fun GoalWizard(onClose: () -> Unit) {
                     }
                     if (months >= 0) FormSection { DateRow(stringResource(R.string.wz_save_by), date) { date = it; months = 0 } }
                     monthlyNeeded(withAmounts())?.let {
-                        ResultCard(stringResource(R.string.wz_put_aside), "≈ " + fmt.money(it, book.baseCurrency), stringResource(R.string.wz_left_to_save, fmt.money(target - saved, book.baseCurrency)))
+                        ResultCard(stringResource(R.string.wz_put_aside), "≈ " + fmt.money(it, book.baseCurrency), stringResource(R.string.wz_left_to_save, fmt.money((target - saved).coerceAtLeast(0), book.baseCurrency)))
                     }
                     FormSection {
                         PickerRow(stringResource(R.string.wz_color_note), "", expanded = more) { more = !more }
@@ -465,7 +457,7 @@ fun DebtWizard(onClose: () -> Unit) {
 
     WizardScreen(
         stringResource(R.string.debt_new), stringResource(R.string.debt_edit), count = 3,
-        dirty = com.azizov.hamyon.ui.components.changed(draft, amountText, due, customDue),
+        dirty = amountText.isNotEmpty() || draft.person.isNotEmpty(),
         onClose = onClose, problemTitle = stringResource(R.string.check_debt),
         problem = { step ->
             when {
@@ -482,7 +474,7 @@ fun DebtWizard(onClose: () -> Unit) {
     ) { step ->
         when (step) {
             0 -> {
-                PillSegments(listOf(stringResource(R.string.wz_i_lent), stringResource(R.string.wz_i_borrowed)), draft.direction.ordinal) { draft = draft.copy(direction = DebtDirection.entries[it]) }
+                SegmentedChoice(listOf(DebtDirection.Lent to stringResource(R.string.wz_i_lent), DebtDirection.Borrowed to stringResource(R.string.wz_i_borrowed)), draft.direction, { draft = draft.copy(direction = it) })
                 BigAmount(amountText, book.currencyOf(draft.accountID), { amountText = it }, HamyonTheme.colors.loan)
             }
             1 -> {
@@ -531,12 +523,13 @@ fun LoanWizard(onClose: () -> Unit) {
     val container = LocalContainer.current
     val book by bookState()
     val fmt = LocalMoneyFormat.current
+    val reminders by settingsState()
     var draft by remember {
         val now = Instant.now()
         mutableStateOf(
             Loan(
                 name = "", principal = 0, annualRate = BigDecimal.ZERO, termMonths = 12, start = now, firstPayment = shift(now, 1, ChronoUnit.MONTHS),
-                accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), color = book.allLoans.size, remind = true,
+                accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), color = book.allLoans.size, remind = reminders.remindLoans,
             ),
         )
     }
@@ -556,7 +549,7 @@ fun LoanWizard(onClose: () -> Unit) {
 
     val names = loanPresets.map { p -> p.name?.let { stringResource(it) }.orEmpty() }
     val principal = minor(principalText) ?: 0L
-    val rate = rateText.replace(',', '.').toBigDecimalOrNull()
+    val rate = rateText.replace(',', '.').trim().toBigDecimalOrNull()?.takeIf { it >= BigDecimal.ZERO && it <= BigDecimal(1000) }
     val term = termText.toIntOrNull() ?: 0
     val annuity = draft.scheme == LoanScheme.Annuity
     val custom = if (annuity) minor(customText) else null
@@ -572,21 +565,23 @@ fun LoanWizard(onClose: () -> Unit) {
 
     WizardScreen(
         stringResource(R.string.loan_new), stringResource(R.string.loan_edit), count = 4,
-        dirty = com.azizov.hamyon.ui.components.changed(draft, principalText, rateText, termText, customText, credit),
+        dirty = principalText.isNotEmpty() || draft.name.isNotEmpty(),
         onClose = onClose, problemTitle = stringResource(R.string.check_loan),
         problem = { step ->
             when {
                 step == 0 && principal <= 0 -> R.string.err_loan_principal
-                step == 1 && draft.name.isBlank() -> R.string.err_name
+                step == 1 && draft.name.isBlank() -> R.string.err_loan_name
                 step == 2 && rate == null -> R.string.err_loan_rate
                 step == 2 && term <= 0 -> R.string.err_loan_term
+                // Платёж меньше процентов за первый месяц никогда не погасил бы кредит.
+                step == 2 && custom != null && rate != null && BigDecimal(custom) * BigDecimal(1200) <= BigDecimal(principal) * rate -> R.string.err_loan_payment_small
                 step == 3 && book.account(draft.accountID) == null -> R.string.err_account
                 else -> null
             }
         },
         onSave = {
             container.store.save(
-                draft.copy(name = draft.name.trim(), principal = principal, annualRate = rate ?: BigDecimal.ZERO, termMonths = term, customPayment = custom, handled = paid),
+                draft.copy(name = draft.name.trim(), lender = draft.lender.trim(), principal = principal, annualRate = rate ?: BigDecimal.ZERO, termMonths = term, customPayment = custom, handled = paid),
                 creditToAccount = credit,
             )
             onClose()
@@ -624,7 +619,10 @@ fun LoanWizard(onClose: () -> Unit) {
                         termText = if (ownTerm) "" else termOptions[it].toString()
                     }
                     if (ownTerm) TextFieldRow(termText, { termText = it.filter(Char::isDigit).take(3) }, stringResource(R.string.loan_term), numeric = true, autoFocus = true)
-                    PillSegments(listOf(stringResource(R.string.wz_equal), stringResource(R.string.wz_declining)), draft.scheme.ordinal) { draft = draft.copy(scheme = LoanScheme.entries[it]) }
+                    SegmentedChoice(
+                        listOf(LoanScheme.Annuity to stringResource(R.string.wz_equal), LoanScheme.Differentiated to stringResource(R.string.wz_declining)),
+                        draft.scheme, { draft = draft.copy(scheme = it) }, label = stringResource(R.string.loan_scheme),
+                    )
                     if (payment > 0) {
                         val total = schedule.sumOf { it.payment }
                         ResultCard(
@@ -668,9 +666,9 @@ fun LoanWizard(onClose: () -> Unit) {
 /** «Уже выплачено платежей: N» с кнопками «меньше» и «больше». */
 @Composable
 internal fun PaidPaymentsRow(paid: Int, term: Int, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.loan_paid_count, paid), Modifier.weight(1f))
-        TextButton(onClick = { onChange((paid - 1).coerceAtLeast(0)) }) { Icon(Glyphs.Minus, contentDescription = stringResource(R.string.remove)) }
-        TextButton(onClick = { onChange((paid + 1).coerceAtMost(maxOf(1, term))) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
-    }
+    PlanStepper(
+        stringResource(R.string.loan_paid_count, paid),
+        { onChange((paid - 1).coerceAtLeast(0)) },
+        { onChange((paid + 1).coerceAtMost(maxOf(1, term))) },
+    )
 }

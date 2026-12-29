@@ -13,11 +13,11 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,8 +70,8 @@ fun PeriodBar(
     val atNow = period.mode == PeriodMode.All || (end > Instant.now() && (latest == null || latest < end))
 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        IconButton(modifier = Modifier.clip(CircleShape).background(c.card).border(BorderStroke(1.dp, c.stroke), CircleShape), onClick = { onChange(period.shifted(-1, calendar)) }, enabled = period.mode != PeriodMode.All) {
-            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Left, contentDescription = stringResource(R.string.period_previous), modifier = Modifier.alpha(if (period.mode == PeriodMode.All) 0.3f else 1f))
+        CircleButton(com.azizov.hamyon.ui.format.Glyphs.Left, stringResource(R.string.period_previous), enabled = period.mode != PeriodMode.All) {
+            onChange(period.shifted(-1, calendar))
         }
         Row(
             Modifier
@@ -83,7 +83,7 @@ fun PeriodBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(periodTitle(context, period), fontWeight = FontWeight.SemiBold)
-            Text("  ▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Down, contentDescription = null, tint = c.note, modifier = Modifier.padding(start = 6.dp).size(16.dp))
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 PeriodMode.entries.filter { it != PeriodMode.Custom }.forEach { mode ->
                     DropdownMenuItem(
@@ -100,8 +100,8 @@ fun PeriodBar(
                 }
             }
         }
-        IconButton(modifier = Modifier.clip(CircleShape).background(c.card).border(BorderStroke(1.dp, c.stroke), CircleShape), onClick = { onChange(period.shifted(1, calendar)) }, enabled = !atNow) {
-            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Right, contentDescription = stringResource(R.string.period_next), modifier = Modifier.alpha(if (atNow) 0.3f else 1f))
+        CircleButton(com.azizov.hamyon.ui.format.Glyphs.Right, stringResource(R.string.period_next), enabled = !atNow) {
+            onChange(period.shifted(1, calendar))
         }
     }
 
@@ -127,4 +127,19 @@ fun PeriodBar(
             dismissButton = { TextButton(onClick = { choosingDates = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DateRangePicker(state = state, modifier = Modifier.padding(bottom = 8.dp)) }
     }
+}
+
+/** Круглая кнопка со значком, как `CircleIconButton` на iPhone. Выключенная бледнеет. */
+@Composable
+fun CircleButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(44.dp)
+            .alpha(if (enabled) 1f else 0.3f)
+            .clip(CircleShape)
+            .background(c.card)
+            .border(BorderStroke(1.dp, c.stroke), CircleShape)
+            .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { androidx.compose.material3.Icon(icon, contentDescription = label) }
 }

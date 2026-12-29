@@ -29,6 +29,7 @@ import com.azizov.hamyon.HamyonApp
 import com.azizov.hamyon.R
 import com.azizov.hamyon.data.SettingsRepository
 import com.azizov.hamyon.logic.Book
+import com.azizov.hamyon.logic.Language
 import com.azizov.hamyon.logic.Notice
 import com.azizov.hamyon.logic.NoticeKind
 import com.azizov.hamyon.logic.NoticeTarget
@@ -184,6 +185,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val book = container.store.current
         if (!book.isSetUp) return Result.success()
         val settings = SettingsRepository.load(context)
+        // Процесс мог подняться только ради этой проверки: язык берётся из настроек.
+        Language.current = AppLocale.resolve(context, settings.language)
         val inbox = container.inbox
         val before = inbox.list.map { it.id }.toSet()
         inbox.sync(book, Instant.now(), settings.remindPayments, settings.remindDebts, settings.remindLoans)

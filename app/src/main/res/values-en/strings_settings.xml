@@ -49,16 +49,16 @@
     <string name="unlock_button">Open</string>
     <string name="unlock_prompt">Open the app</string>
 
-    <string name="reminders_payments">Scheduled payments: the day before and on the day</string>
+    <string name="reminders_payments">Scheduled payments: day before at 10:00 and same day at 9:00</string>
     <string name="reminders_debts">Debt due dates: day before and same day</string>
     <string name="reminders_loans">Loan payments: day before and same day</string>
     <string name="reminders_budgets">Budgets: at the threshold and when over</string>
     <string name="notifications_configure">Set up notifications</string>
     <string name="notifications_empty_title">Nothing yet</string>
-    <string name="notifications_empty_message">Reminders will appear here at the set day and time.</string>
+    <string name="notifications_empty_message">Reminders will appear here on the set day and time. Swipe left to remove.</string>
     <string name="notifications_clear">Clear</string>
     <string name="notif_channel">Reminders</string>
-    <string name="notif_permission">To receive reminders, allow notifications.</string>
+    <string name="notif_permission">Notifications for Finance are turned off in system settings. Allow them so reminders can arrive.</string>
     <string name="notif_allow">Allow</string>
     <string name="notice_payment_before">Tomorrow: %1$s</string>
     <string name="notice_payment_day">Today: %1$s</string>
@@ -107,7 +107,7 @@
     <string name="check_account">Check the account</string>
     <string name="err_account_name">Enter an account name.</string>
     <string name="err_account_balance">Starting balance is invalid.</string>
-    <string name="accounts_reorder_hint">Touch and hold the row, then drag it to change the order on the home screen.</string>
+    <string name="accounts_reorder_hint">Drag to change the order on Home.</string>
     <string name="accounts_archive">Archive</string>
     <string name="out_of_stats">not in statistics</string>
 
@@ -123,7 +123,7 @@
     <string name="currency_base">Main</string>
     <string name="currency_base_footer">Total balance, statistics and budgets are counted in the main currency.</string>
     <string name="currency_others">Other currencies</string>
-    <string name="currency_others_footer">The rate is entered by hand: how much main currency one unit costs.</string>
+    <string name="currency_others_footer">The rate is how much main currency one unit costs.</string>
     <string name="currency_add">Add currency</string>
     <string name="currency_rate_hint">Rate</string>
     <string name="currency_make_base">Make main currency</string>
@@ -149,10 +149,8 @@
     <string name="label_delete">Delete tag</string>
     <string name="template_new">New template</string>
     <string name="template_edit">Template</string>
-    <string name="template_delete">Delete template</string>
     <string name="template_empty_title">No templates</string>
-    <string name="template_empty_message">A template fills in a record with one tap: for example, “Coffee in the morning”.</string>
-    <string name="err_template_name">Enter a template name.</string>
+    <string name="template_empty_message">A template fills in a transaction for you: morning coffee, fare, lunch. Pick it in the new transaction form.</string>
 
     <string name="data_records_count">Transactions</string>
     <string name="data_accounts_count">Accounts</string>
@@ -176,11 +174,9 @@
     <string name="data_reset">Erase data…</string>
     <string name="data_reset_footer">You can erase everything or just one month\'s transactions. Save a backup first.</string>
     <string name="data_reset_title">Erase data</string>
-    <string name="data_reset_message">What should be erased? This can\'t be undone.</string>
+    <string name="data_reset_message">“Erase everything” deletes accounts, transactions, budgets, goals and debts, and the app starts from scratch. This cannot be undone.</string>
     <string name="data_reset_month">Choose month…</string>
     <string name="data_reset_all">Erase everything</string>
-    <string name="data_reset_all_title">Erase all data?</string>
-    <string name="data_reset_all_message">Accounts, transactions, budgets, goals and debts will be deleted, and the app will start from the first setup.</string>
     <string name="data_reset_month_title">Erase transactions for %1$s?</string>
     <string name="data_reset_month_message">Only this month\'s transactions will be deleted. Accounts and everything else will stay.</string>
     <string name="data_reset_records">Erase transactions</string>
@@ -194,13 +190,13 @@
     <string name="data_snapshot_unreadable">Couldn\'t read this backup.</string>
     <string name="data_saved">File saved.</string>
     <string name="data_save_failed">Couldn\'t save: %1$s</string>
-    <string name="data_pick_month">Month</string>
+    <string name="data_pick_month">Which month to erase</string>
     <string name="about_version">Version</string>
     <string name="about_data">Data</string>
     <string name="about_data_value">only on this device and in your Google Drive</string>
-    <string name="about_ads">Ads and analytics</string>
-    <string name="about_ads_value">none</string>
-    <string name="about_footer">The app tracks personal finances without banks or ads. A backup can be saved in Settings → Data.</string>
+    <string name="about_ads">Account and ads</string>
+    <string name="about_ads_value">not needed</string>
+    <string name="about_footer">Finance keeps track of your personal finances without connecting to banks. You can save a backup in Settings → Data.</string>
     <string name="widgets_title">Home</string>
     <string name="stats_rotate">Rotate screen</string>
     <string name="rates_update_all">Update rates online</string>
@@ -216,4 +212,22 @@
     <string name="rates_enter_manually">Enter rate manually</string>
     <string name="rates_currency_missing">Currency %1$s isn\'t among your currencies yet, and without a rate the amount can\'t be converted.</string>
     <string name="err_currency_missing">First add the currency %1$s and its rate.</string>
+    <string name="settings_plus_on">Active</string>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_footer">Reminders come from the device itself, no internet or account needed. You can turn off the reminder for each payment in its form.</string>
+    <string name="about_guide">Show tour again</string>
+    <string name="categories_kind">Type</string>
+    <string name="labels_manage_footer">Tags group transactions across categories: “Vacation 2026”, “Work”, “For mom”.</string>
+    <string name="template_create">Create template</string>
+    <string name="template_actions">Actions</string>
+    <string name="template_record">Use template</string>
+    <string name="template_name">Template name</string>
+    <string name="template_amount">Amount (can be left empty)</string>
+    <string name="template_any_account">Any</string>
+    <string name="template_pick_category">Choose a category.</string>
+    <string name="template_check">Check the template</string>
+    <string name="rates_one">Rate as of %1$s. Tap “Save”.</string>
+    <string name="data_pick_month_header">Month and its number of transactions</string>
+    <string name="notifications_today">Today, %1$s</string>
+    <string name="notifications_tomorrow">Tomorrow, %1$s</string>
 </resources>

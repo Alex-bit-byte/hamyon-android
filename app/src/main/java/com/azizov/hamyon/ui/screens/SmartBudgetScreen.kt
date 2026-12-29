@@ -1,7 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
-import com.azizov.hamyon.ui.components.changed
-import com.azizov.hamyon.ui.components.PillSegments
+import com.azizov.hamyon.ui.components.SegmentedChoice
+import com.azizov.hamyon.ui.components.AppSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,13 +46,17 @@ import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.bookState
 import com.azizov.hamyon.ui.components.AmountCell
 import com.azizov.hamyon.ui.components.AmountLine
-import com.azizov.hamyon.ui.components.ConfirmDialog
+import com.azizov.hamyon.ui.components.AppDialogSheet
+import com.azizov.hamyon.ui.components.DialogChoice
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import com.azizov.hamyon.ui.components.EmptyHint
 import com.azizov.hamyon.ui.components.FooterText
 import com.azizov.hamyon.ui.components.FormScreen
 import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.IconBadge
-import com.azizov.hamyon.ui.components.ToggleRow
 import com.azizov.hamyon.ui.format.Glyphs
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.theme.HamyonTheme
@@ -101,17 +102,21 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
     FormScreen(
         stringResource(R.string.smart_screen_title), onBack,
         onSave = if (advice.items.isEmpty()) null else ({
-            if (chosen().isNotEmpty()) { if (removals().isEmpty()) apply() else confirming = true }
+            if (removals().isEmpty()) apply() else confirming = true
         }),
         saveLabel = stringResource(R.string.smart_create),
-        dirty = changed(typed, switched, kept, flipped),
+        canSave = chosen().isNotEmpty(),
+        dirty = false,
     ) {
         if (advice.items.isEmpty()) {
             FormSection { EmptyHint(stringResource(R.string.smart_empty_title), stringResource(R.string.smart_empty_message), "calendar.badge.clock") }
             return@FormScreen
         }
         val modes = listOf(BudgetMode.Usual to R.string.smart_mode_usual, BudgetMode.Thrifty to R.string.smart_mode_thrifty, BudgetMode.Strict to R.string.smart_mode_strict)
-        PillSegments(modes.map { stringResource(it.second) }, modes.indexOfFirst { it.first == mode }) { mode = modes[it].first; typed = emptyMap() }
+        SegmentedChoice(
+            modes.map { it.first to stringResource(it.second) }, mode, { mode = it; typed = emptyMap() },
+            label = stringResource(R.string.smart_mode_label),
+        )
         val hint = stringResource(when (mode) { BudgetMode.Usual -> R.string.smart_hint_usual; BudgetMode.Thrifty -> R.string.smart_hint_thrifty; BudgetMode.Strict -> R.string.smart_hint_strict })
         val basis = stringResource(when (advice.months) { 3 -> R.string.smart_basis_three; 2 -> R.string.smart_basis_two; else -> R.string.smart_basis_one })
         FooterText("$hint $basis")
@@ -171,7 +176,16 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
                 overlapping.forEach { old ->
                     val amount = fmt.money(old.budget.amount, book.baseCurrency)
                     val detail = if (old.whollyReplaced) amount else stringResource(R.string.smart_replace_partial, amount)
-                    ToggleRow(old.budget.name + " · " + detail, replaced(old), { kept = if (old.id in kept) kept - old.id else kept + old.id })
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(replaced(old), role = Role.Switch) { kept = if (old.id in kept) kept - old.id else kept + old.id }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(old.budget.name)
+                            Text(detail, fontSize = HamyonType.Caption, color = c.note)
+                        }
+                        AppSwitch(replaced(old), null)
+                    }
                 }
             }
             FooterText(stringResource(R.string.smart_replace_footer))
@@ -191,13 +205,11 @@ fun SmartBudgetScreen(onBack: () -> Unit) {
     }
 
     if (confirming) {
-        ConfirmDialog(
+        AppDialogSheet(
             stringResource(R.string.smart_confirm_title),
             stringResource(R.string.smart_confirm_message, removals().joinToString(", ") { it.name }),
-            stringResource(R.string.smart_confirm),
-            onConfirm = { confirming = false; apply() },
+            listOf(DialogChoice(stringResource(R.string.smart_confirm), Icons.Rounded.Autorenew) { apply() }),
             onDismiss = { confirming = false },
-            destructive = false,
         )
     }
 }

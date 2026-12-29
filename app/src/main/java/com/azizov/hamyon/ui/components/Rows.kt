@@ -354,7 +354,9 @@ fun SettingIcon(icon: String, tint: Color) = SettingIcon(IconCatalog.vector(icon
 
 @Composable
 fun SettingIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color) {
-    Box(Modifier.width(30.dp).height(30.dp), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+    // Цветной значок в скруглённой плашке своего бледного тона.
+    val back = tint.copy(alpha = if (HamyonTheme.colors.dark) 0.22f else 0.12f)
+    Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(back), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
     }
 }

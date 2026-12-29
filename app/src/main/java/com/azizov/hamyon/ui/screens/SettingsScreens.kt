@@ -260,20 +260,20 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
             FormSection {
                 Item(stringResource(R.string.settings_general), "slider.horizontal.3", tagColor(1), route = "settings/general")
-                Item(stringResource(R.string.settings_home), "rectangle.3.group.fill", tagColor(2), stringResource(R.string.settings_widgets), "widgets")
+                Item(stringResource(R.string.settings_home), "square.grid.2x2.fill", tagColor(2), stringResource(R.string.settings_widgets), "widgets")
                 Item(stringResource(R.string.language_title), "globe", tagColor(4), settings.let { Spoken.current }.title, "settings/language")
                 Item(stringResource(R.string.settings_theme), "paintpalette.fill", c.accent, colorTitle(settings.themeColor), "settings/theme")
-                Item(stringResource(R.string.quick_access), "hand.tap.fill", tagColor(2), route = "settings/quick")
+                Item(stringResource(R.string.quick_access), "bolt.fill", tagColor(4), route = "settings/quick")
             }
             FormSection {
                 Item(stringResource(R.string.settings_accounts), "wallet.bifold.fill", tagColor(0), book.accounts.size.toString(), "settings/accounts")
-                Item(stringResource(R.string.settings_currencies), "dollarsign.arrow.circlepath", tagColor(4), book.baseCurrency, "settings/currencies")
+                Item(stringResource(R.string.settings_currencies), "banknote.fill", tagColor(4), book.baseCurrency, "settings/currencies")
                 Item(stringResource(R.string.settings_categories), "square.grid.2x2.fill", tagColor(1), book.categories.count { it.parentID == null }.toString(), "settings/categories")
                 Item(stringResource(R.string.settings_labels), "tag.fill", tagColor(3), book.labels.size.takeIf { it > 0 }?.toString(), "settings/labels")
                 Item(stringResource(R.string.settings_templates), "doc.on.doc.fill", tagColor(6), book.templates.size.takeIf { it > 0 }?.toString(), "settings/templates")
             }
             FormSection {
-                Item(stringResource(R.string.settings_reminders), "bell.badge.fill", tagColor(5), if (remindersOn == 0) stringResource(R.string.reminders_off) else stringResource(R.string.reminders_count, remindersOn), "settings/reminders")
+                Item(stringResource(R.string.settings_reminders), "bell.fill", tagColor(5), if (remindersOn == 0) stringResource(R.string.reminders_off) else stringResource(R.string.reminders_count, remindersOn), "settings/reminders")
                 // Только на Android: записи из сообщений банка.
                 Item(stringResource(R.string.settings_bank), "creditcard.fill", tagColor(0), if (settings.bankReadEnabled) on else off, "settings/bank")
                 Item(stringResource(R.string.settings_security), "lock.fill", tagColor(7), if (settings.requireUnlock) on else off, "settings/security")

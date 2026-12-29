@@ -416,7 +416,7 @@ private fun Extras(vm: RecordFormViewModel, book: Book, onLabels: () -> Unit) {
         if (vm.suggestion != null && !vm.suggestion.dateFromText) {
             Text(stringResource(R.string.bank_date_hint), fontSize = HamyonType.Label, color = HamyonTheme.colors.loan, modifier = Modifier.padding(vertical = 8.dp))
         }
-        DetailsRows(vm, book, onLabels)
+        DetailsRows(vm, book, verticalChevron = true, onLabels = onLabels)
     }
     // Фото видно сразу, не открывая подробности.
     PhotoSection(vm, inline = true)

@@ -224,20 +224,32 @@ class SettingsRepository(private val context: Context, private val scope: Corout
     /** Null, пока настройки читаются с диска. */
     val settings: StateFlow<Settings?> = state.asStateFlow()
 
+    private val lock = Any()
     val current: Settings get() = state.value ?: Settings()
 
     init {
-        scope.launch { state.value = load(context) }
+        scope.launch {
+            val saved = load(context)
+            // Изменить настройки могли раньше, чем они прочитались отсюда: то изменение новее.
+            synchronized(lock) { if (state.value == null) state.value = saved }
+        }
     }
 
-    /** Меняет настройки: сразу в памяти, потом на диск. */
+    /**
+     * Меняет настройки: сразу в памяти, потом на диск. Изменения с разных потоков идут по одному, иначе одно
+     * затёрло бы другое. Пока настройки не прочитаны, сначала читает их: менять значения по умолчанию нельзя.
+     */
     fun update(change: (Settings) -> Settings) {
-        val next = change(current)
-        // До публикации настроек: экран перерисовывается по ним и читает уже новый язык.
-        Language.current = AppLocale.resolve(context, next.language)
-        state.value = next
+        synchronized(lock) {
+            val next = change(state.value ?: kotlinx.coroutines.runBlocking { load(context) })
+            // До публикации настроек: экран перерисовывается по ним и читает уже новый язык.
+            Language.current = AppLocale.resolve(context, next.language)
+            state.value = next
+        }
         scope.launch {
             context.dataStore.edit { p ->
+                // Пишется то, что в памяти сейчас: записи могут идти не в том порядке, в каком были изменения.
+                val next = current
                 p[Keys.decimals] = next.showDecimals
                 p[Keys.statsPeriod] = next.statisticsPeriod.name
                 p[Keys.recordsPeriod] = next.recordsPeriod.name

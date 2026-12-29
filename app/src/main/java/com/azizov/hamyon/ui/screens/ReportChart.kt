@@ -37,6 +37,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.AppCalendar
 import com.azizov.hamyon.logic.FlowPoint
@@ -85,9 +86,9 @@ internal fun IncomeExpenseCard(points: List<FlowPoint>, period: Period, currency
             val domain = points.last().start.epochSecond - first + unit
             val scrolls = domain > visible + 1
             FlowChart(points, byMonth, period.mode == PeriodMode.Week, visible, unit, maxOf(domain, visible))
-            if (scrolls) Text(stringResource(R.string.stats_swipe_chart), fontSize = HamyonType.Label, color = c.note)
+            if (scrolls) Text(stringResource(R.string.stats_swipe_chart), fontSize = HamyonType.Caption, color = c.note)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.overview_total), Modifier.weight(1f), color = c.note, fontSize = HamyonType.Body)
+                Text(stringResource(R.string.overview_total), Modifier.weight(1f), color = c.note, fontSize = 15.sp)
                 DirectedMoney(points.sumOf { it.income }, currency, RecordType.Income)
                 Text("·", color = c.mute)
                 DirectedMoney(points.sumOf { it.expense }, currency, RecordType.Expense)
@@ -100,7 +101,7 @@ internal fun IncomeExpenseCard(points: List<FlowPoint>, period: Period, currency
 private fun Legend(title: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(title, fontSize = HamyonType.Label, color = HamyonTheme.colors.note)
+        Text(title, fontSize = HamyonType.Caption, color = HamyonTheme.colors.note)
     }
 }
 

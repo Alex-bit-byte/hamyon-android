@@ -83,7 +83,7 @@ fun PeriodBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(periodTitle(context, period), fontWeight = FontWeight.SemiBold)
-            Text("  ▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Down, contentDescription = null, tint = c.note, modifier = Modifier.padding(start = 6.dp).size(16.dp))
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 PeriodMode.entries.filter { it != PeriodMode.Custom }.forEach { mode ->
                     DropdownMenuItem(

@@ -426,7 +426,7 @@ private fun ShareRow(share: CategoryShare, book: Book, onClick: () -> Unit) {
             }
             ProgressBar(share.share, tint)
         }
-        Text(percentText(share.share), Modifier.widthIn(min = 40.dp), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.note, textAlign = TextAlign.End, maxLines = 1)
+        Text(percentText(share.share), Modifier.widthIn(min = 40.dp), fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.note, textAlign = TextAlign.End, maxLines = 1)
         Icon(Glyphs.Right, contentDescription = null, tint = HamyonTheme.colors.mute.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
     }
 }
@@ -444,9 +444,9 @@ private fun ShareTile(share: CategoryShare, book: Book, modifier: Modifier, onCl
             BasicText(
                 LocalMoneyFormat.current.money(share.amount, book.baseCurrency),
                 style = LocalTextStyle.current.merge(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-                maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = HamyonType.Body),
+                maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp),
             )
-            Text(percentText(share.share), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = c.note)
+            Text(percentText(share.share), fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold, color = c.note)
         }
     }
 }
@@ -490,9 +490,9 @@ private fun ReportTable(title: String, rows: List<ReportRow>, type: RecordType, 
             rows.forEach { row ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     IconBadge(row.category?.icon ?: "questionmark", row.category?.let { tagColor(it.color) } ?: Color.Gray, 28.dp)
-                    Text(row.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = HamyonType.Body)
+                    Text(row.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
                     if (period.mode != PeriodMode.All) ChangeBadge(row.current, row.previous, growthIsGood = type == RecordType.Income)
-                    Text(LocalMoneyFormat.current.money(row.current, book.baseCurrency), Modifier.widthIn(min = 90.dp), fontSize = HamyonType.Body, textAlign = TextAlign.End, maxLines = 1)
+                    Text(LocalMoneyFormat.current.money(row.current, book.baseCurrency), Modifier.widthIn(min = 90.dp), fontSize = 15.sp, textAlign = TextAlign.End, maxLines = 1)
                 }
             }
         }

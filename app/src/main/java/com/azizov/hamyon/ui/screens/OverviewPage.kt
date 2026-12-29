@@ -79,7 +79,9 @@ private fun OverviewState.months(book: Book, ids: Set<Id>?): List<OverviewMonth>
 fun OverviewScroll(list: LazyListState, state: OverviewState, book: Book, ids: Set<Id>?, table: Boolean) {
     LaunchedEffect(state.year, table) {
         val now = Instant.now()
-        if (table || state.year != AppCalendar.current.year(now)) return@LaunchedEffect
+        // Таблица после поворота начинается сверху: место в списке карточек ей не подходит.
+        if (table) { list.scrollToItem(0); return@LaunchedEffect }
+        if (state.year != AppCalendar.current.year(now)) return@LaunchedEffect
         val month = state.months(book, ids).indexOfLast { it.start <= now }
         // Нулевой элемент списка — выбор года.
         if (month >= 0) list.scrollToItem(month + 1)

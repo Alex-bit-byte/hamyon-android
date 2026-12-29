@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">Balance and keypad</string>
-    <string name="widget_description">Total balance, month chart and calculator</string>
+    <string name="widget_description">Balance and keypad</string>
     <string name="widget_expense">↗ Expense</string>
     <string name="widget_income">↙ Income</string>
     <string name="widget_eye">Hide or show amounts</string>
@@ -12,17 +12,17 @@
     <string name="widget_trend_name">Balance and chart</string>
     <string name="widget_trend_description">Total balance and month chart</string>
     <string name="widget_quick_name">Quick add</string>
-    <string name="widget_quick_description">Expense, income, transfer and debt</string>
+    <string name="widget_quick_description">Four buttons: expense, income, transfer, debt.</string>
     <string name="widget_today_name">Today</string>
     <string name="widget_today_description">How much was spent today and the “Expense” button</string>
     <string name="widget_forecast_name">Forecast</string>
     <string name="widget_forecast_description">Balance left by month end and how much you can save</string>
     <string name="widget_payments_name">Payments</string>
-    <string name="widget_payments_description">Upcoming payments and loans</string>
+    <string name="widget_payments_description">What you need to pay soon.</string>
     <string name="widget_budgets_name">Budgets</string>
-    <string name="widget_budgets_description">What\'s left in your budgets</string>
+    <string name="widget_budgets_description">What\'s left in your budgets.</string>
     <string name="widget_add_name">“+” button</string>
-    <string name="widget_add_description">New expense</string>
+    <string name="widget_add_description">One “+” button: opens a new expense.</string>
     <string name="widget_today">Spent today</string>
     <plurals name="widget_records">
         <item quantity="one">%d transaction</item>

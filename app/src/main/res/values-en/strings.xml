@@ -125,7 +125,4 @@
     <string name="wizard_to_which_account">To account</string>
     <string name="wizard_where">To</string>
     <string name="plus_unit_mb">MB</string>
-    <string name="discard_title">Leave without saving?</string>
-    <string name="discard_message">What you entered won\'t be saved.</string>
-    <string name="discard_confirm">Don\'t save</string>
 </resources>

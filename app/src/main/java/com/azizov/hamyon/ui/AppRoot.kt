@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -138,10 +139,22 @@ fun AppRoot() {
             } else {
                 val book by bookState()
                 val blocked = container.store.blocked
+                // Стрелка «Назад» с выбора валюты возвращает на ту страницу вступления, с которой ушли.
+                var replayingIntro by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                var introPage by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+                LaunchedEffect(book.isSetUp) { if (book.isSetUp) replayingIntro = false }
                 when {
                     blocked != null -> DataBlockedScreen(blocked)
-                    !book.isSetUp && !settings.introSeen -> com.azizov.hamyon.ui.screens.IntroScreen { container.settings.update { it.copy(introSeen = true) } }
-                    !book.isSetUp -> OnboardingScreen()
+                    // Первый запуск: вступление, выбор валюты, предложение напоминаний (и после копии или входа).
+                    !book.isSetUp && (!settings.introSeen || replayingIntro) -> com.azizov.hamyon.ui.screens.IntroScreen(
+                        start = introPage.takeIf { replayingIntro },
+                    ) { page ->
+                        introPage = page
+                        replayingIntro = false
+                        container.settings.update { it.copy(introSeen = true) }
+                    }
+                    !book.isSetUp -> OnboardingScreen(onBack = { replayingIntro = true })
+                    settings.remindersOffered == false -> com.azizov.hamyon.ui.screens.ReminderOfferScreen()
                     else -> Box(Modifier.fillMaxSize()) {
                         MainNavigation()
                         val locked by container.locked.collectAsStateWithLifecycle()

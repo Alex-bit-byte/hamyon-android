@@ -10,7 +10,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.azizov.hamyon"
+        // -PidSuffix=.proba ставит проверочную сборку рядом с обычной, со своими данными.
+        applicationId = "com.azizov.hamyon" + (providers.gradleProperty("idSuffix").orNull ?: "")
         minSdk = 26
         targetSdk = 36
         versionCode = 5

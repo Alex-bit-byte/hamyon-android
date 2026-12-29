@@ -35,10 +35,13 @@ data class Settings(
     val appearance: AppearanceMode = AppearanceMode.System,
     /** «Скрыть суммы»: все суммы на экране — точки. */
     val hideAmounts: Boolean = false,
-    val remindPayments: Boolean = true,
+    /** Напоминания выключены, пока пользователь не согласится (предложение после выбора валюты). */
+    val remindPayments: Boolean = false,
     val remindDebts: Boolean = false,
     val remindBudgets: Boolean = false,
-    val remindLoans: Boolean = true,
+    val remindLoans: Boolean = false,
+    /** Ответил ли пользователь на предложение уведомлений; null — сборка с предложением ещё не запускалась (см. [settleReminders]). */
+    val remindersOffered: Boolean? = null,
     /** В сборках для проверки: подписка включена переключателем. */
     val debugPlus: Boolean = false,
     /** Приветственные страницы уже показаны; после «Стереть всё» показываются снова. */
@@ -67,7 +70,39 @@ data class Settings(
     val syncAccount: String = "",
     /** Кнопки быстрого доступа через запятую (см. QuickActions); пусто — рекомендуемые. */
     val quickActions: String = "",
-)
+    /** Язык интерфейса («ru», «en»); пусто — ещё не выбран, берётся по языкам телефона. */
+    val language: String = "",
+    /** Страницы карусели на главной по порядку (имена `HomeChart`); null — обычный набор. */
+    val homeCharts: List<String>? = null,
+    /** «К концу месяца» уже добавлена в набор, сохранённый до её появления. */
+    val forecastPageAdded: Boolean = false,
+    /** Страница карусели, на которой остановились. */
+    val homeChart: String = "",
+    /** Счета на главной свёрнуты в плашку. */
+    val accountsFolded: Boolean = false,
+    /** Место блока «Частые траты» среди блоков главной; отрицательное — блок убран (как `frequentPlace` на iPhone). */
+    val frequentPlace: Int = 0,
+    /** Части гида и разовые подсказки, которые ещё предстоит показать (имена `GuideTour`, `GuideTip`). */
+    val guideTours: List<String> = emptyList(),
+    val guideTips: List<String> = emptyList(),
+) {
+    /**
+     * Первый запуск сборки с предложением уведомлений. Раньше платежи и кредиты напоминали сразу: у кого книга уже есть,
+     * всё остаётся как было и предложения нет; новый пользователь начинает с выключенных и увидит предложение.
+     */
+    fun settleReminders(isSetUp: Boolean): Settings = when {
+        remindersOffered != null -> this
+        isSetUp -> copy(remindersOffered = true)
+        else -> withoutReminders()
+    }
+
+    /** Как на новом телефоне: всё выключено, предложение впереди (и после «Стереть всё»). */
+    fun withoutReminders(): Settings =
+        copy(remindPayments = false, remindDebts = false, remindBudgets = false, remindLoans = false, remindersOffered = false)
+
+    fun withAllReminders(): Settings =
+        copy(remindPayments = true, remindDebts = true, remindBudgets = true, remindLoans = true)
+}
 
 private object Keys {
     val decimals = booleanPreferencesKey("showDecimals")
@@ -92,12 +127,21 @@ private object Keys {
     val bankZone = stringPreferencesKey("bankZone")
     val bankAutostart = booleanPreferencesKey("bankAutostartDone")
     val cardAccounts = stringPreferencesKey("cardAccounts")
-        val shoppingNames = stringPreferencesKey("shoppingNames")
+    val shoppingNames = stringPreferencesKey("shoppingNames")
     val purchased = booleanPreferencesKey("plusPurchased")
     val syncEnabled = booleanPreferencesKey("syncEnabled")
     val lastSync = androidx.datastore.preferences.core.longPreferencesKey("lastSyncAt")
     val syncAccount = stringPreferencesKey("syncAccount")
     val quickActions = stringPreferencesKey("quickActions")
+    val offered = booleanPreferencesKey("remindersOffered")
+    val language = stringPreferencesKey("language")
+    val homeCharts = stringPreferencesKey("homeCharts")
+    val forecastPage = booleanPreferencesKey("forecastPageAdded")
+    val homeChart = stringPreferencesKey("homeChart")
+    val accountsFolded = booleanPreferencesKey("accountsFolded")
+    val frequentPlace = androidx.datastore.preferences.core.intPreferencesKey("frequentPlace")
+    val guideTours = stringPreferencesKey("guideTours")
+    val guideTips = stringPreferencesKey("guideTips")
 }
 
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
@@ -107,6 +151,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
 
         private inline fun <reified E : Enum<E>> Preferences.enumOf(key: Preferences.Key<String>, default: E): E =
             this[key]?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+        private fun list(text: String): List<String> = text.split(",").filter { it.isNotEmpty() }
 
         private fun read(p: Preferences): Settings {
             val d = Settings()
@@ -121,10 +167,10 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 themeColor = p.enumOf(Keys.color, d.themeColor),
                 appearance = p.enumOf(Keys.appearance, d.appearance),
                 hideAmounts = p[Keys.hide] ?: d.hideAmounts,
-                remindPayments = p[Keys.remindPayments] ?: d.remindPayments,
+                remindPayments = p[Keys.remindPayments] ?: (p[Keys.offered] == null),
                 remindDebts = p[Keys.remindDebts] ?: d.remindDebts,
                 remindBudgets = p[Keys.remindBudgets] ?: d.remindBudgets,
-                remindLoans = p[Keys.remindLoans] ?: d.remindLoans,
+                remindLoans = p[Keys.remindLoans] ?: (p[Keys.offered] == null),
                 debugPlus = p[Keys.plus] ?: d.debugPlus,
                 introSeen = p[Keys.introSeen] ?: d.introSeen,
                 bankReadEnabled = p[Keys.bankRead] ?: d.bankReadEnabled,
@@ -139,6 +185,15 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 lastSyncAt = p[Keys.lastSync] ?: d.lastSyncAt,
                 syncAccount = p[Keys.syncAccount] ?: d.syncAccount,
                 quickActions = p[Keys.quickActions] ?: d.quickActions,
+                remindersOffered = p[Keys.offered],
+                language = p[Keys.language] ?: d.language,
+                homeCharts = p[Keys.homeCharts]?.let(::list),
+                forecastPageAdded = p[Keys.forecastPage] ?: d.forecastPageAdded,
+                homeChart = p[Keys.homeChart] ?: d.homeChart,
+                accountsFolded = p[Keys.accountsFolded] ?: d.accountsFolded,
+                frequentPlace = p[Keys.frequentPlace] ?: d.frequentPlace,
+                guideTours = p[Keys.guideTours]?.let(::list) ?: d.guideTours,
+                guideTips = p[Keys.guideTips]?.let(::list) ?: d.guideTips,
             )
         }
     }
@@ -182,12 +237,21 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.bankZone] = next.bankZone
                 p[Keys.bankAutostart] = next.bankAutostartDone
                 p[Keys.cardAccounts] = next.cardAccounts
-            p[Keys.shoppingNames] = next.shoppingNames.joinToString("\n")
+                p[Keys.shoppingNames] = next.shoppingNames.joinToString("\n")
                 p[Keys.purchased] = next.plusPurchased
                 p[Keys.syncEnabled] = next.syncEnabled
                 p[Keys.lastSync] = next.lastSyncAt
                 p[Keys.syncAccount] = next.syncAccount
                 p[Keys.quickActions] = next.quickActions
+                next.remindersOffered?.let { p[Keys.offered] = it }
+                p[Keys.language] = next.language
+                next.homeCharts?.let { p[Keys.homeCharts] = it.joinToString(",") } ?: p.remove(Keys.homeCharts)
+                p[Keys.forecastPage] = next.forecastPageAdded
+                p[Keys.homeChart] = next.homeChart
+                p[Keys.accountsFolded] = next.accountsFolded
+                p[Keys.frequentPlace] = next.frequentPlace
+                p[Keys.guideTours] = next.guideTours.joinToString(",")
+                p[Keys.guideTips] = next.guideTips.joinToString(",")
             }
         }
     }

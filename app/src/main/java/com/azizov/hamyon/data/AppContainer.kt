@@ -86,7 +86,9 @@ class AppContainer(context: Context) {
         }
         // Если синхронизация была включена, она продолжается после запуска.
         scope.launch {
-            val s = settings.settings.first { it != null }!!
+            settings.settings.first { it != null }
+            settings.update { it.settleReminders(store.current.isSetUp) }
+            val s = settings.current
             if (s.syncEnabled) {
                 sync.startWatching()
                 sync.silent()

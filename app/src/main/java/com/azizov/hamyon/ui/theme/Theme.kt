@@ -107,10 +107,11 @@ private val Manrope = androidx.compose.ui.text.font.FontFamily(
 )
 
 private val AppType = androidx.compose.material3.Typography().let { t ->
-    fun androidx.compose.ui.text.TextStyle.own() = copy(fontFamily = Manrope, fontFeatureSettings = "tnum", letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp))
+    // Насыщенность как на iPhone: обычный текст Medium, тоньше не бывает.
+    fun androidx.compose.ui.text.TextStyle.own() = copy(fontFamily = Manrope, fontWeight = maxOf(fontWeight ?: androidx.compose.ui.text.font.FontWeight.Medium, androidx.compose.ui.text.font.FontWeight.Medium), fontFeatureSettings = "tnum", letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp))
     androidx.compose.material3.Typography(
         t.displayLarge.own(), t.displayMedium.own(), t.displaySmall.own(), t.headlineLarge.own(), t.headlineMedium.own(), t.headlineSmall.own(),
-        t.titleLarge.own(), t.titleMedium.own(), t.titleSmall.own(), t.bodyLarge.own(), t.bodyMedium.own(), t.bodySmall.own(),
+        t.titleLarge.own(), t.titleMedium.own(), t.titleSmall.own(), t.bodyLarge.own().copy(fontSize = HamyonType.Body), t.bodyMedium.own(), t.bodySmall.own(),
         t.labelLarge.own(), t.labelMedium.own(), t.labelSmall.own(),
     )
 }

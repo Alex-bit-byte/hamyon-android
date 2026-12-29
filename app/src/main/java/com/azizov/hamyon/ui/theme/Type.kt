@@ -10,11 +10,11 @@ import androidx.compose.ui.unit.sp
  */
 object HamyonType {
     /** Самая мелкая подпись: «через 3 дня», время. */
-    val Caption = 11.sp
+    val Caption = 12.sp
     /** Подписи и подзаголовки строк. */
     val Label = 13.sp
-    /** Основной текст и названия в строках. */
-    val Body = 16.sp
+    /** Основной текст и названия в строках, как `body` на iPhone. */
+    val Body = 17.sp
     /** Заголовок раздела, крупное название. */
     val Heading = 18.sp
     /** Крупное значение в карточке. */

@@ -54,6 +54,8 @@ fun FittedSheet(
     title: String,
     onDismiss: () -> Unit,
     back: (() -> Unit)? = null,
+    /** Подпись кнопки слева, когда это не «Отмена». */
+    cancelTitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.(close: SheetClose) -> Unit,
 ) {
@@ -87,7 +89,7 @@ fun FittedSheet(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
             } else {
-                HeaderCapsule(stringResource(R.string.cancel), { close {} }, Modifier.align(Alignment.CenterStart))
+                HeaderCapsule(cancelTitle ?: stringResource(R.string.cancel), { close {} }, Modifier.align(Alignment.CenterStart))
             }
             Text(
                 title, Modifier.align(Alignment.Center).padding(horizontal = 92.dp), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold,

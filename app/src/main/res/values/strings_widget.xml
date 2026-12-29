@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">Баланс и калькулятор</string>
-    <string name="widget_description">Общий баланс, график месяца и калькулятор</string>
+    <string name="widget_description">Баланс и калькулятор</string>
     <string name="widget_expense">↗ Расход</string>
     <string name="widget_income">↙ Доход</string>
     <string name="widget_eye">Скрыть или показать суммы</string>
@@ -12,17 +12,17 @@
     <string name="widget_trend_name">Баланс и график</string>
     <string name="widget_trend_description">Общий баланс и график месяца</string>
     <string name="widget_quick_name">Быстрая запись</string>
-    <string name="widget_quick_description">Расход, доход, перевод и долг</string>
+    <string name="widget_quick_description">Четыре кнопки: расход, доход, перевод, долг.</string>
     <string name="widget_today_name">Сегодня</string>
     <string name="widget_today_description">Сколько потрачено за день и кнопка «Расход»</string>
     <string name="widget_forecast_name">Прогноз</string>
     <string name="widget_forecast_description">Остаток к концу месяца и сколько можно отложить</string>
     <string name="widget_payments_name">Платежи</string>
-    <string name="widget_payments_description">Ближайшие платежи и кредиты</string>
+    <string name="widget_payments_description">Что нужно заплатить в ближайшее время.</string>
     <string name="widget_budgets_name">Бюджеты</string>
-    <string name="widget_budgets_description">Сколько осталось по бюджетам</string>
+    <string name="widget_budgets_description">Сколько осталось в бюджетах.</string>
     <string name="widget_add_name">Кнопка «+»</string>
-    <string name="widget_add_description">Новый расход</string>
+    <string name="widget_add_description">Одна кнопка «+»: открывает запись расхода.</string>
     <string name="widget_today">Сегодня потрачено</string>
     <plurals name="widget_records">
         <item quantity="one">%d запись</item>
@@ -34,7 +34,7 @@
     <string name="widget_home_budgets">Бюджеты</string>
     <string name="widget_all">Все</string>
     <string name="widget_overdue">просрочен: %1$s</string>
-    <string name="widget_no_payments">Плановых платежей нет</string>
+    <string name="widget_no_payments">Платежей по графику нет</string>
     <string name="widget_no_budgets">Бюджетов нет</string>
     <string name="widget_budget_left">осталось %1$s</string>
     <string name="widget_budget_over">превышено на %1$s</string>

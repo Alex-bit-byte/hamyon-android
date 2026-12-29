@@ -49,16 +49,16 @@
     <string name="unlock_button">Открыть</string>
     <string name="unlock_prompt">Откройте приложение</string>
 
-    <string name="reminders_payments">Плановые платежи: накануне и в день</string>
+    <string name="reminders_payments">Плановые платежи: накануне в 10:00 и в день в 9:00</string>
     <string name="reminders_debts">Сроки долгов: накануне и в день</string>
     <string name="reminders_loans">Платежи по кредитам: накануне и в день</string>
     <string name="reminders_budgets">Бюджеты: при достижении порога и при перерасходе</string>
     <string name="notifications_configure">Настроить уведомления</string>
     <string name="notifications_empty_title">Пока ничего</string>
-    <string name="notifications_empty_message">Напоминания появятся здесь в назначенный день и время.</string>
+    <string name="notifications_empty_message">Напоминания появятся здесь в назначенный день и время. Смахните влево, чтобы убрать.</string>
     <string name="notifications_clear">Очистить</string>
     <string name="notif_channel">Напоминания</string>
-    <string name="notif_permission">Чтобы получать напоминания, разрешите уведомления.</string>
+    <string name="notif_permission">Уведомления для Finance запрещены в настройках системы. Разрешите их, чтобы напоминания приходили.</string>
     <string name="notif_allow">Разрешить</string>
     <string name="notice_payment_before">Завтра: %1$s</string>
     <string name="notice_payment_day">Сегодня: %1$s</string>
@@ -107,7 +107,7 @@
     <string name="check_account">Проверьте счёт</string>
     <string name="err_account_name">Введите название счёта.</string>
     <string name="err_account_balance">Начальный баланс введён неверно.</string>
-    <string name="accounts_reorder_hint">Удерживайте строку и перетащите, чтобы поменять порядок на главной.</string>
+    <string name="accounts_reorder_hint">Перетащите, чтобы поменять порядок на главной.</string>
     <string name="accounts_archive">Архив</string>
     <string name="out_of_stats">вне статистики</string>
 
@@ -123,7 +123,7 @@
     <string name="currency_base">Основная</string>
     <string name="currency_base_footer">Общий баланс, статистика и бюджеты считаются в основной валюте.</string>
     <string name="currency_others">Другие валюты</string>
-    <string name="currency_others_footer">Курс вводится вручную: сколько основной валюты стоит одна единица.</string>
+    <string name="currency_others_footer">Курс — сколько основной валюты стоит одна единица.</string>
     <string name="currency_add">Добавить валюту</string>
     <string name="currency_rate_hint">Курс</string>
     <string name="currency_make_base">Сделать основной валютой</string>
@@ -149,15 +149,13 @@
     <string name="label_delete">Удалить метку</string>
     <string name="template_new">Новый шаблон</string>
     <string name="template_edit">Шаблон</string>
-    <string name="template_delete">Удалить шаблон</string>
     <string name="template_empty_title">Шаблонов нет</string>
-    <string name="template_empty_message">Шаблон заполняет запись одним нажатием: например, «Кофе по утрам».</string>
-    <string name="err_template_name">Введите название шаблона.</string>
+    <string name="template_empty_message">Шаблон заполняет запись за вас: кофе каждое утро, проезд, обед. Выбирается в форме новой записи.</string>
 
     <string name="data_records_count">Записей</string>
     <string name="data_accounts_count">Счетов</string>
     <string name="data_kept">Хранятся</string>
-    <string name="data_kept_value">на этом устройстве</string>
+    <string name="data_kept_value">только на этом устройстве</string>
     <string name="data_backup">Резервная копия</string>
     <string name="data_backup_save">Сохранить резервную копию…</string>
     <string name="data_backup_load">Загрузить копию…</string>
@@ -176,11 +174,9 @@
     <string name="data_reset">Сброс данных…</string>
     <string name="data_reset_footer">Можно стереть всё или только записи одного месяца. Сначала лучше сохранить резервную копию.</string>
     <string name="data_reset_title">Сброс данных</string>
-    <string name="data_reset_message">Что стереть? Это нельзя отменить.</string>
+    <string name="data_reset_message">„Стереть всё“ удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить.</string>
     <string name="data_reset_month">Выбрать месяц…</string>
     <string name="data_reset_all">Стереть всё</string>
-    <string name="data_reset_all_title">Стереть все данные?</string>
-    <string name="data_reset_all_message">Счета, записи, бюджеты, цели и долги удалятся, приложение начнётся с первой настройки.</string>
     <string name="data_reset_month_title">Стереть записи за %1$s?</string>
     <string name="data_reset_month_message">Удалятся только записи этого месяца. Счета и остальное останется.</string>
     <string name="data_reset_records">Стереть записи</string>
@@ -194,13 +190,13 @@
     <string name="data_snapshot_unreadable">Эту копию не удалось прочитать.</string>
     <string name="data_saved">Файл сохранён.</string>
     <string name="data_save_failed">Не удалось сохранить: %1$s</string>
-    <string name="data_pick_month">Месяц</string>
+    <string name="data_pick_month">Какой месяц стереть</string>
     <string name="about_version">Версия</string>
     <string name="about_data">Данные</string>
     <string name="about_data_value">только на этом устройстве и в вашем Google Диске</string>
-    <string name="about_ads">Реклама и аналитика</string>
-    <string name="about_ads_value">нет</string>
-    <string name="about_footer">Приложение ведёт учёт личных финансов без банков и рекламы. Резервную копию можно сохранить в Настройки → Данные.</string>
+    <string name="about_ads">Аккаунт и реклама</string>
+    <string name="about_ads_value">не нужны</string>
+    <string name="about_footer">Finance ведёт учёт личных финансов без подключения к банкам. Резервную копию можно сохранить в Настройки → Данные.</string>
     <string name="widgets_title">Главная</string>
     <string name="stats_rotate">Повернуть экран</string>
     <string name="rates_update_all">Обновить курсы из интернета</string>
@@ -216,4 +212,22 @@
     <string name="rates_enter_manually">Ввести курс вручную</string>
     <string name="rates_currency_missing">Валюты %1$s ещё нет среди ваших валют, а без курса сумму не пересчитать.</string>
     <string name="err_currency_missing">Сначала добавьте валюту %1$s и её курс.</string>
+    <string name="settings_plus_on">Подключён</string>
+    <string name="reminders_title">Напоминания</string>
+    <string name="reminders_footer">Напоминания приходят от самого устройства, интернет и аккаунт не нужны. У каждого платежа напоминание можно выключить в его форме.</string>
+    <string name="about_guide">Показать гид снова</string>
+    <string name="categories_kind">Вид</string>
+    <string name="labels_manage_footer">Метки группируют записи поперёк категорий: «Отпуск 2026», «Работа», «Для мамы».</string>
+    <string name="template_create">Создать шаблон</string>
+    <string name="template_actions">Действия</string>
+    <string name="template_record">Записать по шаблону</string>
+    <string name="template_name">Название шаблона</string>
+    <string name="template_amount">Сумма (можно оставить пустой)</string>
+    <string name="template_any_account">Любой</string>
+    <string name="template_pick_category">Выберите категорию.</string>
+    <string name="template_check">Проверьте шаблон</string>
+    <string name="rates_one">Курс на %1$s. Нажмите «Сохранить».</string>
+    <string name="data_pick_month_header">Месяц и число записей в нём</string>
+    <string name="notifications_today">Сегодня, %1$s</string>
+    <string name="notifications_tomorrow">Завтра, %1$s</string>
 </resources>

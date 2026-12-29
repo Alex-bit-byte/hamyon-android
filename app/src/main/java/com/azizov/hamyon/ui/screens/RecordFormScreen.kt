@@ -8,6 +8,18 @@ import com.azizov.hamyon.logic.PaymentKind
 import com.azizov.hamyon.logic.PaymentSuggestion
 import com.azizov.hamyon.ui.components.dismissInputOnTap
 import com.azizov.hamyon.ui.components.guardBack
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.azizov.hamyon.ui.components.AppDialogSheet
+import com.azizov.hamyon.ui.components.DateTimePills
+import com.azizov.hamyon.ui.components.DialogChoice
+import com.azizov.hamyon.ui.components.FormTextField
+import com.azizov.hamyon.ui.components.HeaderCapsule
+import com.azizov.hamyon.ui.components.MessageDialog
+import com.azizov.hamyon.ui.components.SegmentedChoice
+import com.azizov.hamyon.ui.format.IconCatalog
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -15,12 +27,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import com.azizov.hamyon.ui.format.Glyphs
 import androidx.compose.material3.Icon
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,18 +44,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -59,8 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -69,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -101,9 +98,6 @@ import com.azizov.hamyon.logic.topCategories
 import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
 import com.azizov.hamyon.ui.bookState
-import com.azizov.hamyon.ui.components.AccountBadge
-import com.azizov.hamyon.ui.components.Card
-import com.azizov.hamyon.ui.components.DateTimeRows
 import com.azizov.hamyon.ui.components.DropdownRow
 import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.IconBadge
@@ -173,7 +167,7 @@ class RecordFormViewModel(
     val suggestion: PaymentSuggestion? = null,
     /** Карты, уже привязанные к счетам (из настроек). */
     cardAccounts: Map<String, Id> = emptyMap(),
-    /** Сумма, уже набранная в калькуляторе виджета. */
+    /** Сумма, уже набранная в калькуляторе виджета или посчитанная по списку покупок. */
     startAmount: String = "",
     /** Список покупок, из которого записывают расход: после записи купленное из него уходит. */
     val shoppingId: Id? = null,
@@ -185,13 +179,39 @@ class RecordFormViewModel(
         accountID = accountId ?: store.current.sortedAccounts().firstOrNull()?.id ?: UUID.randomUUID(),
         date = Instant.now(),
     )
-    var draft by mutableStateOf(original)
-    var amountText by mutableStateOf(suggestion?.takeIf { fromSuggestion != null }?.let { Money.editable(it.amount) } ?: Money.editable(original.originalAmount ?: original.amount).ifEmpty { Money.sanitize(startAmount) })
+    private val book: Book get() = store.current
+
+    private var draftState by mutableStateOf(original)
+    private var amountState by mutableStateOf(
+        suggestion?.takeIf { fromSuggestion != null }?.let { Money.editable(it.amount) }
+            ?: Money.editable(original.originalAmount ?: original.amount).ifEmpty { Money.sanitize(startAmount) },
+    )
+    private var paidState by mutableStateOf(
+        suggestion?.takeIf { fromSuggestion != null }?.let { suggestedPaidCurrency(store.current, original.accountID, it) }
+            ?: if (original.originalAmount == null) null else original.originalCurrency,
+    )
     var toAmountText by mutableStateOf(original.toAmount?.let { Money.editable(it) } ?: "")
     var debitedText by mutableStateOf(if (original.originalAmount == null) "" else Money.editable(original.amount))
-    var paidCurrency by mutableStateOf<String?>(suggestion?.takeIf { fromSuggestion != null }?.let { suggestedPaidCurrency(store.current, original.accountID, it) } ?: if (original.originalAmount == null) null else original.originalCurrency)
+
+    var draft: Record
+        get() = draftState
+        set(value) = recounting { draftState = value }
+    var amountText: String
+        get() = amountState
+        set(value) = recounting { amountState = value }
+    var paidCurrency: String?
+        get() = paidState
+        set(value) = recounting { paidState = value }
+
     var showDetails by mutableStateOf((!isNew || fromSuggestion != null) && (original.note.isNotEmpty() || original.payee.isNotEmpty() || original.labelIDs.isNotEmpty()))
     var problem by mutableStateOf<Int?>(null)
+    /** Готовый текст вместо `problem`, когда в нём есть подстановка. */
+    var problemText by mutableStateOf<String?>(null)
+
+    /** Валюта, курс которой сейчас вводят вручную: появится в книге — станет валютой суммы. */
+    var waitingCurrency by mutableStateOf<String?>(null)
+    /** Счета до перехода к созданию нового и куда его выбрать (`true` — «Куда»). */
+    var newAccount by mutableStateOf<Pair<Set<Id>, Boolean>?>(null)
 
     init {
         // Цены в списке — в основной валюте; если счёт в другой, сумма остаётся в основной и пересчитывается.
@@ -199,18 +219,23 @@ class RecordFormViewModel(
         if (shoppingId != null && base != store.current.currencyOf(original.accountID)) paidCurrency = base
     }
 
-    /** Всё, что набирает пользователь: по отличию от начального видно, есть ли несохранённое. */
-    private fun input(): List<Any?> = listOf(
-        // У новой записи само переключение «расход — доход» ещё не ввод.
-        if (isNew) draft.copy(type = original.type, categoryID = draft.categoryID) else draft,
-        amountText, toAmountText, debitedText, paidCurrency,
-    )
+    /** Списанное и пришедшее в другой валюте относятся к той сумме, для которой их набрали: новая сумма или валюта считается по курсу заново. */
+    private inline fun recounting(change: () -> Unit) {
+        val paid = Triple(amountState, typedCurrency, fromCurrency)
+        val moved = Triple(amountState, fromCurrency, toCurrency)
+        change()
+        if (paid != Triple(amountState, typedCurrency, fromCurrency)) debitedText = ""
+        if (moved != Triple(amountState, fromCurrency, toCurrency)) toAmountText = ""
+    }
+
+    /** Всё, что набирает пользователь. Суммы числами: «5» и «5,00» — одно и то же. */
+    private data class Entry(val record: Record, val amount: Long, val debited: Long, val arrived: Long, val currency: String?)
+
+    private fun entry() = Entry(draft, Money.parse(amountText) ?: 0, Money.parse(debitedText) ?: 0, Money.parse(toAmountText) ?: 0, paidCurrency)
 
     /** Фото, сохранённые, пока форма открыта: отмена убирает их снова. */
     private val addedPhotos = mutableStateListOf<String>()
     private val originalPhotos = original.photoNames
-
-    private val book: Book get() = store.current
 
     val fromCurrency: String get() = book.currencyOf(draft.accountID)
     val toCurrency: String get() = book.currencyOf(draft.toAccountID)
@@ -230,8 +255,27 @@ class RecordFormViewModel(
     }
 
     // Сумма из калькулятора виджета уже набрана руками, поэтому начальной считается пустая.
-    private val start = input().toMutableList().also { if (isNew && suggestion == null) it[1] = "" }
-    val dirty: Boolean get() = input() != start
+    private val opened = entry().let { if (isNew && suggestion == null && shoppingId == null && startAmount.isNotEmpty()) it.copy(amount = 0) else it }
+
+    /**
+     * Введено ли что-то с открытия формы. Один переключатель типа у новой записи не стоит вопроса, и сумма,
+     * пока открыт первый шаг ([pastAmount] = false), тоже.
+     */
+    fun isDirty(pastAmount: Boolean = true): Boolean {
+        val now = entry()
+        var before = opened
+        if (isNew) before = before.copy(record = before.record.copy(type = now.record.type))
+        if (isNew && !pastAmount) before = before.copy(amount = now.amount, debited = now.debited, arrived = now.arrived, currency = now.currency)
+        return before != now || addedPhotos.isNotEmpty()
+    }
+
+    /** Курс новой валюты из интернета; валюта добавляется в книгу и становится валютой суммы. */
+    fun addCurrencyFromInternet(code: String, failed: String) {
+        viewModelScope.launch {
+            val rate = com.azizov.hamyon.system.RatesClient.fetch()?.rate(code, store.current.baseCurrency)
+            if (rate == null) problemText = failed else { store.setRate(code, rate); paidCurrency = code }
+        }
+    }
 
     fun setType(type: RecordType) {
         var next = draft.copy(type = type)
@@ -249,13 +293,13 @@ class RecordFormViewModel(
     }
 
     fun applyTemplate(template: RecordTemplate) {
+        paidCurrency = null
         draft = draft.copy(
             type = template.type,
             accountID = template.accountID?.takeIf { book.account(it) != null } ?: draft.accountID,
-            toAccountID = template.toAccountID, categoryID = template.categoryID,
+            toAccountID = template.toAccountID?.takeIf { book.account(it) != null }, categoryID = template.categoryID,
             payee = template.payee, note = template.note, labelIDs = template.labelIDs, paymentType = template.paymentType,
         )
-        paidCurrency = null
         debitedText = ""
         if (template.amount > 0) amountText = Money.editable(template.amount)
     }
@@ -277,7 +321,7 @@ class RecordFormViewModel(
         }
         if (record.type == RecordType.Transfer) {
             val to = record.toAccountID
-            if (to == null || to == record.accountID) { problem = R.string.err_transfer_target; return false }
+            if (to == null || to == record.accountID || book.account(to) == null) { problem = R.string.err_transfer_target; return false }
             record = if (crossCurrency) {
                 val typed = Money.parse(toAmountText)?.takeIf { it > 0 }
                 record.copy(toAmount = typed ?: Money.parse(suggestedToAmount()))
@@ -285,7 +329,7 @@ class RecordFormViewModel(
         }
         store.save(record)
         // Фото, снятые с записи, уходят; добавленные остаются.
-        photos.delete(originalPhotos.filter { it !in record.photoNames })
+        photos.delete((originalPhotos + addedPhotos).filter { it !in record.photoNames })
         addedPhotos.clear()
         draft = record
         return true
@@ -293,14 +337,12 @@ class RecordFormViewModel(
 
     fun delete() = store.deleteRecord(draft.id)
 
-    fun duplicate() { if (save()) store.duplicate(draft.id) }
+    fun duplicate() = store.duplicate(draft.id)
 
-    fun addPhoto(bitmap: Bitmap): Boolean {
-        if (draft.photoNames.size >= Record.MAX_PHOTOS) return false
-        val name = photos.save(bitmap) ?: return false
+    /** Уже сохранённый файл фото прикрепляется к записи. */
+    fun attach(name: String) {
         draft = draft.copy(photos = draft.photoNames + name)
         addedPhotos += name
-        return true
     }
 
     fun removePhoto(name: String) {
@@ -354,8 +396,17 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
         RecordWizard(vm, book, onClose, pickTemplate, onSaved)
         return
     }
+    ClassicRecordForm(vm, book, onClose)
+}
+
+/** Исправление записи одной формой, как `classicForm` на iPhone. */
+@Composable
+private fun ClassicRecordForm(vm: RecordFormViewModel, book: Book, onClose: () -> Unit) {
+    val container = LocalContainer.current
+    val context = LocalContext.current
     val draft = vm.draft
     val c = HamyonTheme.colors
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     var confirmDelete by remember { mutableStateOf(false) }
     var pickCategory by remember { mutableStateOf(false) }
     var pickLabels by remember { mutableStateOf(false) }
@@ -365,81 +416,57 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
         list
     }
     val tint = recordTint(draft.type)
+    fun accountName(account: Account) = "${account.name} · ${CurrencyCatalog.symbol(account.currency)}"
 
-    fun close() { vm.discard(); onClose() }
     val pad = remember { com.azizov.hamyon.ui.components.AmountPadState() }
+    val leave = guardBack(vm.isDirty(), false) { vm.discard(); onClose() }
 
     androidx.compose.runtime.CompositionLocalProvider(com.azizov.hamyon.ui.components.LocalAmountPad provides pad) {
     com.azizov.hamyon.ui.components.KeyboardHost(pad) {
     SubScreen(
-        title = stringResource(if (vm.isNew) R.string.record_new else R.string.record_edit),
-        onBack = guardBack(vm.dirty, ::close),
-        actions = {
-            TextButton(onClick = {
-                if (vm.save()) {
-                    acceptSuggestion(container, vm)
-                    onClose()
-                }
-            }) { Text(stringResource(R.string.save), fontWeight = FontWeight.Bold) }
-        },
+        title = stringResource(R.string.record_edit),
+        onBack = leave,
+        actions = { HeaderCapsule(stringResource(R.string.save), { if (vm.save()) onClose() }) },
         sheet = true,
     ) { padding ->
         Column(
             Modifier.fillMaxSize().dismissInputOnTap().verticalScroll(rememberScrollState()).padding(padding).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             FormSection {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        RecordType.entries.forEachIndexed { index, t ->
-                            SegmentedButton(
-                                selected = draft.type == t, onClick = { vm.setType(t) },
-                                shape = SegmentedButtonDefaults.itemShape(index, RecordType.entries.size),
-                            ) { Text(recordTypeTitle(t)) }
-                        }
+                SegmentedChoice(RecordType.entries.map { it to recordTypeTitle(it) }, draft.type, { vm.setType(it) }, Modifier.padding(vertical = 10.dp))
+                Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedAmountField(
+                        value = vm.amountText, onChange = { vm.amountText = Money.sanitize(it) }, tint = tint,
+                        label = null, modifier = Modifier.weight(1f), size = 34.sp,
+                    )
+                    Text(CurrencyCatalog.symbol(vm.typedCurrency), Modifier.padding(start = 10.dp), fontSize = HamyonType.Title, fontWeight = FontWeight.SemiBold, color = tint.copy(alpha = 0.8f))
+                }
+                if (draft.type != RecordType.Transfer && (book.currencies.size > 1 || vm.paidInOtherCurrency)) {
+                    if (vm.paidInOtherCurrency && book.currencies.none { it.code == vm.typedCurrency }) {
+                        MissingCurrencyCard(vm.typedCurrency, vm.fromCurrency)
                     }
-                    if (vm.isNew && book.templates.isNotEmpty()) {
-                        DropdownRow(
-                            title = stringResource(R.string.from_template), value = "",
-                            options = book.templates.map { it to it.name }, onSelect = { vm.applyTemplate(it) },
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedAmountField(
-                            value = vm.amountText, onChange = { vm.amountText = Money.sanitize(it) }, tint = tint,
-                            label = stringResource(R.string.amount), modifier = Modifier.weight(1f), autoActivate = vm.isNew,
-                        )
-                        Text(CurrencyCatalog.symbol(vm.typedCurrency), Modifier.padding(start = 10.dp), fontSize = HamyonType.Title, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (draft.type != RecordType.Transfer && (book.currencies.size > 1 || vm.paidInOtherCurrency)) {
-                        if (vm.paidInOtherCurrency && book.currencies.none { it.code == vm.typedCurrency }) {
-                            MissingCurrencyCard(vm.typedCurrency, vm.fromCurrency)
-                        }
-                        DropdownRow(
-                            title = stringResource(R.string.currency_label, vm.typedCurrency), value = "",
-                            options = book.currencies.map { it.code to "${it.code} · ${CurrencyCatalog.name(it.code)}" },
-                            onSelect = { code -> vm.paidCurrency = if (code == vm.fromCurrency) null else code },
-                        )
-                        if (vm.paidInOtherCurrency) {
-                            Text(stringResource(R.string.currency_hint), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedAmountField(
-                                    value = vm.debitedText, onChange = { vm.debitedText = Money.sanitize(it) }, tint = tint,
-                                    label = stringResource(R.string.debited_from_account), placeholder = vm.suggestedDebit(), modifier = Modifier.weight(1f),
-                                )
-                                Text(CurrencyCatalog.symbol(vm.fromCurrency), Modifier.padding(start = 10.dp), fontSize = HamyonType.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                    if (vm.crossCurrency) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    CurrencyRow(vm, book)
+                    if (vm.paidInOtherCurrency) {
+                        Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.debited_from_account), Modifier.weight(1f), color = muted)
                             OutlinedAmountField(
-                                value = vm.toAmountText, onChange = { vm.toAmountText = Money.sanitize(it) }, tint = tint,
-                                label = stringResource(R.string.arrived_to, book.account(draft.toAccountID)?.name ?: ""),
-                                placeholder = vm.suggestedToAmount(), modifier = Modifier.weight(1f),
+                                value = vm.debitedText, onChange = { vm.debitedText = Money.sanitize(it) }, tint = tint,
+                                label = null, placeholder = vm.suggestedDebit(), modifier = Modifier.weight(1f),
+                                size = 20.sp, align = androidx.compose.ui.text.style.TextAlign.End,
                             )
-                            Text(CurrencyCatalog.symbol(vm.toCurrency), Modifier.padding(start = 10.dp), fontSize = HamyonType.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(CurrencyCatalog.symbol(vm.fromCurrency), Modifier.padding(start = 10.dp), color = muted)
                         }
+                    }
+                }
+                if (vm.crossCurrency) {
+                    Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedAmountField(
+                            value = vm.toAmountText, onChange = { vm.toAmountText = Money.sanitize(it) }, tint = tint,
+                            label = stringResource(R.string.arrived_to, book.account(draft.toAccountID)?.name ?: stringResource(R.string.account_word)),
+                            placeholder = vm.suggestedToAmount(), modifier = Modifier.weight(1f), size = HamyonType.Title,
+                        )
+                        Text(CurrencyCatalog.symbol(vm.toCurrency), Modifier.padding(start = 10.dp), color = muted)
                     }
                 }
             }
@@ -447,60 +474,36 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
             FormSection {
                 DropdownRow(
                     title = stringResource(if (draft.type == RecordType.Transfer) R.string.from_account else R.string.account),
-                    value = book.account(draft.accountID)?.let { "${it.name} · ${CurrencyCatalog.symbol(it.currency)}" } ?: "",
-                    options = accounts.map { it.id to "${it.name} · ${CurrencyCatalog.symbol(it.currency)}" },
+                    value = book.account(draft.accountID)?.let { accountName(it) } ?: "",
+                    options = accounts.map { it.id to accountName(it) },
                     onSelect = { vm.setAccount(it) },
-                    icon = { book.account(draft.accountID)?.let { AccountBadge(it, 30.dp) } },
+                    icon = { Icon(IconCatalog.vector("wallet.bifold"), contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp)) },
                 )
                 if (draft.type == RecordType.Transfer) {
                     DropdownRow(
                         title = stringResource(R.string.to_account),
-                        value = book.account(draft.toAccountID)?.let { "${it.name} · ${CurrencyCatalog.symbol(it.currency)}" } ?: stringResource(R.string.choose),
-                        options = accounts.filter { it.id != draft.accountID }.map { it.id to "${it.name} · ${CurrencyCatalog.symbol(it.currency)}" },
+                        value = book.account(draft.toAccountID)?.let { accountName(it) } ?: stringResource(R.string.choose),
+                        options = accounts.filter { it.id != draft.accountID }.map { it.id to accountName(it) },
                         onSelect = { vm.draft = vm.draft.copy(toAccountID = it) },
-                        icon = { book.account(draft.toAccountID)?.let { AccountBadge(it, 30.dp) } },
+                        icon = { Icon(Glyphs.Right, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp)) },
                     )
                 } else {
                     val category = book.category(draft.categoryID)
                     PickerRow(
                         stringResource(R.string.category), category?.name ?: stringResource(R.string.choose),
-                        icon = { IconBadge(category?.icon ?: "square.grid.2x2.fill", category?.let { tagColor(it.color) } ?: c.accent, 30.dp) },
+                        icon = { IconBadge(category?.icon ?: "square.grid.2x2", category?.let { tagColor(it.color) } ?: c.accent, 30.dp) },
                     ) { pickCategory = true }
                 }
-                DateTimeRows(draft.date, { vm.draft = vm.draft.copy(date = it) })
-                // Времени покупки в SMS не было: подставлено время получения, его нужно поправить, если SMS пришло позже покупки.
-                if (vm.suggestion != null && !vm.suggestion.dateFromText) {
-                    Text(stringResource(R.string.bank_date_hint), fontSize = HamyonType.Label, color = HamyonTheme.colors.loan, modifier = Modifier.padding(bottom = 6.dp))
-                }
+                DateTimePills(draft.date) { vm.draft = vm.draft.copy(date = it) }
             }
 
-            FormSection {
-                PickerRow(stringResource(R.string.details), "", expanded = vm.showDetails) { vm.showDetails = !vm.showDetails }
-                if (vm.showDetails) {
-                    com.azizov.hamyon.ui.components.FormTextField(draft.payee, { vm.draft = vm.draft.copy(payee = it) }, stringResource(R.string.payee_hint))
-                    com.azizov.hamyon.ui.components.FormTextField(draft.note, { vm.draft = vm.draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)
-                    PickerRow(
-                        stringResource(R.string.labels),
-                        draft.labelIDs.mapNotNull { book.label(it)?.name }.joinToString(", ").ifEmpty { stringResource(R.string.labels_none) },
-                    ) { pickLabels = true }
-                    DropdownRow(
-                        stringResource(R.string.payment_method), paymentTypeTitle(draft.paymentType),
-                        PaymentType.entries.map { it to paymentTypeTitle(it) }, { vm.draft = vm.draft.copy(paymentType = it) },
-                    )
-                    DropdownRow(
-                        stringResource(R.string.status), statusTitle(draft.status),
-                        RecordStatus.entries.map { it to statusTitle(it) }, { vm.draft = vm.draft.copy(status = it) },
-                    )
-                }
-            }
+            FormSection { DetailsRows(vm, book) { pickLabels = true } }
 
             PhotoSection(vm)
 
-            if (!vm.isNew) {
-                FormSection {
-                    TextButton(onClick = { if (vm.save()) { vm.duplicate(); onClose() } }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.save_and_copy)) }
-                    TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.delete_record), color = c.expense) }
-                }
+            FormSection {
+                ActionRow(Glyphs.Copy, stringResource(R.string.save_and_copy), c.accent) { if (vm.save()) { vm.duplicate(); onClose() } }
+                ActionRow(Glyphs.Trash, stringResource(R.string.delete_record), c.expense) { confirmDelete = true }
             }
         }
     }
@@ -518,22 +521,88 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
     if (pickLabels) {
         LabelPickerDialog(draft.labelIDs, { vm.draft = vm.draft.copy(labelIDs = it) }, { pickLabels = false })
     }
-    vm.problem?.let { message ->
-        AlertDialog(
-            onDismissRequest = { vm.problem = null },
-            title = { Text(stringResource(R.string.check_record)) },
-            text = { Text(stringResource(message)) },
-            confirmButton = { TextButton(onClick = { vm.problem = null }) { Text(stringResource(R.string.ok)) } },
+    RecordProblem(vm)
+    if (confirmDelete) {
+        AppDialogSheet(
+            stringResource(R.string.delete_record_title),
+            recordDeletionMessage(context, container.store.current, vm.draft.id),
+            listOf(DialogChoice(stringResource(R.string.delete), Glyphs.Trash) { vm.delete(); onClose() }),
+            onDismiss = { confirmDelete = false },
         )
     }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_record_title)) },
-            text = { Text(recordDeletionMessage(LocalContext.current, container.store.current, vm.draft.id)) },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete(); onClose() }) { Text(stringResource(R.string.delete), color = c.expense) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+}
+
+/** «Проверьте запись»: что мешает сохранить. */
+@Composable
+internal fun RecordProblem(vm: RecordFormViewModel) {
+    val text = vm.problemText ?: vm.problem?.let { stringResource(it) } ?: return
+    MessageDialog(text, { vm.problem = null; vm.problemText = null }, title = stringResource(R.string.check_record))
+}
+
+/** Получатель, заметка, метки, способ оплаты и статус под строкой «Подробности». */
+@Composable
+internal fun DetailsRows(vm: RecordFormViewModel, book: Book, onLabels: () -> Unit) {
+    val draft = vm.draft
+    PickerRow(stringResource(R.string.details), "", expanded = vm.showDetails) { vm.showDetails = !vm.showDetails }
+    if (vm.showDetails) {
+        FormTextField(draft.payee, { vm.draft = vm.draft.copy(payee = it) }, stringResource(R.string.payee_hint))
+        FormTextField(draft.note, { vm.draft = vm.draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)
+        PickerRow(
+            stringResource(R.string.labels),
+            draft.labelIDs.mapNotNull { book.label(it)?.name }.joinToString(", ").ifEmpty { stringResource(R.string.labels_none) },
+            icon = { Icon(IconCatalog.vector("tag"), contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(22.dp)) },
+        ) { onLabels() }
+        DropdownRow(
+            stringResource(R.string.payment_method), paymentTypeTitle(draft.paymentType),
+            PaymentType.entries.map { it to paymentTypeTitle(it) }, { vm.draft = vm.draft.copy(paymentType = it) },
         )
+        DropdownRow(
+            stringResource(R.string.status), statusTitle(draft.status),
+            RecordStatus.entries.map { it to statusTitle(it) }, { vm.draft = vm.draft.copy(status = it) },
+        )
+    }
+}
+
+/** Капсула «Валюта: TJS»: в другой валюте, чем у счёта, ниже показывается пересчитанная сумма. */
+@Composable
+private fun CurrencyRow(vm: RecordFormViewModel, book: Book) {
+    val c = HamyonTheme.colors
+    var open by remember { mutableStateOf(false) }
+    val spoken = stringResource(R.string.currency_amount, CurrencyCatalog.name(vm.typedCurrency))
+    Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box {
+            Row(
+                Modifier.clip(CircleShape).background(c.accent.copy(alpha = 0.14f)).clickable { open = true }
+                    .semantics { contentDescription = spoken }.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(stringResource(R.string.currency_label, vm.typedCurrency), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.accent, maxLines = 1)
+                Icon(Glyphs.Down, contentDescription = null, tint = c.accent, modifier = Modifier.size(16.dp))
+            }
+            DropdownMenu(open, { open = false }) {
+                book.currencies.forEach { currency ->
+                    DropdownMenuItem(
+                        text = { Text("${currency.code} · ${CurrencyCatalog.name(currency.code)}") },
+                        trailingIcon = { if (currency.code == vm.typedCurrency) Icon(Glyphs.Check, contentDescription = null) },
+                        onClick = { open = false; vm.paidCurrency = if (currency.code == vm.fromCurrency) null else currency.code },
+                    )
+                }
+            }
+        }
+        if (vm.paidInOtherCurrency) {
+            Text(stringResource(R.string.currency_hint), Modifier.weight(1f), fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun ActionRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Text(title, color = tint)
     }
 }
 
@@ -543,100 +612,15 @@ fun OutlinedAmountField(
     value: String,
     onChange: (String) -> Unit,
     tint: androidx.compose.ui.graphics.Color,
-    label: String,
+    label: String?,
     modifier: Modifier = Modifier,
     placeholder: String = "0",
     decimals: Int = 2,
     autoActivate: Boolean = false,
+    size: androidx.compose.ui.unit.TextUnit? = null,
+    align: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Start,
 ) {
-    com.azizov.hamyon.ui.components.AmountCell(value, onChange, tint, modifier, placeholder, label, decimals = decimals, autoActivate = autoActivate)
-}
-
-@Composable
-/** `inline` — без рамки раздела, две крупные кнопки в ряд (последний шаг записи). */
-internal fun PhotoSection(vm: RecordFormViewModel, inline: Boolean = false) {
-    val container = LocalContainer.current
-    val nav = LocalNavigator.current
-    val context = LocalContext.current
-    val draft = vm.draft
-    var viewing by remember { mutableStateOf<String?>(null) }
-
-    fun accept(bitmap: Bitmap?) {
-        if (bitmap == null) return
-        // Место: свободный лимит без подписки, большой — с ней.
-        if (container.photos.totalBytes() >= container.entitlements.photoLimitBytes) {
-            if (!container.entitlements.isPlus) nav.paywall("Photos")
-            return
-        }
-        vm.addPhoto(bitmap)
-    }
-
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { accept(it) }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            context.contentResolver.openInputStream(uri)?.use { accept(BitmapFactory.decodeStream(it)) }
-        }
-    }
-    val thumbs: @Composable () -> Unit = {
-        draft.photoNames.forEach { name ->
-            val bitmap = remember(name) { container.photos.load(name) }
-            Box {
-                if (bitmap != null) {
-                    Image(
-                        bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(72.dp).clip(HamyonShape.S).clickable { viewing = name },
-                    )
-                }
-                Icon(
-                    Glyphs.Close, contentDescription = stringResource(R.string.delete),
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xAA000000)).clickable { vm.removePhoto(name) }.padding(4.dp).size(14.dp),
-                    tint = androidx.compose.ui.graphics.Color.White,
-                )
-            }
-        }
-    }
-    val canAdd = draft.photoNames.size < Record.MAX_PHOTOS
-    if (inline) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (draft.photoNames.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { thumbs() }
-            if (canAdd) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PhotoButton(Glyphs.Camera, stringResource(R.string.photos_camera), Modifier.weight(1f)) { camera.launch(null) }
-                PhotoButton(Glyphs.Photo, stringResource(R.string.photos_gallery), Modifier.weight(1f)) { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-            }
-        }
-    } else FormSection(title = stringResource(R.string.photos)) {
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            thumbs()
-            if (canAdd) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { camera.launch(null) }) { Icon(Glyphs.Camera, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.photos_camera)) }
-                    TextButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Glyphs.Photo, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.photos_gallery)) }
-                }
-            }
-        }
-    }
-    viewing?.let { name ->
-        val bitmap = remember(name) { container.photos.load(name) }
-        androidx.compose.ui.window.Dialog(onDismissRequest = { viewing = null }) {
-            if (bitmap != null) {
-                Image(bitmap.asImageBitmap(), null, Modifier.fillMaxWidth().clip(HamyonShape.S).clickable { viewing = null })
-            }
-        }
-    }
-}
-
-@Composable
-private fun PhotoButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    val c = HamyonTheme.colors
-    val shape = HamyonShape.M
-    Row(
-        modifier.clip(shape).background(c.card).clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(label, fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold, color = c.accent, maxLines = 1)
-    }
+    com.azizov.hamyon.ui.components.AmountCell(value, onChange, tint, modifier, placeholder, label, decimals = decimals, autoActivate = autoActivate, size = size, align = align)
 }
 
 /** Два уровня категорий: верхние сеткой, нажатие на ту, у которой есть подкатегории, открывает их. */
@@ -650,6 +634,7 @@ fun CategoryPickerDialog(kind: CategoryKind, selection: Id?, onPick: (Id) -> Uni
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = HamyonTheme.colors.top) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val parent = opened
+            SheetTitle(parent?.name ?: stringResource(R.string.category))
             if (parent != null) {
                 TextButton(onClick = { opened = null }) { Icon(Glyphs.Left, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.all_categories)) }
                 CategoryGrid(
@@ -701,6 +686,11 @@ private fun CategoryGrid(
     }
 }
 
+@Composable
+private fun SheetTitle(text: String) {
+    Text(text, Modifier.fillMaxWidth(), fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+}
+
 /** Метки списком, не больше пяти, с полем для новой. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -710,6 +700,7 @@ fun LabelPickerDialog(selection: List<Id>, onChange: (List<Id>) -> Unit, onDismi
     var newName by remember { mutableStateOf("") }
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = HamyonTheme.colors.top) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SheetTitle(stringResource(R.string.labels))
             val labels = book.labels.filter { !it.archived || it.id in selection }
             if (labels.isEmpty()) Text(stringResource(R.string.labels_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             labels.forEach { label ->
@@ -726,7 +717,7 @@ fun LabelPickerDialog(selection: List<Id>, onChange: (List<Id>) -> Unit, onDismi
             }
             Text(stringResource(R.string.labels_footer, Record.MAX_LABELS), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.azizov.hamyon.ui.components.FormTextField(newName, { newName = it }, stringResource(R.string.new_label), Modifier.weight(1f))
+                FormTextField(newName, { newName = it }, stringResource(R.string.new_label), Modifier.weight(1f))
                 TextButton(
                     enabled = newName.isNotBlank(),
                     onClick = {

@@ -64,6 +64,8 @@ import androidx.compose.foundation.layout.navigationBars
 import com.azizov.hamyon.ui.format.MoneyFormat
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.screens.AccountDetailScreen
+import com.azizov.hamyon.ui.screens.AllAccountsScreen
+import com.azizov.hamyon.ui.screens.FrequentWizard
 import com.azizov.hamyon.ui.screens.DataBlockedScreen
 import com.azizov.hamyon.ui.screens.HomeScreen
 import com.azizov.hamyon.ui.screens.OnboardingScreen
@@ -243,7 +245,7 @@ private fun MainNavigation() {
                             },
                             onAdd = { navigator.openRecord(null, "expense", null) },
                             quick = quick,
-                            onQuick = { runQuickAction(quickActions[it], container, navigator) },
+                            onQuick = { if (!quick.practice) runQuickAction(quickActions[it], container, navigator) },
                             collapse = collapse,
                         )
                     }
@@ -270,7 +272,7 @@ private fun FormGateEffect(nav: NavHostController) {
 
 private val sheetRoutes = listOf(
     "record", "accountForm", "budgetForm", "plannedForm", "goalForm", "goalMoney", "debtForm", "repayment",
-    "loanForm", "loanExtra", "smartBudget", "currencyForm", "categoryForm", "labelForm", "templateForm", "widgets", "paywall",
+    "loanForm", "loanExtra", "smartBudget", "currencyForm", "categoryForm", "labelForm", "templateForm", "widgets", "frequentWizard", "paywall",
 )
 
 private fun isSheet(route: String?): Boolean = route != null && sheetRoutes.any { route == it || route.startsWith("$it?") || route.startsWith("$it/") }
@@ -349,6 +351,8 @@ private fun Graph(nav: NavHostController, navigator: Navigator, padding: Padding
             AccountDetailScreen(it.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
         }
         composable("widgets") { WidgetSettingsScreen(onBack = { nav.popBackStack() }) }
+        composable("accounts") { AllAccountsScreen(onBack = { nav.popBackStack() }) }
+        composable("frequentWizard") { FrequentWizard(onClose = { nav.popBackStack() }) }
         composable(
             "record?id={id}&type={type}&account={account}&suggestion={suggestion}&template={template}&amount={amount}&shopping={shopping}",
             listOf(

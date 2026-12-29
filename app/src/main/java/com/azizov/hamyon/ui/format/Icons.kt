@@ -316,6 +316,9 @@ object IconCatalog {
         "doc.on.doc", "doc.on.doc.fill" -> Icons.Rounded.ContentCopy
         "info.circle.fill" -> Icons.Rounded.Info
         "magnifyingglass" -> Icons.Rounded.Search
+        "arrow.up.right" -> Icons.Rounded.NorthEast
+        "arrow.down.left" -> Icons.Rounded.SouthWest
+        "arrow.down.circle" -> Icons.Rounded.ArrowCircleDown
         "photo.on.rectangle" -> Icons.Rounded.PhotoLibrary
         "tablecells" -> Icons.Rounded.TableChart
         "rectangle.3.group.fill" -> Icons.Rounded.Dashboard

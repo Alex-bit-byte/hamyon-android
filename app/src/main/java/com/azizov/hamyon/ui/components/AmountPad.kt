@@ -102,6 +102,9 @@ fun AmountCell(
     suffix: String? = null,
     decimals: Int = 2,
     autoActivate: Boolean = false,
+    /** Задан — поле без рамки с цифрами этого кегля, как `AmountInput` на iPhone. */
+    size: androidx.compose.ui.unit.TextUnit? = null,
+    align: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Start,
 ) {
     val pad = LocalAmountPad.current
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
@@ -116,19 +119,21 @@ fun AmountCell(
     LaunchedEffect(Unit) { if (autoActivate && pad?.active == null) activate() }
     Column(modifier) {
         if (label != null) Text(label, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+        val box = if (size != null) Modifier else Modifier
+            .clip(HamyonShape.S)
+            .background(tint.copy(alpha = 0.16f))
+            .border(BorderStroke(if (highlighted) 2.dp else 1.dp, tint.copy(alpha = if (highlighted) 0.9f else 0.4f)), HamyonShape.S)
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(HamyonShape.S)
-                .background(tint.copy(alpha = 0.16f))
-                .border(BorderStroke(if (highlighted) 2.dp else 1.dp, tint.copy(alpha = if (highlighted) 0.9f else 0.4f)), HamyonShape.S)
+                .then(box)
                 .clickable { activate() }
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(horizontal = if (size != null) 0.dp else 14.dp, vertical = if (size != null) 2.dp else 8.dp)
                 .heightIn(min = 36.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text.ifEmpty { placeholder }, Modifier.weight(1f), fontSize = HamyonType.Title, fontWeight = FontWeight.Bold,
+                text.ifEmpty { placeholder }, Modifier.weight(1f), fontSize = size ?: HamyonType.Title, fontWeight = FontWeight.Bold, textAlign = align,
                 color = if (text.isEmpty()) tint.copy(alpha = 0.5f) else tint, maxLines = 1,
             )
             if (suffix != null) Text(suffix, fontSize = HamyonType.Heading, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -182,7 +187,7 @@ private fun AmountKeypad(state: AmountPadState, target: AmountTarget, nextTitle:
                 .background(c.accentStrong)
                 .clickable { state.active = null },
             contentAlignment = Alignment.Center,
-        ) { Text(nextTitle, color = Color.White, fontSize = HamyonType.Heading, fontWeight = FontWeight.SemiBold) }
+        ) { Text(nextTitle, color = Color.White, fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold) }
     }
 }
 

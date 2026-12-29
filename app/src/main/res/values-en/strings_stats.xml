@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_balance">Balance</string>
-    <string name="stats_spending">Expenses</string>
+    <string name="stats_spending">Categories</string>
     <string name="stats_overview">Overview</string>
     <string name="stats_report">Report</string>
     <string name="stats_accounts">Accounts</string>
@@ -17,7 +17,7 @@
     <string name="no_incomes">No income</string>
     <string name="no_records_in_period">No transactions for the selected period.</string>
     <string name="forecast_end_period">Left at period end</string>
-    <string name="forecast_note">Balance, scheduled payments, loans and debts until the end of the period, plus everyday spending at the pace of the last 30 days (excluding scheduled payments, debts, loans and goal contributions). Days left: %1$d.</string>
+    <string name="forecast_note">Balance, scheduled payments, future-dated transactions, loans and debts through the end of the period, plus everyday spending at the pace of the last 30 days (excluding scheduled payments, debts, loans and goal contributions). Days left: %1$d.</string>
     <string name="income_and_expenses">Income &amp; expenses</string>
     <string name="no_records_short">No transactions</string>
     <string name="report_note">Percentages compare with the same period before: (now − then) ÷ then.</string>
@@ -49,4 +49,16 @@
     <string name="savings_share_note">This is %1$d%% of what\'s left: the rest stays as a cushion for the unexpected.</string>
     <string name="savings_nothing">Nothing to set aside yet: payments, debts and budgets already exceed your account balances.</string>
     <string name="savings_footer">Budgets include the scheduled payments inside them, so those aren\'t shown separately or counted twice. Income outside scheduled payments and money owed to you aren\'t counted.</string>
+    <string name="stats_section">Section</string>
+    <string name="stats_what">What to show</string>
+    <string name="stats_as_list">Show as list</string>
+    <string name="stats_as_tiles">Show as tiles</string>
+    <string name="stats_zero">zero</string>
+    <string name="stats_short_year">%1$s</string>
+    <string name="stats_year_previous">Previous year</string>
+    <string name="stats_year_next">Next year</string>
+    <string name="stats_swipe_chart">Swipe the chart left and right</string>
+    <string name="stats_flow_chart">Income and expense chart</string>
+    <string name="savings_scheduled">Future-dated</string>
+    <string name="savings_span">Period</string>
 </resources>

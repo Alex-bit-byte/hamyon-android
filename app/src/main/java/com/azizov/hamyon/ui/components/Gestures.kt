@@ -148,12 +148,22 @@ private fun ActionButton(action: SwipeAction, width: Float, onClick: () -> Unit)
  * Рисует круглый значок со стрелкой, который становится плюсом, когда порог пройден.
  */
 @Composable
-fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, onAdd: () -> Unit, content: @Composable () -> Unit) {
+fun PullToAdd(
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onAdd: () -> Unit,
+    /** Насколько экран оттянут, в пикселях: для тех, кто растягивает шапку и сдвигает содержимое вслед за пальцем. */
+    pullState: androidx.compose.runtime.MutableFloatState? = null,
+    content: @Composable () -> Unit,
+) {
     val density = LocalDensity.current
     // Порог выше прежнего: случайная прокрутка к началу списка форму не открывает.
     val threshold = with(density) { 120.dp.toPx() }
     val haptic = LocalHapticFeedback.current
-    var pull by remember { mutableFloatStateOf(0f) }
+    val own = remember { mutableFloatStateOf(0f) }
+    var pull by (pullState ?: own)
+    val scope = rememberCoroutineScope()
+    var settling by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var armed by remember { mutableStateOf(false) }
     val currentAdd by androidx.compose.runtime.rememberUpdatedState(onAdd)
     // Жест засчитывается, только если он начался у самого верха: пока палец двигал список, жест не считается.
@@ -162,7 +172,10 @@ fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, onAdd: () 
 
     fun endGesture() {
         val fire = armed && !listMoved
-        pull = 0f
+        // Отпущенный экран возвращается пружиной, а не прыжком.
+        if (pull > 0f) settling = scope.launch {
+            androidx.compose.animation.core.animate(pull, 0f, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) { value, _ -> pull = value }
+        }
         armed = false
         listMoved = false
         val now = System.currentTimeMillis()
@@ -190,6 +203,7 @@ fun PullToAdd(modifier: Modifier = Modifier, enabled: Boolean = true, onAdd: () 
                 // Считаем только движение пальцем; инерция прокрутки жест не портит.
                 if (consumed.y != 0f && source == NestedScrollSource.UserInput) listMoved = true
                 if (enabled && !listMoved && source == NestedScrollSource.UserInput && available.y > 0f) {
+                    settling?.cancel()
                     pull += available.y * 0.5f
                     val now = pull >= threshold
                     if (now && !armed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)

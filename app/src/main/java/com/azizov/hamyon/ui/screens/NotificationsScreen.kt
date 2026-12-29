@@ -1,19 +1,30 @@
 package com.azizov.hamyon.ui.screens
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.azizov.hamyon.ui.format.Glyphs
+import androidx.compose.material3.Icon
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import com.azizov.hamyon.ui.components.SwipeAction
+import com.azizov.hamyon.ui.components.SwipeActionRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,27 +40,34 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.azizov.hamyon.BuildConfig
 import com.azizov.hamyon.R
-import com.azizov.hamyon.logic.AppCalendar
+import com.azizov.hamyon.logic.Notice
+import com.azizov.hamyon.logic.NoticeKind
 import com.azizov.hamyon.logic.NoticeTarget
+import com.azizov.hamyon.logic.PlusFeature
+import com.azizov.hamyon.logic.AppCalendar
 import com.azizov.hamyon.system.noticeText
 import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
 import com.azizov.hamyon.ui.bookState
 import com.azizov.hamyon.ui.components.Card
 import com.azizov.hamyon.ui.components.EmptyHint
+import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.SubScreen
-import com.azizov.hamyon.ui.components.SwipeAction
-import com.azizov.hamyon.ui.components.SwipeActionRow
-import com.azizov.hamyon.ui.format.Glyphs
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.format.timeOfDay
 import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
-import com.azizov.hamyon.ui.theme.HamyonType
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.format.IconCatalog
+import java.time.temporal.ChronoUnit
+
 
 /** Напоминания, что уже пришли и не смахнуты. */
 @Composable
@@ -117,15 +135,21 @@ fun NotificationsScreen(onBack: () -> Unit) {
                 }
             }
             if (list.isEmpty() && suggestions.isEmpty()) item { Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.notifications_empty_title), stringResource(R.string.notifications_empty_message), "bell") } }
+            val today = calendar.startOfDay(Instant.now())
             groups.forEach { (day, notices) ->
-                item {
+                item(key = "day$day") {
+                    val date = DateTimeFormatter.ofPattern("d MMMM, EEEE", com.azizov.hamyon.system.AppLocale.locale).format(calendar.at(day))
                     Text(
-                        DateTimeFormatter.ofPattern("d MMMM, EEEE", com.azizov.hamyon.system.AppLocale.locale).format(calendar.at(day)).replaceFirstChar { it.uppercase() },
-                        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        when (day) {
+                            today -> stringResource(R.string.notifications_today, date)
+                            calendar.plus(today, 1, ChronoUnit.DAYS) -> stringResource(R.string.notifications_tomorrow, date)
+                            else -> date.replaceFirstChar { it.uppercase() }
+                        },
+                        Modifier.padding(start = 4.dp, top = 6.dp), fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.note,
                     )
                 }
-                items(notices.sortedBy { it.date }) { notice ->
-                    val (title, body) = noticeText(context, notice, fmt)
+                items(notices.sortedBy { it.date }, key = { it.id }) { notice ->
+                    val (title, text) = noticeText(context, notice, fmt)
                     val remove = SwipeAction(stringResource(R.string.delete), Glyphs.Trash, HamyonTheme.colors.expense) { container.inbox.dismiss(notice.id); list = container.inbox.list }
                     Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
                         SwipeActionRow(trailing = listOf(remove), fullSwipe = true) {
@@ -133,11 +157,15 @@ fun NotificationsScreen(onBack: () -> Unit) {
                                 Modifier.fillMaxWidth().clickable { openTarget(nav, notice.target) }.padding(16.dp),
                                 verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(title, fontWeight = FontWeight.SemiBold)
-                                    Text(body, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(IconCatalog.vector(noticeIcon(notice.target)), contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(22.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    // Процент не должен уезжать на следующую строку отдельно от числа.
+                                    Text(title.replace(" %", "\u00A0%"), fontWeight = FontWeight.SemiBold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(text, Modifier.weight(1f).alignByBaseline(), fontSize = 15.sp, color = HamyonTheme.colors.note)
+                                        Text(timeOfDay(notice.date), Modifier.alignByBaseline(), fontSize = HamyonType.Caption, color = HamyonTheme.colors.note)
+                                    }
                                 }
-                                Text(timeOfDay(notice.date), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -145,6 +173,14 @@ fun NotificationsScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+private fun noticeIcon(target: NoticeTarget): String = when (target) {
+    is NoticeTarget.Payment -> "calendar.badge.clock"
+    is NoticeTarget.Loan -> "percent"
+    is NoticeTarget.Debt -> "person.2.fill"
+    is NoticeTarget.Budget -> "gauge.with.dots.needle.33percent"
+    is NoticeTarget.Suggestion -> "creditcard.fill"
 }
 
 /** Куда ведёт уведомление: к своему разделу «Планов». */

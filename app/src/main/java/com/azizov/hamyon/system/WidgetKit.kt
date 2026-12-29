@@ -23,6 +23,7 @@ import com.azizov.hamyon.logic.AppearanceMode
 import com.azizov.hamyon.logic.Book
 import com.azizov.hamyon.logic.Entitlements
 import com.azizov.hamyon.logic.Period
+import com.azizov.hamyon.logic.ThemeColor
 import com.azizov.hamyon.logic.PeriodMode
 import com.azizov.hamyon.logic.balanceTrend
 import com.azizov.hamyon.logic.changeAgainst
@@ -62,7 +63,15 @@ internal class Palette(context: Context, settings: Settings) {
     val accent = accentOf(color, dark).toArgb()
     val text = if (dark) 0xFFF1F4F8.toInt() else 0xFF0E1726.toInt()
     val mute = if (dark) 0xFF8C97A8.toInt() else 0xFF737E8F.toInt()
-    val hero = strongOf(color).let { intArrayOf(lerp(it, Color.Black, 0.35f).toArgb(), it.toArgb(), lerp(it, Color.White, 0.12f).toArgb()) }
+    private val card = if (black) 0xFF14171C.toInt() else if (dark) 0xFF171F29.toInt() else 0xFFFFFFFF.toInt()
+    private val white = color == ThemeColor.White
+    /** Шапка с суммой; у белой темы это обычная карточка с тёмным (в тёмной — светлым) текстом, как на iPhone. */
+    val hero = if (white) intArrayOf(card, card, card)
+    else strongOf(color).let { intArrayOf(lerp(it, Color.Black, 0.35f).toArgb(), it.toArgb(), lerp(it, Color.White, 0.12f).toArgb()) }
+    val heroInk = if (white) text else 0xFFFFFFFF.toInt()
+    /** Заливка под белый значок или текст и два цвета градиента «+». */
+    val button = if (white) strongOf(color).toArgb() else accent
+    val fab = if (white) intArrayOf(strongOf(color).toArgb(), 0xFF667282.toInt()) else intArrayOf(hero[1], accent)
     val background = if (black) R.drawable.widget_bg_black else if (dark) R.drawable.widget_bg_dark else R.drawable.widget_bg_light
     val key = if (black) R.drawable.widget_key_black else if (dark) R.drawable.widget_key_dark else R.drawable.widget_key_light
 }
@@ -82,13 +91,14 @@ internal fun header(context: Context, width: Int, density: Float, palette: Palet
     canvas.drawPath(path, paint)
 
     val left = 18 * density
-    val text = text(context, 700, 12 * density, 0xC4FFFFFF.toInt())
+    val soft = palette.heroInk and 0x00FFFFFF or (0xC4 shl 24)
+    val text = text(context, 700, 12 * density, soft)
     canvas.drawText(context.getString(R.string.total_balance), left, (if (compact) 22 else 27) * density, text)
 
     // Копейки и валюта мельче целой части.
     val tail = amount.indexOf(',').takeIf { it >= 0 } ?: amount.lastIndexOf(' ').takeIf { it >= 0 } ?: amount.length
-    val big = text(context, 800, (if (compact) 30 else 34) * density, 0xFFFFFFFF.toInt())
-    val small = text(context, 800, 19 * density, 0xC4FFFFFF.toInt())
+    val big = text(context, 800, (if (compact) 30 else 34) * density, palette.heroInk)
+    val small = text(context, 800, 19 * density, soft)
     val head = amount.substring(0, tail)
     val rest = amount.substring(tail)
     val room = w - 2 * left

@@ -42,4 +42,5 @@
     <string name="smart_confirm">Заменить</string>
     <string name="budget_typical_hint">Обычно около %1$s в месяц</string>
     <string name="budget_typical_apply">Подставить</string>
+    <string name="smart_mode_label">Режим</string>
 </resources>

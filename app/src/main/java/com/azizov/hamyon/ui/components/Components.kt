@@ -139,10 +139,14 @@ fun EmptyHint(title: String, message: String, icon: String, modifier: Modifier =
     }
 }
 
-/** Полоска прогресса. После `warnAt` (доля 0..1) окрашивается красным. Пустая — без точки. */
+/** Полоска прогресса: с доли `warnAt` песочная, сверх лимита красная. Пустая — без точки. */
 @Composable
 fun ProgressBar(value: Double, tint: Color, modifier: Modifier = Modifier, warnAt: Double = 2.0) {
-    val color = if (value > warnAt) HamyonTheme.colors.expense else tint
+    val color = when {
+        value <= warnAt -> tint
+        value > 1 -> HamyonTheme.colors.expense
+        else -> HamyonTheme.colors.loan
+    }
     Box(
         modifier
             .fillMaxWidth()
@@ -174,12 +178,13 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
     Row(
         Modifier.clip(CircleShape).background(tint.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         androidx.compose.material3.Icon(
             if (up) com.azizov.hamyon.ui.format.Glyphs.ArrowUp else com.azizov.hamyon.ui.format.Glyphs.ArrowDown,
             contentDescription = null, tint = tint, modifier = Modifier.size(13.dp),
         )
-        Text("$value\u00A0%", color = tint, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold)
+        Text("$value\u00A0%", color = tint, fontSize = HamyonType.Caption, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -188,11 +193,16 @@ fun ChangeBadge(current: Minor, previous: Minor, growthIsGood: Boolean = true) {
 fun HeroAmount(caption: String, amount: Minor, currency: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            Text(caption, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SplitAmount(
-                LocalMoneyFormat.current.money(amount, currency), 32.sp,
-                if (amount < 0) HamyonTheme.colors.expense else MaterialTheme.colorScheme.onSurface,
-                MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(caption, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.note)
+            // Одним размером, как на iPhone; длинная сумма ужимается.
+            androidx.compose.foundation.text.BasicText(
+                LocalMoneyFormat.current.money(amount, currency),
+                style = androidx.compose.material3.LocalTextStyle.current.merge(
+                    color = if (amount < 0) HamyonTheme.colors.expense else MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum",
+                ),
+                maxLines = 1,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 34.sp),
             )
         }
         trailing()

@@ -38,7 +38,7 @@
     <string name="notifications">Уведомления</string>
 
     <!-- Первый запуск -->
-    <string name="onb_subtitle">Все счета, траты и планы в одном месте. Данные хранятся только на этом устройстве, а при желании — в вашем Google Диске.</string>
+    <string name="onb_subtitle">Все счета, траты и планы в одном месте. Ваши данные видите только вы.</string>
     <string name="onb_base_currency">Основная валюта</string>
     <string name="onb_base_hint">В ней считаются общий баланс, статистика и бюджеты. Её можно сменить позже в «Настройки → Валюты», там же добавляются другие валюты.</string>
     <string name="onb_start">Начать</string>

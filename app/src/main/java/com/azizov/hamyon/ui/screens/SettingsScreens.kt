@@ -869,7 +869,7 @@ fun DataManager(onBack: () -> Unit) {
     if (pickMonth) {
         val months = book.records.groupingBy { com.azizov.hamyon.logic.AppCalendar.current.monthRange(it.date).start }.eachCount().entries.sortedByDescending { it.key }
         com.azizov.hamyon.ui.components.FittedSheet(stringResource(R.string.data_pick_month), { pickMonth = false }) { close ->
-            Column(Modifier.verticalScrollCompat().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FormSection(title = stringResource(R.string.data_pick_month_header)) {
                     months.forEach { (month, count) ->
                         ListRow(monthTitle(month), detail = count.toString()) { pickMonth = false; monthToErase = month }

@@ -235,6 +235,9 @@ object IconCatalog {
         "folder.fill" -> Icons.Rounded.Folder
         "function" -> Icons.Rounded.Functions
         "flask.fill" -> Icons.Rounded.Science
+        "globe" -> Icons.Rounded.Language
+        "hand.tap.fill" -> Icons.Rounded.TouchApp
+        "ellipsis.circle" -> Icons.Rounded.MoreHoriz
         "globe.desk.fill" -> Icons.Rounded.Language
         "person.2.badge.gearshape.fill" -> Icons.Rounded.ManageAccounts
         "megaphone.fill" -> Icons.Rounded.Campaign

@@ -101,7 +101,7 @@ fun QuickAccessScreen(onBack: () -> Unit) {
         FittedSheet(stringResource(R.string.quick_access_button, index + 1), { editing = null }) { close ->
             // Две колонки: лист остаётся низким, и пример над ним виден.
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 QuickAction.entries.chunked(2).forEach { pair ->

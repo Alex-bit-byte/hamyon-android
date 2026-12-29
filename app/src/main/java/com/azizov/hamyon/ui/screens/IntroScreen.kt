@@ -268,8 +268,7 @@ fun IntroScreen(start: Int? = null, onFinish: (Int) -> Unit) {
                             Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp),
                         ) { if (last) onFinish(page) else move(page + 1) }
                     }
-                    if (page > 0) BackArrow { move(page - 1) }
-                    // Здесь, на первой странице, место кнопки языка: `else LanguageMenu()`.
+                    if (page > 0) BackArrow { move(page - 1) } else LanguageMenu()
                 }
             }
             bridge?.let { stage ->

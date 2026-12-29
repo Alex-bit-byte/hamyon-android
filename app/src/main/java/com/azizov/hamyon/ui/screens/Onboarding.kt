@@ -1,5 +1,20 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.azizov.hamyon.ui.components.BrandIcon
+import com.azizov.hamyon.ui.components.PrimaryButton
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.azizov.hamyon.ui.components.splashDestination
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -7,10 +22,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,11 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +59,7 @@ import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Первый запуск: выбор основной валюты; приложение заведёт счёт «Наличные» и стартовые категории. */
 @Composable
-fun OnboardingScreen() {
+fun OnboardingScreen(onBack: () -> Unit) {
     val container = LocalContainer.current
     val context = LocalContext.current
     val c = HamyonTheme.colors
@@ -60,7 +69,7 @@ fun OnboardingScreen() {
     val sync by container.sync.state.collectAsStateWithLifecycle()
     // Вход прямо с первого экрана: данные из облака заменят его сами.
     if (signingIn) {
-        androidx.activity.compose.BackHandler { signingIn = false }
+        BackHandler { signingIn = false }
         ProfileScreen(onBack = { signingIn = false }, sheet = true, onDone = { signingIn = false })
         return
     }
@@ -73,57 +82,57 @@ fun OnboardingScreen() {
             problem = context.getString(R.string.restore_failed) + ": " + (e.message ?: "")
         }
     }
+    BackHandler(onBack = onBack)
     AppBackground {
-        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                item {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        com.azizov.hamyon.ui.components.BrandIcon(84.dp, Modifier.splashDestination())
-                        Text("Finance", fontSize = HamyonType.Number, fontWeight = FontWeight.Bold)
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        BrandIcon(84.dp, Modifier.splashDestination())
+                        Text("Hamyon", fontSize = HamyonType.Number, fontWeight = FontWeight.Bold)
                         Text(
-                            stringResource(R.string.onb_subtitle), fontSize = HamyonType.Label, lineHeight = 18.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            stringResource(R.string.onb_subtitle), fontSize = HamyonType.Label, lineHeight = 18.sp, textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.onb_base_currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(R.string.onb_base_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-                        CurrencyCatalog.all.chunked(2).forEach { pair ->
-                            Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                pair.forEach { entry ->
-                                    val selected = base == entry.code
-                                    Column(
-                                        Modifier
-                                            .weight(1f)
-                                            .clip(HamyonShape.M)
-                                            .background(if (selected) c.soft else c.stroke.copy(alpha = if (c.dark) 0.65f else 1f))
-                                            .border(BorderStroke(2.dp, if (selected) c.accent else androidx.compose.ui.graphics.Color.Transparent), HamyonShape.M)
-                                            .clickable { base = entry.code }
-                                            .padding(12.dp),
-                                    ) {
-                                        Text("${entry.code} · ${entry.symbol}", fontWeight = FontWeight.Bold)
-                                        Text(entry.name, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Card(Modifier.widthIn(max = 720.dp).fillMaxWidth(), radius = 22.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(stringResource(R.string.onb_base_currency), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.onb_base_hint), fontSize = HamyonType.Label, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            // Столбцы не уже 150, как на iPhone.
+                            BoxWithConstraints {
+                                val columns = maxOf(1, ((maxWidth.value + 10f) / 160f).toInt())
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    CurrencyCatalog.all.chunked(columns).forEach { row ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            row.forEach { entry -> CurrencyTile(entry, base == entry.code, Modifier.weight(1f)) { base = entry.code } }
+                                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                                        }
                                     }
                                 }
-                                if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                             }
                         }
                     }
                 }
-            }
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                com.azizov.hamyon.ui.components.PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base); container.guide.begin() }
-                if (!sync.isOn) {
-                    TextButton(onClick = { signingIn = true }, Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.sync_have_data), color = c.accent, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
+                Column(
+                    Modifier.fillMaxWidth().background(c.bar).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base); container.guide.begin() }
+                    if (!sync.isOn) {
+                        TextButton(onClick = { signingIn = true }, Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.sync_have_data), color = c.accent, fontSize = HamyonType.Body)
+                        }
+                    }
+                    TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.onb_restore), color = c.accent, fontSize = HamyonType.Body)
                     }
                 }
-                TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.onb_restore), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
-                }
             }
+            BackArrow(onBack)
         }
     }
     problem?.let {
@@ -132,6 +141,23 @@ fun OnboardingScreen() {
             confirmButton = { TextButton(onClick = { problem = null }) { Text(stringResource(R.string.ok)) } },
             text = { Text(it) },
         )
+    }
+}
+
+@Composable
+private fun CurrencyTile(entry: CurrencyCatalog.Entry, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    Column(
+        modifier
+            .clip(HamyonShape.S)
+            .background(if (on) c.accent.copy(alpha = 0.18f) else c.card)
+            .border(BorderStroke(if (on) 2.dp else 1.dp, if (on) c.accent else c.stroke), HamyonShape.S)
+            .selectable(on, role = Role.RadioButton, onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("${entry.code} · ${entry.symbol}", fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold)
+        Text(entry.name, fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

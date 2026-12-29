@@ -1,30 +1,19 @@
 package com.azizov.hamyon.ui.screens
 
-import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import com.azizov.hamyon.ui.format.Glyphs
-import androidx.compose.material3.Icon
-import android.app.Activity
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
-import com.azizov.hamyon.ui.components.SwipeAction
-import com.azizov.hamyon.ui.components.SwipeActionRow
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,132 +29,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.azizov.hamyon.BuildConfig
 import com.azizov.hamyon.R
-import com.azizov.hamyon.logic.Notice
-import com.azizov.hamyon.logic.NoticeKind
-import com.azizov.hamyon.logic.NoticeTarget
-import com.azizov.hamyon.logic.PlusFeature
 import com.azizov.hamyon.logic.AppCalendar
+import com.azizov.hamyon.logic.NoticeTarget
 import com.azizov.hamyon.system.noticeText
 import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
 import com.azizov.hamyon.ui.bookState
 import com.azizov.hamyon.ui.components.Card
 import com.azizov.hamyon.ui.components.EmptyHint
-import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.SubScreen
+import com.azizov.hamyon.ui.components.SwipeAction
+import com.azizov.hamyon.ui.components.SwipeActionRow
+import com.azizov.hamyon.ui.format.Glyphs
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.format.timeOfDay
 import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonType
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.azizov.hamyon.ui.theme.HamyonType
-
-@Composable
-fun featureTitle(feature: PlusFeature): String = stringResource(
-    when (feature) {
-        PlusFeature.Accounts -> R.string.feature_accounts
-        PlusFeature.Budgets -> R.string.feature_budgets
-        PlusFeature.Payments -> R.string.feature_payments
-        PlusFeature.Goals -> R.string.feature_goals
-        PlusFeature.Debts -> R.string.feature_debts
-        PlusFeature.Loans -> R.string.feature_loans
-        PlusFeature.Subcategories -> R.string.feature_subcategories
-        PlusFeature.Theme -> R.string.feature_theme
-        PlusFeature.Charts -> R.string.feature_charts
-        PlusFeature.Overview -> R.string.feature_overview
-        PlusFeature.AmountSearch -> R.string.feature_amount_search
-        PlusFeature.Photos -> R.string.feature_photos
-        PlusFeature.Csv -> R.string.feature_csv
-        PlusFeature.SmartBudget -> R.string.feature_smart_budget
-    },
-)
-
-@Composable
-fun featureMessage(feature: PlusFeature): String {
-    feature.freeLimit?.let { return stringResource(R.string.feature_limit_message, it) }
-    return stringResource(
-        when (feature) {
-            PlusFeature.Subcategories -> R.string.feature_subcategories_message
-            PlusFeature.Theme -> R.string.feature_theme_message
-            PlusFeature.Charts -> R.string.feature_charts_message
-            PlusFeature.Overview -> R.string.feature_overview_message
-            PlusFeature.AmountSearch -> R.string.feature_amount_search_message
-            PlusFeature.Photos -> R.string.feature_photos_message
-            PlusFeature.SmartBudget -> R.string.feature_smart_budget_message
-            else -> R.string.feature_csv_message
-        },
-    )
-}
-
-/** Что открывает подписка, и причина, по которой экран показан. Оформление идёт через Google Play. */
-@Composable
-fun PaywallScreen(featureName: String, onBack: () -> Unit) {
-    val container = LocalContainer.current
-    val settings by settingsState()
-    val context = LocalContext.current
-    val feature = runCatching { PlusFeature.valueOf(featureName) }.getOrNull()
-    val offers by container.billing.offers.collectAsStateWithLifecycle()
-    val message by container.billing.message.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { container.billing.connect() }
-    val c = HamyonTheme.colors
-    SubScreen(stringResource(R.string.settings_subscription), onBack) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    com.azizov.hamyon.ui.components.BrandIcon(52.dp)
-                    Text(stringResource(R.string.plus_title), fontSize = HamyonType.Screen, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
-                }
-                if (feature != null) {
-                    Text(featureTitle(feature), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-                    Text(featureMessage(feature), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            item { PlusBento() }
-            item { Text(stringResource(R.string.plus_free_note), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (settings.plusPurchased) {
-                item { Text(stringResource(R.string.plus_active), fontWeight = FontWeight.SemiBold, color = c.income) }
-                item {
-                    TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))) }) {
-                        Text(stringResource(R.string.plus_manage))
-                    }
-                }
-            } else if (offers.isEmpty()) {
-                item { Text(stringResource(R.string.plus_unavailable), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            } else {
-                items(offers) { offer ->
-                    Button(
-                        onClick = { (context as? Activity)?.let { container.billing.launch(it, offer) } },
-                        Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = c.accentStrong, contentColor = androidx.compose.ui.graphics.Color.White),
-                    ) { Text(stringResource(R.string.plus_subscribe, planLabel(offer.title) + " · " + offer.price), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold) }
-                }
-            }
-            message?.let { item { Text(it, color = c.expense, fontSize = HamyonType.Label) } }
-            if (BuildConfig.DEBUG && !settings.debugPlus) {
-                item {
-                    Button(onClick = { container.settings.update { it.copy(debugPlus = true) }; onBack() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.plus_debug_enable)) }
-                }
-            }
-            item { TextButton(onClick = onBack, Modifier.fillMaxWidth()) { Text(stringResource(R.string.plus_not_now)) } }
-        }
-    }
-}
-
-@Composable
-private fun planLabel(id: String): String = when {
-    id.contains("year", true) || id.contains("god", true) -> stringResource(R.string.plus_plan_year)
-    else -> stringResource(R.string.plus_plan_month)
-}
 
 /** Напоминания, что уже пришли и не смахнуты. */
 @Composable

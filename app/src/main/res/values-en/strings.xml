@@ -38,7 +38,7 @@
     <string name="notifications">Notifications</string>
 
     <!-- First launch -->
-    <string name="onb_subtitle">All your accounts, spending and plans in one place. Data is kept only on this device and, if you like, in your Google Drive.</string>
+    <string name="onb_subtitle">All your accounts, spending and plans in one place. Only you see your data.</string>
     <string name="onb_base_currency">Main currency</string>
     <string name="onb_base_hint">Total balance, statistics and budgets are counted in it. You can change it later in “Settings → Currencies”, where you can also add others.</string>
     <string name="onb_start">Start</string>

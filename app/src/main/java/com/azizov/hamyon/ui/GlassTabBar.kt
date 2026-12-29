@@ -74,6 +74,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.azizov.hamyon.ui.screens.shrinkToFit
 import com.azizov.hamyon.ui.theme.HamyonType
 
 /**
@@ -228,6 +229,8 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, 
                                 Text(
                                     stringResource(destination.title), fontSize = HamyonType.Caption, lineHeight = 14.sp, maxLines = 1, color = tint,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    // Крупный шрифт на узком экране: подпись сжимается, а не обрезается.
+                                    modifier = Modifier.shrinkToFit(),
                                 )
                             }
                         }

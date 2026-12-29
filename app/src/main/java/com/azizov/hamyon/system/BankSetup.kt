@@ -108,6 +108,7 @@ object BankSetup {
 
     /** Показывает пробное уведомление от самого приложения: служба должна его заметить и разобрать, не создавая предложение. */
     fun postTest(context: Context): Boolean {
+        val context = context.localized()
         if (!Notifier.granted(context)) return false
         testSeenAt = 0
         testParsed = false

@@ -1,7 +1,11 @@
 package com.azizov.hamyon.data
 
 import android.content.Context
+import android.os.Build
+import com.azizov.hamyon.logic.AppLanguage
 import com.azizov.hamyon.logic.Entitlements
+import com.azizov.hamyon.logic.Language
+import com.azizov.hamyon.system.AppLocale
 import com.azizov.hamyon.logic.Reminders
 import com.azizov.hamyon.system.BillingManager
 import com.azizov.hamyon.system.Notifier
@@ -73,6 +77,41 @@ class AppContainer(context: Context) {
     /** Процесс только что запущен, экран ещё не открывался. Восстановленный после выгрузки экран тоже просит вход. */
     @Volatile var freshProcess = true
 
+    /** Выбор языка в приложении: сразу на экранах, в уведомлениях и виджетах, без перезапуска. */
+    fun speak(language: AppLanguage) {
+        AppLocale.tellSystem(appContext, language.code)
+        settings.update { it.copy(language = language.code, languageSynced = true) }
+        onLanguageChanged()
+    }
+
+    /** Сводит выбор языка в приложении и на системной странице (Android 13+). */
+    fun syncLanguage() {
+        if (settings.settings.value == null) return
+        val before = Language.current
+        val saved = settings.current.language
+        val system = AppLocale.systemChoice(appContext)
+        when {
+            system != null -> if (saved != system.code || !settings.current.languageSynced) {
+                settings.update { it.copy(language = system.code, languageSynced = true) }
+            }
+            // Выбор в приложении был передан системе, а теперь там «по умолчанию»: следуем за телефоном.
+            saved.isNotEmpty() && settings.current.languageSynced && Build.VERSION.SDK_INT >= 33 ->
+                settings.update { it.copy(language = "", languageSynced = false) }
+            saved.isNotEmpty() && Build.VERSION.SDK_INT >= 33 -> {
+                AppLocale.tellSystem(appContext, saved)
+                settings.update { it.copy(languageSynced = true) }
+            }
+        }
+        Language.current = AppLocale.resolve(appContext, settings.current.language)
+        if (before != Language.current) onLanguageChanged()
+    }
+
+    /** Тексты, которые уже отданы системе, переписываются на новый язык. */
+    private fun onLanguageChanged() {
+        Notifier.createChannel(appContext)
+        scope.launch { com.azizov.hamyon.system.refreshWidgets(appContext) }
+    }
+
     init {
         // Бюджеты, которые изменение подвело к порогу или за лимит, сообщают о себе сразу.
         store.onChange = { old, new ->
@@ -88,6 +127,10 @@ class AppContainer(context: Context) {
         scope.launch {
             settings.settings.first { it != null }
             settings.update { it.settleReminders(store.current.isSetUp) }
+            settings.update { it.settleLanguage(store.current.isSetUp, chosen = AppLocale.systemChoice(appContext) != null) }
+            syncLanguage()
+            // Канал уведомлений создан до чтения настроек: имя канала на выбранном языке.
+            Notifier.createChannel(appContext)
             val s = settings.current
             if (s.syncEnabled) {
                 sync.startWatching()

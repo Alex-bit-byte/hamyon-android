@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="leave_title">Выйти без сохранения?</string>
+    <string name="leave_new_message">Введённое пропадёт.</string>
+    <string name="leave_edit_message">Изменения не сохранятся.</string>
+    <string name="leave_confirm">Выйти</string>
+    <string name="plus_locked_message">Доступно по подписке</string>
+    <string name="row_planned">запланировано</string>
+    <string name="color_white">Белый</string>
+    <string name="language_title">Язык</string>
+    <string name="language_footer">Названия, которые вы ввели сами, не переводятся. Системные окна сменят язык при следующем запуске.</string>
+</resources>

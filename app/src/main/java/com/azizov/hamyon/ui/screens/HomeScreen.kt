@@ -242,7 +242,7 @@ private fun MonthTrend(book: Book, onOpen: () -> Unit) {
     Column(Modifier.clickable(onClickLabel = stringResource(R.string.widget_balance_trend), onClick = onOpen)) {
         if (change != null) {
             val up = change >= 0
-            val value = String.format(java.util.Locale("ru"), "%.1f", kotlin.math.abs(change)).replace(",0", "")
+            val value = String.format(com.azizov.hamyon.system.AppLocale.locale, "%.1f", kotlin.math.abs(change)).replace(",0", "")
             val tint = if (up) c.income else c.expense
             Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(if (up) Glyphs.ArrowUp else Glyphs.ArrowDown, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))

@@ -542,8 +542,8 @@ fun LoanDetailScreen(id: String, onBack: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 com.azizov.hamyon.ui.components.HeroCard(stringResource(R.string.loan_remaining), summary.remaining, currency) {
-                    Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f))) {
-                        Box(Modifier.fillMaxWidth(summary.progress.coerceIn(0.0, 1.0).toFloat()).height(7.dp).background(androidx.compose.ui.graphics.Color.White))
+                    Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(HamyonTheme.colors.heroInk.copy(alpha = 0.25f))) {
+                        Box(Modifier.fillMaxWidth(summary.progress.coerceIn(0.0, 1.0).toFloat()).height(7.dp).background(HamyonTheme.colors.heroInk))
                     }
                 }
                 Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -600,7 +600,7 @@ fun LoanForm(id: String, onBack: () -> Unit) {
         mutableStateOf(existing ?: Loan(name = "", principal = 0, annualRate = BigDecimal.ZERO, termMonths = 12, start = Instant.now(), firstPayment = Instant.now(), accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), color = book.allLoans.size))
     }
     var principalText by remember { mutableStateOf(Money.editable(draft.principal)) }
-    var rateText by remember { mutableStateOf(java.text.DecimalFormat("0.##", java.text.DecimalFormatSymbols(java.util.Locale("ru"))).format(draft.annualRate)) }
+    var rateText by remember { mutableStateOf(java.text.DecimalFormat("0.##", java.text.DecimalFormatSymbols(com.azizov.hamyon.system.AppLocale.locale)).format(draft.annualRate)) }
     var termText by remember { mutableStateOf(draft.termMonths.toString()) }
     var customText by remember { mutableStateOf(draft.customPayment?.let { Money.editable(it) } ?: "") }
     var credit by remember { mutableStateOf(false) }

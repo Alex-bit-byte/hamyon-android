@@ -1,6 +1,8 @@
 package com.azizov.hamyon.ui.format
 
 import android.content.Context
+import android.text.format.DateFormat as AndroidDates
+import com.azizov.hamyon.system.AppLocale
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.AppCalendar
 import com.azizov.hamyon.logic.Period
@@ -11,11 +13,18 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private val ru = Locale("ru")
+private val formatters = java.util.concurrent.ConcurrentHashMap<Pair<Locale, String>, DateTimeFormatter>()
 
-private fun fmt(pattern: String): DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, ru)
+/**
+ * Дата на языке приложения по набору частей («yMMMd»): порядок и знаки берутся из правил языка, как
+ * `Date.FormatStyle` на iPhone («3 нояб. 2026 г.», «3 Nov 2026»).
+ */
+fun formatDate(skeleton: String): DateTimeFormatter {
+    val locale = AppLocale.locale
+    return formatters.getOrPut(locale to skeleton) { DateTimeFormatter.ofPattern(AndroidDates.getBestDateTimePattern(locale, skeleton), locale) }
+}
 
-private fun cap(text: String) = text.replaceFirstChar { it.uppercase(ru) }
+private fun cap(text: String) = text.replaceFirstChar { it.uppercase(AppLocale.locale) }
 
 /** «Сегодня», «Вчера», «Завтра» или «пн, 3 ноября» (с годом, если не этого года). */
 fun dayTitle(context: Context, date: Instant, now: Instant = Instant.now()): String {
@@ -26,23 +35,23 @@ fun dayTitle(context: Context, date: Instant, now: Instant = Instant.now()): Str
         0L -> context.getString(R.string.today)
         -1L -> context.getString(R.string.yesterday)
         1L -> context.getString(R.string.tomorrow)
-        else -> day.format(fmt(if (day.year == today.year) "EEE, d MMMM" else "EEE, d MMMM yyyy"))
+        else -> day.format(formatDate(if (day.year == today.year) "EEEMMMMd" else "yEEEMMMMd"))
     }
 }
 
-/** «3 нояб. 2026». */
-fun shortDate(date: Instant): String = AppCalendar.current.at(date).format(fmt("d MMM yyyy"))
+/** «3 нояб. 2026 г.». */
+fun shortDate(date: Instant): String = AppCalendar.current.at(date).format(formatDate("yMMMd"))
 
-fun shortDayMonth(date: Instant): String = AppCalendar.current.at(date).format(fmt("d MMM"))
+fun shortDayMonth(date: Instant): String = AppCalendar.current.at(date).format(formatDate("MMMd"))
 
-fun timeOfDay(date: Instant): String = AppCalendar.current.at(date).format(fmt("HH:mm"))
+fun timeOfDay(date: Instant): String = AppCalendar.current.at(date).format(formatDate("Hm"))
 
-fun monthTitle(date: Instant): String = cap(AppCalendar.current.at(date).format(fmt("LLLL yyyy")))
+fun monthTitle(date: Instant): String = cap(AppCalendar.current.at(date).format(formatDate("yMMMM")))
 
 /** Дата в шапке главной: «Сб, 12 декабря». */
-fun todayCaption(): String = cap(AppCalendar.current.at(Instant.now()).format(fmt("EE, d MMMM")))
+fun todayCaption(): String = cap(AppCalendar.current.at(Instant.now()).format(formatDate("EEEMMMMd")))
 
-fun monthShort(date: Instant): String = AppCalendar.current.at(date).format(fmt("LLL"))
+fun monthShort(date: Instant): String = AppCalendar.current.at(date).format(DateTimeFormatter.ofPattern("LLL", AppLocale.locale))
 
 /** Название периода для переключателя. */
 fun periodTitle(context: Context, period: Period): String {
@@ -52,9 +61,9 @@ fun periodTitle(context: Context, period: Period): String {
     return when (period.mode) {
         PeriodMode.Week -> "${shortDayMonth(range.start)} – ${shortDayMonth(lastDay)}"
         PeriodMode.Month -> monthTitle(period.anchor)
-        PeriodMode.Year -> calendar.at(period.anchor).format(fmt("yyyy"))
+        PeriodMode.Year -> calendar.at(period.anchor).format(formatDate("y"))
         PeriodMode.All -> context.getString(R.string.period_all)
-        PeriodMode.Custom -> "${calendar.at(range.start).format(fmt("d MMM yy"))} – ${calendar.at(lastDay).format(fmt("d MMM yy"))}"
+        PeriodMode.Custom -> "${calendar.at(range.start).format(formatDate("yyMMMd"))} – ${calendar.at(lastDay).format(formatDate("yyMMMd"))}"
     }
 }
 

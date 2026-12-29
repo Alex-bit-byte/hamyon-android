@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +52,8 @@ fun FormScreen(
     title: String,
     onBack: () -> Unit,
     onSave: (() -> Unit)? = null,
+    /** Форма нового: вопрос перед выходом «Введённое пропадёт», иначе «Изменения не сохранятся». */
+    isNew: Boolean = true,
     saveLabel: String = stringResource(R.string.save),
     /** Есть несохранённое: выход сначала спросит. */
     dirty: Boolean = false,
@@ -58,7 +61,7 @@ fun FormScreen(
 ) {
     val pad = androidx.compose.runtime.remember { AmountPadState() }
     androidx.compose.runtime.CompositionLocalProvider(LocalAmountPad provides pad) {
-        val back = guardBack(dirty, onBack)
+        val back = guardBack(dirty, isNew, onBack)
         KeyboardHost(pad) {
             SubScreen(
                 title, back,
@@ -142,26 +145,26 @@ fun IconChoice(selected: String, tint: Color, onSelect: (String) -> Unit) {
 class DialogChoice(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null, val destructive: Boolean = true, val action: () -> Unit)
 
 /**
- * Подтверждение с вариантами, как `appDialog` на iPhone: лист снизу, сообщение на карточке,
- * каждый вариант — цветная строка, «Отмена» в заголовке.
+ * Подтверждение с вариантами, как `appDialog` на iPhone: окно по высоте содержимого, пояснение обычным текстом,
+ * каждый вариант — залитая капсула, «Отмена» в шапке.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun AppDialogSheet(title: String, message: String?, choices: List<DialogChoice>, onDismiss: () -> Unit) {
     val c = HamyonTheme.colors
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.top) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
-                Box(Modifier.size(64.dp))
-            }
-            if (!message.isNullOrBlank()) Card(Modifier.fillMaxWidth()) { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    FittedSheet(title, onDismiss) { close ->
+        Column(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (!message.isNullOrBlank()) Text(
+                message, Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp), color = c.note,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
             choices.forEach { choice ->
                 Row(
-                    Modifier.fillMaxWidth().clip(HamyonShape.M)
+                    Modifier.fillMaxWidth().clip(CircleShape)
                         .background(if (choice.destructive) c.expense else c.accentStrong)
-                        .clickable { onDismiss(); choice.action() }.padding(vertical = 14.dp),
+                        .clickable { close(choice.action) }.heightIn(min = 52.dp).padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (choice.icon != null) { androidx.compose.material3.Icon(choice.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp)); Box(Modifier.size(8.dp)) }

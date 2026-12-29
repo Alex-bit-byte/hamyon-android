@@ -127,7 +127,9 @@ import com.azizov.hamyon.ui.format.dayTitle
 import com.azizov.hamyon.ui.format.monthTitle
 import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
-import com.azizov.hamyon.ui.theme.schemeOf
+import com.azizov.hamyon.ui.components.SectionHeader
+import com.azizov.hamyon.ui.components.SegmentedChoice
+import com.azizov.hamyon.ui.components.ThemeGrid
 import com.azizov.hamyon.ui.theme.tagColor
 import java.io.File
 import java.math.BigDecimal
@@ -143,6 +145,7 @@ fun NavGraphBuilder.SettingsRoutes(nav: NavHostController) {
     composable("settings") { SettingsScreen(back) }
     composable("settings/general") { GeneralSettings(back) }
     composable("settings/theme") { ThemeSettings(back) }
+    composable("settings/language") { LanguageSettings(back) }
     composable("settings/accounts") { AccountsManager(back) }
     composable("settings/currencies") { CurrenciesManager(back) }
     composable("settings/categories") { CategoriesManager(back) }
@@ -186,6 +189,7 @@ fun colorTitle(color: ThemeColor): String = stringResource(
         ThemeColor.Teal -> R.string.color_teal
         ThemeColor.Red -> R.string.color_red
         ThemeColor.Yellow -> R.string.color_yellow
+        ThemeColor.White -> R.string.color_white
     },
 )
 
@@ -297,38 +301,17 @@ fun ThemeSettings(onBack: () -> Unit) {
     val settings by settingsState()
     val ent = container.entitlements
     val shown = if (ent.allows(settings.themeColor)) settings.themeColor else Entitlements.FREE_COLOR
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val appearance = if (ent.allows(settings.appearance)) settings.appearance else AppearanceMode.Dark
     FormScreen(stringResource(R.string.settings_theme), onBack) {
-        FormSection(title = stringResource(R.string.theme_color)) {
-            ThemeColor.entries.chunked(4).forEach { row ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    row.forEach { option ->
-                        val accent = schemeOf(option).let { if (dark) it.accentDark else it.accentLight }
-                        Column(
-                            Modifier.clickable { if (ent.allows(option)) container.settings.update { it.copy(themeColor = option) } else nav.paywall("Theme") },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(
-                                Modifier.size(46.dp).clip(CircleShape).background(accent)
-                                    .border(2.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = if (shown == option) 0.6f else 0.15f), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                when {
-                                    !ent.allows(option) -> Icon(Glyphs.Lock, contentDescription = null, tint = Color.White)
-                                    shown == option -> Icon(Glyphs.Check, contentDescription = null, tint = Color.White)
-                                }
-                            }
-                            Text(colorTitle(option), fontSize = HamyonType.Label, modifier = Modifier.padding(top = 4.dp))
-                        }
-                    }
-                }
-            }
-        }
-        FormSection(title = stringResource(R.string.theme_mode)) {
-            PillSegments(AppearanceMode.entries.map { appearanceTitle(it) }, settings.appearance.ordinal, Modifier.padding(vertical = 8.dp)) { i ->
-                val mode = AppearanceMode.entries[i]
-                if (ent.allows(mode)) container.settings.update { it.copy(appearance = mode) } else nav.paywall("Theme")
-            }
+        SectionHeader(stringResource(R.string.theme_mode))
+        SegmentedChoice(
+            AppearanceMode.entries.map { it to appearanceTitle(it) }, settings.appearance,
+            { mode -> if (ent.allows(mode)) container.settings.update { it.copy(appearance = mode) } else nav.paywall("Theme") },
+            label = stringResource(R.string.theme_mode), locked = { !ent.allows(it) },
+        )
+        SectionHeader(stringResource(R.string.theme_color))
+        ThemeGrid(shown, appearance, ent::allows) { option ->
+            if (ent.allows(option)) container.settings.update { it.copy(themeColor = option) } else nav.paywall("Theme")
         }
     }
 }
@@ -457,10 +440,10 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                     Modifier.clickable { nav.openRoute("accountForm?id=$id") },
                     header = {
                         Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                                Icon(com.azizov.hamyon.ui.format.IconCatalog.accountKind(account.kind), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(HamyonTheme.colors.heroInk.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+                                Icon(com.azizov.hamyon.ui.format.IconCatalog.accountKind(account.kind), contentDescription = null, tint = HamyonTheme.colors.heroInk, modifier = Modifier.size(22.dp))
                             }
-                            Text(accountKindTitle(account.kind), color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(accountKindTitle(account.kind), color = HamyonTheme.colors.heroInk, fontWeight = FontWeight.SemiBold)
                         }
                     },
                 ) {
@@ -468,7 +451,7 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                         if (account.currency != book.baseCurrency) "≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency) else null,
                         if (account.excludedFromStats) stringResource(R.string.not_in_stats) else null,
                     ).joinToString(" · ")
-                    if (note.isNotEmpty()) Text(note, fontSize = HamyonType.Label, color = Color.White.copy(alpha = 0.82f))
+                    if (note.isNotEmpty()) Text(note, fontSize = HamyonType.Label, color = HamyonTheme.colors.heroInk.copy(alpha = 0.82f))
                 }
             }
             item { PeriodBar(period, { period = it }) }
@@ -967,7 +950,7 @@ fun DataManager(onBack: () -> Unit) {
             FormSection(title = stringResource(R.string.data_snapshots)) {
                 snapshots.forEach { snapshot ->
                     ListRow(
-                        DateTimeFormatter.ofPattern("d MMMM, HH:mm", Locale("ru")).withZone(ZoneId.systemDefault()).format(snapshot.date),
+                        DateTimeFormatter.ofPattern("d MMMM, HH:mm", com.azizov.hamyon.system.AppLocale.locale).withZone(ZoneId.systemDefault()).format(snapshot.date),
                         detail = android.text.format.Formatter.formatShortFileSize(context, snapshot.bytes),
                     ) {
                         val text = runCatching { snapshot.file.readText() }.getOrNull()

@@ -1,7 +1,7 @@
 package com.azizov.hamyon.logic
 
 /** Цвета интерфейса (сами цвета рисует тема; здесь только список, чтобы права знали, какой бесплатный). */
-enum class ThemeColor { Teal, Green, Blue, Purple, Pink, Orange, Red, Yellow }
+enum class ThemeColor { Teal, Green, Blue, Purple, Pink, Orange, Red, Yellow, White }
 
 /** Режим оформления: системный, светлый, тёмный и чёрный. */
 enum class AppearanceMode { System, Light, Dark, Black }

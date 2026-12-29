@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit
 
 /** Текст уведомления по его виду и полям, из строковых ресурсов. */
 fun noticeText(context: Context, notice: Notice, format: MoneyFormat = MoneyFormat()): Pair<String, String> {
+    val context = context.localized()
     val amount = format.money(notice.amount, notice.currency, masked = false)
     return when (notice.kind) {
         NoticeKind.PaymentBefore, NoticeKind.PaymentDay -> {
@@ -63,6 +64,7 @@ object Notifier {
     const val EXTRA_TARGET = "target"
 
     fun createChannel(context: Context) {
+        val context = context.localized()
         if (Build.VERSION.SDK_INT >= 26) {
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT))
@@ -73,6 +75,7 @@ object Notifier {
 
     /** Предложение записать платёж по банковскому сообщению; нажатие открывает форму записи с заполненными полями. */
     fun postSuggestion(context: Context, suggestion: com.azizov.hamyon.logic.PaymentSuggestion, baseCurrency: String) {
+        val context = context.localized()
         if (!granted(context)) return
         if (Build.VERSION.SDK_INT >= 26) {
             context.getSystemService(NotificationManager::class.java)

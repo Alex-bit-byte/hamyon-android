@@ -104,7 +104,7 @@ class BalanceWidget : AppWidgetProvider() {
             val blocked = container.store.blocked != null
             ids.forEach { id ->
                 val views = withContext(Dispatchers.Default) {
-                    render(app, id, manager.getAppWidgetOptions(id), book.takeIf { !blocked && it.isSetUp }, settings)
+                    render(app.localized(), id, manager.getAppWidgetOptions(id), book.takeIf { !blocked && it.isSetUp }, settings)
                 }
                 manager.updateAppWidget(id, views)
             }

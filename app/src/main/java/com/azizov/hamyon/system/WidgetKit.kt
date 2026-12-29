@@ -127,7 +127,7 @@ internal fun chart(context: Context, book: Book, width: Int, density: Float, pal
     val label = text(context, 700, 11 * density, palette.mute)
 
     changeAgainst(book.totalBalance(), book.totalBalance(range.start))?.takeIf { it.isFinite() }?.let { change ->
-        val value = String.format(Locale("ru"), "%.1f", kotlin.math.abs(change)).replace(",0", "")
+        val value = String.format(com.azizov.hamyon.system.AppLocale.locale, "%.1f", kotlin.math.abs(change)).replace(",0", "")
         label.color = if (change >= 0) 0xFF23996A.toInt() else 0xFFDC5845.toInt()
         label.textSize = 12 * density
         canvas.drawText((if (change >= 0) "↑ " else "↓ ") + context.getString(R.string.change_since_month_start, value), 2 * density, 16 * density, label)

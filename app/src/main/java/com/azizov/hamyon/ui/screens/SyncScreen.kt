@@ -77,7 +77,7 @@ fun SyncScreen(onBack: () -> Unit) {
             FormSection {
                 if (settings.syncAccount.isNotEmpty()) ListRow(stringResource(R.string.sync_account, settings.syncAccount))
                 val last = if (settings.lastSyncAt == 0L) stringResource(R.string.sync_never)
-                else stringResource(R.string.sync_last, DateTimeFormatter.ofPattern("d MMMM, HH:mm", Locale("ru")).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(settings.lastSyncAt)))
+                else stringResource(R.string.sync_last, DateTimeFormatter.ofPattern("d MMMM, HH:mm", com.azizov.hamyon.system.AppLocale.locale).withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(settings.lastSyncAt)))
                 ListRow(last)
                 ListRow(
                     when (val s = status) {

@@ -19,7 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -38,7 +40,7 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.HamyonType
 import com.azizov.hamyon.ui.theme.HamyonShape
 
-/** Переключатель в одну дорожку: выбранный вариант приподнят плашкой. */
+/** Переключатель по номерам вариантов; вид и движение — [SegmentedChoice]. */
 @Composable
 fun PillSegments(
     titles: List<String>,
@@ -46,35 +48,7 @@ fun PillSegments(
     modifier: Modifier = Modifier,
     enabled: (Int) -> Boolean = { true },
     onSelect: (Int) -> Unit,
-) {
-    val c = HamyonTheme.colors
-    // Подложка и кнопка в ней — полные «таблетки»: углы целиком круглые и всегда сходятся.
-    val gap = 4.dp
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
-    val inner = pill
-    Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(pill)
-            .background(c.stroke.copy(alpha = if (c.dark) 0.65f else 1f)).padding(gap),
-    ) {
-        titles.forEachIndexed { index, title ->
-            val on = index == selected
-            Box(
-                Modifier.weight(1f).fillMaxHeight()
-                    .then(if (on) Modifier.shadow(2.dp, inner) else Modifier)
-                    .clip(inner)
-                    .background(if (on) c.segment else Color.Transparent)
-                    .selectable(on, enabled = enabled(index), role = Role.Tab) { onSelect(index) }
-                    .padding(horizontal = 4.dp, vertical = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    title, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
-                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled(index)) 1f else 0.4f),
-                )
-            }
-        }
-    }
-}
+) = SegmentedChoice(titles.mapIndexed { index, title -> index to title }, selected, onSelect, modifier, enabled = enabled)
 
 /** Сумма: целая часть крупно, копейки и валюта помельче. */
 @Composable
@@ -95,7 +69,7 @@ fun SplitAmount(text: String, size: TextUnit, color: Color, minor: Color) {
 @Composable
 fun heroBrush(): Brush {
     val c = HamyonTheme.colors
-    return Brush.horizontalGradient(0f to c.hero[0], 0.55f to c.hero[1], 1f to c.hero[2])
+    return Brush.horizontalGradient(c.hero)
 }
 
 /** Главная сумма экрана на цветной плашке. */
@@ -119,9 +93,9 @@ fun HeroCard(
             .padding(start = if (flush) 18.dp else 22.dp, end = 22.dp, top = if (flush) 8.dp else 20.dp, bottom = if (flush) 24.dp else 20.dp),
     ) {
         header()
-        Text(caption, fontSize = HamyonType.Label, color = Color.White.copy(alpha = 0.82f))
+        Text(caption, fontSize = HamyonType.Label, color = c.heroInk.copy(alpha = 0.82f))
         // На главной сумма крупнее, как в 2.0.
-        SplitAmount(LocalMoneyFormat.current.money(amount, currency), if (flush) 52.sp else 40.sp, Color.White, Color.White.copy(alpha = 0.75f))
+        SplitAmount(LocalMoneyFormat.current.money(amount, currency), if (flush) 52.sp else 40.sp, c.heroInk, c.heroInk.copy(alpha = 0.75f))
         content()
     }
 }
@@ -134,15 +108,16 @@ fun Modifier.fabSurface(): Modifier {
     return shadow(12.dp, shape, ambientColor = c.fab[0], spotColor = c.fab[0]).clip(shape).background(Brush.linearGradient(c.fab))
 }
 
-/** Главная кнопка экрана: градиент и свечение, как «+». */
+/** Главная кнопка экрана: цвет темы мягким переходом (`PrimaryLabel` на iPhone). */
 @Composable
-fun PrimaryButton(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun PrimaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val c = HamyonTheme.colors
-    val shape = HamyonShape.M
     Box(
         modifier.fillMaxWidth()
-            .shadow(12.dp, shape, ambientColor = c.fab[0], spotColor = c.fab[0]).clip(shape).background(Brush.linearGradient(c.fab))
-            .clickable(role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(HamyonShape.M)
+            .background(Brush.linearGradient(listOf(c.accentStrong, lerp(c.accentStrong, c.accent, 0.55f))))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) { Text(title, color = Color.White, fontSize = HamyonType.Body, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }

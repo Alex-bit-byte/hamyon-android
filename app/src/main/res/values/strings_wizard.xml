@@ -91,4 +91,5 @@
     <string name="wz_credit">Зачислить сумму на счёт</string>
     <string name="wz_autopay">Списывать самому</string>
     <string name="wz_month_term">в месяц · %1$d мес.</string>
+    <string name="wz_every_n">Каждые %1$d</string>
 </resources>

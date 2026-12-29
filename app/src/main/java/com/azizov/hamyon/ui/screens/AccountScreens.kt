@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,6 +94,7 @@ import com.azizov.hamyon.ui.format.LocalMoneyFormat
 import com.azizov.hamyon.ui.format.accountDeletionMessage
 import com.azizov.hamyon.ui.format.dayTitle
 import com.azizov.hamyon.ui.theme.HamyonTheme
+import com.azizov.hamyon.ui.theme.HamyonType
 import java.time.Instant
 import java.util.UUID
 import kotlin.math.abs
@@ -170,10 +172,20 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                 }
             }
             days.forEach { group ->
-                item { Text(dayTitle(context, group.day), Modifier.padding(start = 16.dp).semantics { heading() }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.note) }
+                item {
+                    Text(
+                        dayTitle(context, group.day).replaceFirstChar { it.uppercase() },
+                        Modifier.padding(start = 16.dp, top = 12.dp).semantics { heading() },
+                        fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold, color = c.note,
+                    )
+                }
                 item {
                     Card(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                        group.records.forEach { record -> RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { nav.openRecord(record.id.toString(), null, null) } }
+                        group.records.forEachIndexed { index, record ->
+                            // Разделитель начинается под названием, а не под значком.
+                            if (index > 0) HorizontalDivider(Modifier.padding(start = 52.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                            RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { nav.openRecord(record.id.toString(), null, null) }
+                        }
                     }
                 }
             }

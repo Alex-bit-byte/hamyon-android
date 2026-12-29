@@ -60,4 +60,25 @@ class ShoppingTest {
         assertTrue(mergeBooks(after, before, Instant.ofEpochSecond(1_000_200)).shopping.isNullOrEmpty())
         assertEquals(1, mergeBooks(Book(), before, Instant.ofEpochSecond(1_000_200)).shopping?.size)
     }
+
+    @Test
+    fun erasedPriceIsForgotten() {
+        var priced = list.changing(list.items[0].copy(price = 700))
+        priced = priced.changing(list.items[0].copy(price = null))
+        assertNull(priced.prices["молоко"])
+    }
+
+    @Test
+    fun deletedListDoesNotComeBackAsAlive() {
+        val before = Book(shopping = listOf(list)).track(Book(), Instant.ofEpochSecond(1_000_000))
+        assertTrue(before.shopping?.first()?.modified != null)
+        val after = before.copy(shopping = emptyList()).track(before, Instant.ofEpochSecond(1_000_100))
+        assertTrue(after.deleted.orEmpty().any { it.kind == "shopping" })
+    }
+
+    @Test
+    fun priceIsSharedBetweenLists() {
+        val book = Book(shopping = listOf(list.changing(list.items[0].copy(price = 700)), ShoppingList(name = "Дом")))
+        assertEquals(700L, book.priceOf(" Молоко "))
+    }
 }

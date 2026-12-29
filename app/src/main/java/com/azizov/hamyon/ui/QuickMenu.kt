@@ -29,7 +29,7 @@ import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Percent
-import androidx.compose.material.icons.rounded.SouthEast
+import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -76,7 +76,7 @@ import com.azizov.hamyon.ui.theme.HamyonShape
 /** Значок действия быстрого доступа. */
 val QuickAction.icon: ImageVector
     get() = when (this) {
-        QuickAction.Expense -> Icons.Rounded.SouthEast
+        QuickAction.Expense -> Icons.Rounded.NorthEast
         QuickAction.Income -> Icons.Rounded.SouthWest
         QuickAction.Transfer -> Icons.Rounded.SwapHoriz
         QuickAction.Debt -> Icons.Rounded.Handshake

@@ -23,6 +23,7 @@ fun schemeOf(color: ThemeColor): SchemeColors = when (color) {
     ThemeColor.Teal -> SchemeColors(c(0x3C9999), c(0x7CCBC9), c(0xDFF4F4), c(0x111A1B), c(0xC9EDED), c(0x172526), c(0xF5FAFA), c(0x1F2D2E), c(0xC2E0E0), c(0x304546))
     ThemeColor.Red -> SchemeColors(c(0xC0443E), c(0xE8908A), c(0xF6E3E3), c(0x1E1414), c(0xEFD2CF), c(0x281A19), c(0xFBF6F6), c(0x362524), c(0xE7C8C6), c(0x4F3736))
     ThemeColor.Yellow -> SchemeColors(c(0x9C7C1C), c(0xE8C85A), c(0xF4F0DE), c(0x1C1A11), c(0xEDE5C8), c(0x262216), c(0xFAF9F4), c(0x332E1F), c(0xE3DBBE), c(0x4D4630))
+    ThemeColor.White -> SchemeColors(c(0x3A4452), c(0xAEB8C6), c(0xF4F6F3), c(0x0C1117), c(0xF4F6F3), c(0x0C1117), c(0xFFFFFF), c(0x171F29), c(0xEBEEF2), c(0x232D3A))
 }
 
 /** Акцент темы: в тёмной яркий, в светлой насыщенный. */
@@ -36,6 +37,7 @@ fun accentOf(color: ThemeColor, dark: Boolean): Color = c(
         ThemeColor.Teal -> if (dark) 0x2DD4BF else 0x0F9D96
         ThemeColor.Red -> if (dark) 0xF87171 else 0xD64A3A
         ThemeColor.Yellow -> if (dark) 0xFACC15 else 0x9C7C1C
+        ThemeColor.White -> if (dark) 0xAEB8C6 else 0x3A4452
     },
 )
 
@@ -49,6 +51,7 @@ fun strongOf(color: ThemeColor): Color = when (color) {
     ThemeColor.Teal -> c(0x0C857F)
     ThemeColor.Red -> c(0xB83B2C)
     ThemeColor.Yellow -> c(0x7F6410)
+    ThemeColor.White -> c(0x4A5563)
 }
 
 /** Цвета, которые экраны берут из темы по смыслу, а не пишут сами. */

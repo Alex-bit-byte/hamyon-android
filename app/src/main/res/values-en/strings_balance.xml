@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_expected">Expected: %1$s</string>
+    <string name="loan_paid_count">Payments already made: %1$d</string>
+    <string name="loan_paid_wizard_footer">They won\'t go into transactions.</string>
+    <string name="widget_frequent">Frequent expenses</string>
+    <string name="color_white">White</string>
+</resources>

@@ -2,7 +2,10 @@ package com.azizov.hamyon.logic
 
 import java.util.UUID
 
-/** Стартовые категории, написанные для этого приложения: верхний уровень и несколько подкатегорий. */
+/**
+ * Стартовые категории, написанные для этого приложения: верхний уровень и несколько подкатегорий.
+ * Русские названия — ключи: из них на всех языках получаются идентификаторы, а показанные названия — из перевода.
+ */
 object DefaultData {
     private class Seed(
         val name: String,
@@ -54,11 +57,11 @@ object DefaultData {
         val result = mutableListOf<Category>()
         for (seed in seeds) {
             // Одинаковые идентификаторы на всех устройствах: два устройства, настроенные порознь, не удвоят список.
-            val parent = Category(id = categoryID(seed.name, seed.kind), name = seed.name, kind = seed.kind, icon = seed.icon, color = seed.color)
+            val parent = Category(id = categoryID(seed.name, seed.kind), name = Language.tr(seed.name), kind = seed.kind, icon = seed.icon, color = seed.color)
             result += parent
             for ((name, icon) in seed.children) {
                 result += Category(
-                    id = categoryID(name, seed.kind, seed.name), name = name, parentID = parent.id,
+                    id = categoryID(name, seed.kind, seed.name), name = Language.tr(name), parentID = parent.id,
                     kind = seed.kind, icon = icon, color = seed.color,
                 )
             }
@@ -66,13 +69,38 @@ object DefaultData {
         return result
     }
 
+    /** Русские названия стартовых категорий по их идентификаторам, вместе с категорией целей. */
+    val nameKeys: Map<UUID, String>
+        get() {
+            val keys = LinkedHashMap<UUID, String>()
+            for (seed in stableCategories) keys.putIfAbsent(categoryID(seed.name, seed.kind, seed.parent), seed.name)
+            for (kind in CategoryKind.entries) keys[categoryID(GOALS_CATEGORY_NAME, kind)] = GOALS_CATEGORY_NAME
+            return keys
+        }
+
+    fun cashAccount(currency: String): Account =
+        Account(name = Language.tr("Наличные"), kind = AccountKind.Cash, currency = currency, color = 0)
+
     /** Новая книга: основная валюта, один счёт «Наличные» и стартовые категории. */
     fun book(base: String): Book = Book(
         baseCurrency = base,
         currencies = listOf(Currency(base, java.math.BigDecimal.ONE)),
-        accounts = listOf(Account(name = "Наличные", kind = AccountKind.Cash, currency = base, color = 0)),
+        accounts = listOf(cashAccount(base)),
         categories = categories(),
         isSetUp = true,
+    )
+}
+
+/** Переводит стартовые названия на язык приложения. Переименованное пользователем остаётся как есть. */
+fun Book.translateStartingNames(): Book {
+    val keys = DefaultData.nameKeys
+    val cash = Language.spellings("Наличные")
+    return copy(
+        categories = categories.map { category ->
+            val key = keys[category.id]
+            if (key == null || category.name !in Language.spellings(key)) category else category.copy(name = Language.tr(key))
+        },
+        accounts = accounts.map { if (it.name in cash) it.copy(name = Language.tr("Наличные")) else it },
     )
 }
 

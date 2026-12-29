@@ -122,4 +122,21 @@ class SavingsForecastTest {
         assertEquals(0L, forecast.usual)
         assertEquals(0L, forecast.uncovered)
     }
+
+    @Test
+    fun aRecordDatedAheadIsInTheForecastOnce() {
+        val p = plain()
+        var book = p.book.copy(records = listOf(
+            Record(type = RecordType.Expense, amount = 200_00, accountID = p.cash, categoryID = p.food, date = date("2026-11-20")),
+            Record(type = RecordType.Expense, amount = 300_00, accountID = p.cash, categoryID = p.food, date = date("2026-12-05")),
+        ))
+        val forecast = book.forecast(month, now = now)
+        kotlin.test.assertEquals(1000_00L, forecast?.now)
+        kotlin.test.assertEquals(-200_00L, forecast?.scheduled) // декабрь уже за периодом
+        kotlin.test.assertEquals(800_00L, forecast?.end)
+        kotlin.test.assertEquals(800_00L, forecast?.remainder)
+        // Бюджет категории уже считает это потраченным: из 500 в нём осталось 500 − 200.
+        book = book.copy(budgets = listOf(Budget(name = "Еда", amount = 500_00, categoryIDs = listOf(p.food))))
+        kotlin.test.assertEquals(500_00L, book.forecast(month, now = now)?.remainder)
+    }
 }

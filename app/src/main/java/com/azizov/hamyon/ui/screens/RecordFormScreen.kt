@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.format.recordDeletionMessage
 import kotlinx.coroutines.launch
 import com.azizov.hamyon.logic.lastCategoryFor
 import com.azizov.hamyon.logic.CardAccounts
@@ -529,7 +530,7 @@ fun RecordFormScreen(recordId: String, type: String, accountId: String, suggesti
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.delete_record_title)) },
-            text = { Text(stringResource(R.string.delete_record_message)) },
+            text = { Text(recordDeletionMessage(LocalContext.current, container.store.current, vm.draft.id)) },
             confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete(); onClose() }) { Text(stringResource(R.string.delete), color = c.expense) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )

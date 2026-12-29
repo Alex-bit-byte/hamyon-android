@@ -50,7 +50,10 @@ data class BudgetAdvice(
 ) {
     companion object {
         val restID: Id = derivedId("budget-advice/rest")
-        const val restName = "Остальное"
+        val restName: String get() = Language.tr("Остальное")
+
+        /** Бюджет могли завести, пока приложение было на другом языке. */
+        fun isRest(name: String): Boolean = name in Language.spellings("Остальное")
 
         /** Категория меньше этой доли всех трат своего бюджета не получает. */
         const val SMALL_SHARE = 0.03
@@ -197,7 +200,7 @@ fun Book.budgetAdvice(now: Instant = Instant.now()): BudgetAdvice {
     val sorted = items.sortedByDescending { maxOf(it.planned, it.typical) }.toMutableList()
 
     if (restTypical > 0) {
-        val existing = budgets.firstOrNull { it.period == BudgetPeriod.Month && it.name == BudgetAdvice.restName }
+        val existing = budgets.firstOrNull { it.period == BudgetPeriod.Month && BudgetAdvice.isRest(it.name) }
         sorted += BudgetSuggestion(
             id = BudgetAdvice.restID, name = BudgetAdvice.restName, categoryIDs = restIDs, typical = restTypical, planned = 0,
             existingID = existing?.id, existingAmount = existing?.amount, essentialByDefault = false,

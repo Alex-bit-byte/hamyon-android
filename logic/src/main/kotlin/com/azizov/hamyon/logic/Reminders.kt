@@ -37,6 +37,15 @@ sealed class NoticeTarget(val prefix: String, val id: UUID) {
     }
 }
 
+/** Есть ли ещё в книге то, о чём уведомление: после сброса или удаления — нет. Предложения по банку в книге не лежат. */
+fun Book.has(target: NoticeTarget): Boolean = when (target) {
+    is NoticeTarget.Payment -> planned.any { it.id == target.id }
+    is NoticeTarget.Loan -> loan(target.id) != null
+    is NoticeTarget.Debt -> debts.any { it.id == target.id }
+    is NoticeTarget.Budget -> budgets.any { it.id == target.id }
+    is NoticeTarget.Suggestion -> true
+}
+
 /** Вид уведомления. Текст по виду и полям собирает экран из строковых ресурсов. */
 @Serializable
 enum class NoticeKind { PaymentBefore, PaymentDay, LoanBefore, LoanDay, DebtBefore, DebtDay, BudgetOver, BudgetWarn }
@@ -161,7 +170,8 @@ object Reminders {
             val warn = budget.alertPercent / 100.0
             val currency = after.baseCurrency
             val key = NoticeTarget.Budget(budget.id).key
-            val base = "budget.${budget.id.track()}"
+            // Период входит в идентификатор: предупреждение следующего месяца — другое.
+            val base = "budget.${budget.id.track()}.${current.range.start.epochSecond}"
             if (was.progress <= 1 && current.progress > 1) {
                 Notice("$base.over", key, now, NoticeKind.BudgetOver, budget.name, current.spent, currency, limit = current.limit)
             } else if (was.progress < warn && current.progress >= warn && current.progress <= 1) {

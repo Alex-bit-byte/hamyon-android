@@ -99,6 +99,9 @@ object Calculator {
         return Money.minor(sum)
     }
 
+    /** Что получает форма записи: положительный итог, как «1250,5», или ничего. */
+    fun amountForRecord(text: String): String? = value(text)?.takeIf { it > 0 }?.let(::plain)
+
     /** Итог как набранный текст, чтобы считать дальше. */
     fun plain(amount: Minor): String =
         if (amount == 0L) "0" else Money.editable(amount).replace("-", "−")

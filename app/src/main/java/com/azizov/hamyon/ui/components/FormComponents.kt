@@ -111,7 +111,7 @@ fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modi
 
 @Composable
 fun FooterText(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(horizontal = 4.dp), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, modifier.padding(horizontal = 16.dp), color = HamyonTheme.colors.note)
 }
 
 @Composable

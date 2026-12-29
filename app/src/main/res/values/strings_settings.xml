@@ -55,7 +55,7 @@
     <string name="reminders_budgets">Бюджеты: при достижении порога и при перерасходе</string>
     <string name="notifications_configure">Настроить уведомления</string>
     <string name="notifications_empty_title">Пока ничего</string>
-    <string name="notifications_empty_message">Напоминания появятся здесь в назначенный день и время.</string>
+    <string name="notifications_empty_message">Напоминания появятся здесь в назначенный день и время. Смахните влево, чтобы убрать.</string>
     <string name="notifications_clear">Очистить</string>
     <string name="notif_channel">Напоминания</string>
     <string name="notif_permission">Уведомления для Finance запрещены в настройках системы. Разрешите их, чтобы напоминания приходили.</string>
@@ -228,4 +228,6 @@
     <string name="template_check">Проверьте шаблон</string>
     <string name="rates_one">Курс на %1$s. Нажмите «Сохранить».</string>
     <string name="data_pick_month_header">Месяц и число записей в нём</string>
+    <string name="notifications_today">Сегодня, %1$s</string>
+    <string name="notifications_tomorrow">Завтра, %1$s</string>
 </resources>

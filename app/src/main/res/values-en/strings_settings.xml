@@ -55,7 +55,7 @@
     <string name="reminders_budgets">Budgets: at the threshold and when over</string>
     <string name="notifications_configure">Set up notifications</string>
     <string name="notifications_empty_title">Nothing yet</string>
-    <string name="notifications_empty_message">Reminders will appear here at the set day and time.</string>
+    <string name="notifications_empty_message">Reminders will appear here on the set day and time. Swipe left to remove.</string>
     <string name="notifications_clear">Clear</string>
     <string name="notif_channel">Reminders</string>
     <string name="notif_permission">Notifications for Finance are turned off in system settings. Allow them so reminders can arrive.</string>
@@ -228,4 +228,6 @@
     <string name="template_check">Check the template</string>
     <string name="rates_one">Rate as of %1$s. Tap “Save”.</string>
     <string name="data_pick_month_header">Month and its number of transactions</string>
+    <string name="notifications_today">Today, %1$s</string>
+    <string name="notifications_tomorrow">Tomorrow, %1$s</string>
 </resources>

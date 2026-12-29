@@ -16,7 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -46,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -71,7 +69,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import com.azizov.hamyon.ui.theme.HamyonType
-import com.azizov.hamyon.ui.theme.HamyonShape
 
 /** Значок действия быстрого доступа. */
 val QuickAction.icon: ImageVector
@@ -144,6 +141,8 @@ class QuickMenuState {
     var anchor by mutableStateOf(Offset.Zero)
     /** Сторона кнопки «+» в пикселях: крестик поверх затемнения такой же. */
     var buttonSize by mutableStateOf(0)
+    /** Гид даёт попробовать жест: кнопки выходят, но ничего не открывается. */
+    var practice = false
 
     fun close() {
         open = false
@@ -189,8 +188,6 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
     ) {
         actions.forEachIndexed { index, action ->
             key(index) {
-                // Плашка надписи под тему: в светлой белая с тёмным текстом, в тёмной наоборот.
-                val dark = HamyonTheme.colors.dark
                 // Кнопки вылетают из «+» по очереди.
                 val fly = remember { Animatable(0f) }
                 LaunchedEffect(state.open) {
@@ -201,48 +198,11 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
                         fly.animateTo(0f, tween(130))
                     }
                 }
-                val selected = state.hovered == index
-                val grown by animateFloatAsState(if (selected) 1.22f else 1f, spring(0.5f, 500f), label = "hover")
                 val center = density.quickCenter(anchor, index)
-                val at = anchor + (center - anchor) * fly.value
-                val color = quickColor(action)
-                val half = with(density) { 31.dp.toPx() }
-                val title = stringResource(action.shortTitle)
-                Box(
-                    Modifier
-                        .offset { IntOffset((at.x - half).roundToInt(), (at.y - half).roundToInt()) }
-                        .size(62.dp)
-                        .graphicsLayer {
-                            alpha = fly.value.coerceIn(0f, 1f)
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        },
-                ) {
-                    Box(
-                        Modifier
-                            .size(62.dp)
-                            .graphicsLayer { val s = (0.35f + 0.65f * fly.value) * grown; scaleX = s; scaleY = s }
-                            .shadow(if (selected) 18.dp else 8.dp, CircleShape, ambientColor = color, spotColor = color)
-                            .clip(CircleShape)
-                            .background(color)
-                            .border(if (selected) 3.dp else 1.dp, Color.White.copy(alpha = if (selected) 0.95f else 0.22f), CircleShape)
-                            .clickable { state.close(); onRun(action) },
-                        contentAlignment = Alignment.Center,
-                    ) { Icon(action.icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(28.dp)) }
-                    // Надпись над кнопкой: под ней её закрывал бы палец.
-                    Text(
-                        title, color = if (selected || dark) Color.White else Color(0xFF0E1726), fontSize = HamyonType.Label, maxLines = 1, softWrap = false,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        modifier = Modifier.align(Alignment.TopCenter)
-                            .layout { measurable, _ ->
-                                val label = measurable.measure(Constraints())
-                                val gap = (if (selected) 11.dp else 4.dp).roundToPx()
-                                layout(0, 0) { label.place(-label.width / 2, -label.height - gap) }
-                            }
-                            .clip(HamyonShape.S)
-                            .background(if (selected) color else if (dark) Color.Black.copy(alpha = 0.7f) else Color.White)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
+                QuickButton(
+                    action, anchor + (center - anchor) * fly.value, { fly.value },
+                    highlighted = state.hovered == index,
+                ) { state.close(); if (!state.practice) onRun(action) }
             }
         }
 
@@ -256,5 +216,47 @@ fun QuickMenuOverlay(state: QuickMenuState, actions: List<QuickAction>, onRun: (
                 .clickable { state.close() },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Add, contentDescription = closeLabel, tint = Color.White, modifier = Modifier.size(30.dp).rotate(45f * shown.value)) }
+    }
+}
+
+/**
+ * Цветной круг с названием над ним (под ним его закрывал бы палец) — в меню и в примере из настроек.
+ * `center` — центр круга в пикселях, `shown` — насколько кнопка вылетела, `number` — номер в примере.
+ */
+@Composable
+fun QuickButton(action: QuickAction, center: Offset, shown: () -> Float, highlighted: Boolean = false, number: Int? = null, label: String? = null, onClick: () -> Unit) {
+    val grown by animateFloatAsState(if (highlighted) 1.18f else 1f, spring(0.7f, 600f), label = "hover")
+    val color = quickColor(action)
+    val half = with(LocalDensity.current) { 31.dp.toPx() }
+    val title = stringResource(action.shortTitle)
+    val spoken = label ?: title
+    Box(
+        Modifier
+            .offset { IntOffset((center.x - half).roundToInt(), (center.y - half).roundToInt()) }
+            .size(62.dp)
+            .graphicsLayer {
+                alpha = shown().coerceIn(0f, 1f)
+                val s = (0.3f + 0.7f * shown()) * grown
+                scaleX = s; scaleY = s
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            },
+    ) {
+        Box(
+            Modifier.size(62.dp).clip(CircleShape).background(color)
+                .then(if (highlighted) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(action.icon, contentDescription = spoken, tint = Color.White, modifier = Modifier.size(28.dp)) }
+        if (number != null) Box(
+            Modifier.align(Alignment.TopEnd).size(20.dp).clip(CircleShape).background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) { Text("$number", color = color, fontSize = HamyonType.Caption, fontWeight = FontWeight.Bold) }
+        Text(
+            title, color = Color.White, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+            modifier = Modifier.align(Alignment.TopCenter).layout { measurable, _ ->
+                val text = measurable.measure(Constraints())
+                layout(0, 0) { text.place(-text.width / 2, -text.height - 5.dp.roundToPx()) }
+            },
+        )
     }
 }

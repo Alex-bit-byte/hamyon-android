@@ -9,6 +9,7 @@ import android.content.res.Resources
 import com.azizov.hamyon.logic.AppLanguage
 import com.azizov.hamyon.logic.Language
 import com.azizov.hamyon.system.AppLocale
+import android.content.IntentSender
 import android.graphics.Color
 import android.os.Build
 import android.view.ViewGroup
@@ -21,12 +22,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.azizov.hamyon.logic.AppLock
+import com.azizov.hamyon.logic.DemoData
+import com.azizov.hamyon.logic.ThemeColor
 import com.azizov.hamyon.system.Notifier
 import com.azizov.hamyon.ui.AppRoot
 import com.azizov.hamyon.ui.LocalContainer
 import java.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -61,6 +67,15 @@ open class MainActivity : FragmentActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         (application as HamyonApp).container.syncLanguage()
+    }
+
+    // Страница согласия Google открывается этим путём.
+    override fun startIntentSenderForResult(
+        intent: IntentSender, requestCode: Int, fillInIntent: Intent?, flagsMask: Int, flagsValues: Int, extraFlags: Int, options: Bundle?,
+    ) {
+        away = true
+        @Suppress("DEPRECATION")
+        super.startIntentSenderForResult(intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options)
     }
 
     override fun onResume() {
@@ -103,6 +118,7 @@ open class MainActivity : FragmentActivity() {
         })
         lifecycleScope.launch {
             container.settings.settings.first { it != null }
+            if (BuildConfig.DEBUG && savedInstanceState == null) applyDebugExtras(intent, container)
             setContent {
                 CompositionLocalProvider(LocalContainer provides container) {
                     AppRoot()
@@ -110,6 +126,17 @@ open class MainActivity : FragmentActivity() {
             }
             ready = true
             content.invalidate()
+        }
+        // Пока приложение на экране, чужие изменения ищутся раз в минуту (и сразу при открытии).
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { container.sync.watch() } }
+        // Записи с будущей датой входят в остаток в свой день, даже если приложение открыто с вечера.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    container.store.dayChanged()
+                    delay(60_000)
+                }
+            }
         }
         lifecycleScope.launch {
             // Настройки читаются с диска не сразу: после этого решаем, закрывать ли приложение сразу.
@@ -124,6 +151,37 @@ open class MainActivity : FragmentActivity() {
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             }
         }
+    }
+
+    /**
+     * Только сборка для проверки: `demo=1` (выдуманная книга), `plus=1`, `theme`, `appearance`, `lang`, `guide=1`,
+     * `offer=1` (предложение напоминаний). Например: `adb shell am start -n …/.MainActivity --es demo 1`.
+     */
+    private fun applyDebugExtras(intent: Intent, container: com.azizov.hamyon.data.AppContainer) {
+        val extras = intent.extras ?: return
+        @Suppress("DEPRECATION")
+        fun value(name: String): String? = extras.get(name)?.toString()
+        fun on(name: String) = value(name) in setOf("1", "true")
+        value("lang")?.let { code ->
+            AppLanguage.entries.firstOrNull { it.code == code }?.let { language ->
+                Language.current = language
+                container.settings.update { it.copy(language = code) }
+            }
+        }
+        if (on("demo")) {
+            container.store.makeSnapshot(daily = false)
+            container.store.update { DemoData.book() }
+            container.settings.update { it.copy(introSeen = true, remindersOffered = true) }
+        }
+        value("plus")?.let { _ -> container.settings.update { it.copy(debugPlus = on("plus")) } }
+        value("theme")?.let { name ->
+            ThemeColor.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { color -> container.settings.update { it.copy(themeColor = color) } }
+        }
+        value("appearance")?.let { name ->
+            AppearanceMode.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { mode -> container.settings.update { it.copy(appearance = mode) } }
+        }
+        if (on("offer")) container.settings.update { it.withoutReminders() }
+        if (on("guide")) container.guide.begin(hurried = true)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -147,6 +205,8 @@ open class MainActivity : FragmentActivity() {
         leftAt = Instant.now()
         // Приложение уходит в фон и может быть закрыто: всё, что ждёт записи, ложится на диск сейчас.
         (application as HamyonApp).container.store.flush()
+        // Несданные правки уходят на Диск сразу.
+        (application as HamyonApp).container.let { app -> app.scope.launch { app.sync.hurry() } }
         applyLauncherIcon()
     }
 

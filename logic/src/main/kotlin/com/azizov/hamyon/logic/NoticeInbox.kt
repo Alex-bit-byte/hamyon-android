@@ -42,8 +42,20 @@ class NoticeInbox(private val storage: NoticeStorage? = null) {
         for (notice in scheduled) {
             if (notice.date <= now && notice.id !in dismissed && arrived.none { it.id == notice.id }) arrived += notice
         }
+        // Стёртое и удалённое уходит из списка тоже.
+        arrived.removeAll { !book.has(it.target) }
         scheduled = Reminders.notices(book, payments, debts, loans, now)
         trim(now)
+        save()
+    }
+
+    /** Убирает пришедшие и ждущие напоминания о том, чего в книге больше нет. */
+    @Synchronized
+    fun removeOrphans(book: Book) {
+        val gone = arrived.removeAll { !book.has(it.target) }
+        val left = scheduled.filter { book.has(it.target) }
+        if (!gone && left.size == scheduled.size) return
+        scheduled = left
         save()
     }
 

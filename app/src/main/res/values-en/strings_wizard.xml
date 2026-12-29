@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Step-by-step creation in the Plans section. -->
+    <string name="subcategory_new">New subcategory</string>
+    <string name="create">Create</string>
+
+    <string name="wz_budget_what">Budget for what?</string>
+    <string name="wz_budget_many">Pick one. With none picked, all expenses count.</string>
+    <string name="wz_budget_all">All expenses</string>
+    <string name="wz_check">Done, check it</string>
+    <string name="wz_accounts_all">All</string>
+    <string name="wz_labels_any">Any</string>
+    <string name="wz_per_week">per week</string>
+    <string name="wz_per_month">per month</string>
+    <string name="wz_per_year">per year</string>
+    <string name="wz_once">one-time</string>
+
+    <string name="wz_pay_from">Pay from</string>
+    <string name="wz_receive_to">Deposit to</string>
+    <string name="wz_how_often">How often?</string>
+    <string name="wz_every_month">Every month</string>
+    <string name="wz_week">Week</string>
+    <string name="wz_year">Year</string>
+    <string name="wz_one_time">Once</string>
+    <string name="wz_auto">Record it for me</string>
+    <string name="wz_remind">Remind</string>
+
+    <string name="wz_goal_what">Saving for what?</string>
+    <string name="wz_goal_vacation">Vacation</string>
+    <string name="wz_goal_phone">Phone</string>
+    <string name="wz_goal_car">Car</string>
+    <string name="wz_goal_repair">Renovation</string>
+    <string name="wz_goal_wedding">Wedding</string>
+    <string name="wz_goal_cushion">Cushion</string>
+    <string name="wz_goal_study">Study</string>
+    <string name="wz_goal_home">Housing</string>
+    <string name="wz_own_goal">Custom</string>
+    <string name="wz_goal_how_much">How much is needed?</string>
+    <string name="wz_goal_has_some">Have some already</string>
+    <string name="wz_goal_back_to_target">To goal amount: %1$s</string>
+    <string name="wz_goal_already">How much do you have?</string>
+    <string name="wz_goal_when">When do you need it?</string>
+    <string name="wz_3_months">3 months</string>
+    <string name="wz_6_months">6 months</string>
+    <string name="wz_no_date">No end date</string>
+    <string name="wz_save_by">Save by</string>
+    <string name="wz_put_aside">Save monthly</string>
+    <string name="wz_left_to_save">%1$s left to save</string>
+    <string name="wz_color_note">Color and note</string>
+
+    <string name="wz_i_lent">I lent</string>
+    <string name="wz_i_borrowed">I borrowed</string>
+    <string name="wz_lent_short">lent</string>
+    <string name="wz_borrowed_short">borrowed</string>
+    <string name="wz_to_whom">Who did you lend to?</string>
+    <string name="wz_from_whom">Who did you borrow from?</string>
+    <string name="wz_name">Name</string>
+    <string name="wz_used_before">Used before</string>
+    <string name="wz_from_account_q">From which account?</string>
+    <string name="wz_to_account_q">To which account?</string>
+    <string name="wz_week_due">Week</string>
+    <string name="wz_month_due">Month</string>
+    <string name="wz_date">Date</string>
+    <string name="wz_debt_date">Debt date</string>
+
+    <string name="wz_loan_how_much">How much did you borrow?</string>
+    <string name="wz_loan_which">What kind of loan?</string>
+    <string name="wz_loan_phone">Phone</string>
+    <string name="wz_loan_car">Car</string>
+    <string name="wz_loan_mortgage">Mortgage</string>
+    <string name="wz_loan_installment">Installments</string>
+    <string name="wz_loan_cash">Cash</string>
+    <string name="wz_loan_own">Custom</string>
+    <string name="wz_loan_name_phone">Phone loan</string>
+    <string name="wz_loan_name_car">Car loan</string>
+    <string name="wz_loan_name_cash">Cash loan</string>
+    <string name="wz_bank_optional">Bank (optional)</string>
+    <string name="wz_rate">Annual rate</string>
+    <string name="wz_own_rate">Custom</string>
+    <string name="wz_term">Term</string>
+    <string name="wz_term_months">%1$d mo</string>
+    <string name="wz_own_term">Custom</string>
+    <string name="wz_equal">Equal payments</string>
+    <string name="wz_declining">Decreasing</string>
+    <string name="wz_monthly_payment">Monthly payment</string>
+    <string name="wz_total_over">total ≈ %1$s · overpaid ≈ %2$s</string>
+    <string name="wz_bank_differs">Bank shows another amount?</string>
+    <string name="wz_specify">Set</string>
+    <string name="wz_pay_from_q">Pay from?</string>
+    <string name="wz_received">Received</string>
+    <string name="wz_credit">Add amount to account</string>
+    <string name="wz_autopay">Charge it for me</string>
+    <string name="wz_month_term">a month · %1$d mo</string>
+</resources>

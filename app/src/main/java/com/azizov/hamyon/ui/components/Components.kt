@@ -78,15 +78,15 @@ fun Card(
 
 /** Круглый значок с эмодзи на фоне цвета ярлыка. */
 @Composable
-fun IconBadge(icon: String, tint: Color, size: Dp = 36.dp, modifier: Modifier = Modifier) {
+fun IconBadge(icon: String, tint: Color, size: Dp = 36.dp, modifier: Modifier = Modifier, filled: Boolean = false) {
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(tint.copy(alpha = 0.14f)),
+            .background(if (filled) tint else tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f))
+        androidx.compose.material3.Icon(IconCatalog.vector(icon), contentDescription = null, tint = if (filled) Color.White else tint, modifier = Modifier.size(size * 0.54f))
     }
 }
 

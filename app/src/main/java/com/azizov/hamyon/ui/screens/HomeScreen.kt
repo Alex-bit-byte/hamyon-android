@@ -123,6 +123,7 @@ fun widgetTitle(widget: DashboardWidget): String = stringResource(
         DashboardWidget.Planned -> R.string.widget_planned
         DashboardWidget.Budgets -> R.string.widget_budgets
         DashboardWidget.Goals -> R.string.widget_goals
+        DashboardWidget.Frequent -> R.string.widget_frequent
     },
 )
 
@@ -134,6 +135,7 @@ fun widgetIcon(widget: DashboardWidget): String = when (widget) {
     DashboardWidget.Planned -> "calendar"
     DashboardWidget.Budgets -> "gauge"
     DashboardWidget.Goals -> "flag"
+    DashboardWidget.Frequent -> "bolt.fill"
 }
 
 /** Главная: общий итог, счета плитками, затем выбранные карточки. */
@@ -401,6 +403,8 @@ private fun WidgetCard(widget: DashboardWidget, book: Book, onTab: (String) -> U
             DashboardWidget.Planned -> PlannedWidget(book)
             DashboardWidget.Budgets -> BudgetsWidget(book)
             DashboardWidget.Goals -> GoalsWidget(book)
+            // Плитки добавляются вместе с блоком «Частые траты».
+            DashboardWidget.Frequent -> Unit
         }
     }
 }

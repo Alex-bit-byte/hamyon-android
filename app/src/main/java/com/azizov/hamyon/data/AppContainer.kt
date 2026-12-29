@@ -3,9 +3,27 @@ package com.azizov.hamyon.data
 import android.content.Context
 import android.os.Build
 import com.azizov.hamyon.logic.AppLanguage
+import com.azizov.hamyon.logic.AppearanceMode
+import com.azizov.hamyon.logic.Cloud
+import com.azizov.hamyon.logic.CloudProblem
+import com.azizov.hamyon.logic.CloudSync
 import com.azizov.hamyon.logic.Entitlements
+import com.azizov.hamyon.logic.FormGate
+import com.azizov.hamyon.logic.GoogleAccount
+import com.azizov.hamyon.logic.GoogleDrive
+import com.azizov.hamyon.logic.Guide
+import com.azizov.hamyon.logic.GuideStorage
+import com.azizov.hamyon.logic.HomeChart
 import com.azizov.hamyon.logic.Language
+import com.azizov.hamyon.logic.SyncProblem
+import com.azizov.hamyon.logic.ThemeColor
+import com.azizov.hamyon.logic.translateStartingNames
 import com.azizov.hamyon.system.AppLocale
+import com.azizov.hamyon.system.FileSafe
+import com.azizov.hamyon.system.KnownLogin
+import com.azizov.hamyon.system.PlayGoogleTokens
+import com.azizov.hamyon.system.SignInBridge
+import com.azizov.hamyon.system.UrlDriveHttp
 import com.azizov.hamyon.logic.Reminders
 import com.azizov.hamyon.system.BillingManager
 import com.azizov.hamyon.system.Notifier
@@ -59,11 +77,35 @@ class AppContainer(context: Context) {
     /** Права: решает, что разрешено. Экраны спрашивают у него, а не «куплено ли». */
     val entitlements = Entitlements()
 
-    /** Синхронизация через Google Диск. */
-    val sync = com.azizov.hamyon.system.DriveSync(context, store, settings, scope)
+    /** Открытые формы: пока есть хоть одна, чужие правки в книгу не вливаются. */
+    val formGate = FormGate()
+
+    /** Через него вход просит экран показать страницы Google. */
+    val signInBridge = SignInBridge()
+
+    /** Обмен книгой через Google Диск пользователя; последний общий файл лежит в `sync/google.json`. */
+    val sync: CloudSync = File(context.filesDir, "sync").let { folder ->
+        val web = UrlDriveHttp()
+        val account = GoogleAccount(PlayGoogleTokens(appContext), web, FileSafe(File(folder, "google-account.json")))
+        CloudSync(store, mapOf(Cloud.Google to GoogleDrive(account, web)), folder, scope, photos, formGate)
+    }
 
     /** Покупка подписки через Google Play. */
     val billing = BillingManager(context) { purchased -> settings.update { it.copy(plusPurchased = purchased) } }
+
+    /** Гид по приложению. Что осталось показать, хранится в настройках этого устройства. */
+    val guide = Guide(object : GuideStorage {
+        override fun tours() = settings.current.guideTours
+        override fun tips() = settings.current.guideTips
+        override fun save(tours: List<String>, tips: List<String>) = settings.update { it.copy(guideTours = tours, guideTips = tips) }
+    })
+
+    /** «Стереть всё»: книга и то, что настроено под неё, — приложение начинается как на новом телефоне. */
+    fun eraseAll() {
+        store.eraseAll()
+        settings.update { it.withoutReminders().copy(themeColor = ThemeColor.Teal, appearance = AppearanceMode.System, introSeen = false) }
+        guide.reset()
+    }
 
     /** Куда перейти по нажатию на уведомление (ключ цели), пока экран не обработал. */
     val pendingTarget = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
@@ -108,6 +150,8 @@ class AppContainer(context: Context) {
 
     /** Тексты, которые уже отданы системе, переписываются на новый язык. */
     private fun onLanguageChanged() {
+        // Названия, которые дало само приложение, следуют за языком (`Store.speak` на iPhone).
+        if (store.current.isSetUp) store.update { it.translateStartingNames() }
         Notifier.createChannel(appContext)
         scope.launch { com.azizov.hamyon.system.refreshWidgets(appContext) }
     }
@@ -115,6 +159,11 @@ class AppContainer(context: Context) {
     init {
         // Бюджеты, которые изменение подвело к порогу или за лимит, сообщают о себе сразу.
         store.onChange = { old, new ->
+            // Сразу: после сброса приложение могут закрыть раньше следующей проверки напоминаний.
+            if (old.planned != new.planned || old.debts != new.debts || old.budgets != new.budgets || old.loans != new.loans) {
+                inbox.removeOrphans(new)
+                Notifier.removeOrphans(context, new)
+            }
             if (settings.current.remindBudgets) {
                 val alerts = Reminders.budgetAlerts(old, new)
                 if (alerts.isNotEmpty()) {
@@ -123,18 +172,28 @@ class AppContainer(context: Context) {
                 }
             }
         }
-        // Если синхронизация была включена, она продолжается после запуска.
         scope.launch {
             settings.settings.first { it != null }
             settings.update { it.settleReminders(store.current.isSetUp) }
+            // Прогноз стал страницей карусели: набор, выбранный раньше, получает его один раз.
+            if (!settings.current.forecastPageAdded) settings.update { saved ->
+                saved.copy(
+                    homeCharts = saved.homeCharts?.let { HomeChart.addingForecast(HomeChart.parse(it)).map { chart -> chart.name } },
+                    forecastPageAdded = true,
+                )
+            }
+            guide.reload()
             settings.update { it.settleLanguage(store.current.isSetUp, chosen = AppLocale.systemChoice(appContext) != null) }
             syncLanguage()
             // Канал уведомлений создан до чтения настроек: имя канала на выбранном языке.
             Notifier.createChannel(appContext)
+            // Синхронизация прежней версии переходит в новый вход без вопросов; не вышло — попробуем в другой раз.
             val s = settings.current
             if (s.syncEnabled) {
-                sync.startWatching()
-                sync.silent()
+                if (!sync.isOn && s.syncAccount.isNotEmpty()) sync.signIn(Cloud.Google, KnownLogin(s.syncAccount))
+                // Без связи пробуем снова при следующем запуске; иначе не входим за человека ещё раз.
+                val offline = sync.state.value.problem == SyncProblem.Failed(CloudProblem.Offline)
+                if (sync.isOn || !offline) settings.update { it.copy(syncEnabled = false) }
             }
         }
         // Виджет на рабочем столе следует за записями и настройками (тема, скрытые суммы).

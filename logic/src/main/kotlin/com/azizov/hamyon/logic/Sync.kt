@@ -122,16 +122,18 @@ fun Book.inBase(record: Record): Minor {
 fun Book.debtsCategoryID(kind: CategoryKind): Id? {
     val stable = DefaultData.categoryID(DefaultData.DEBTS_CATEGORY_NAME, kind)
     if (categories.any { it.id == stable }) return stable
-    return categories.firstOrNull { it.name == DefaultData.DEBTS_CATEGORY_NAME && it.parentID == null && it.kind == kind }?.id
+    val names = Language.spellings(DefaultData.DEBTS_CATEGORY_NAME)
+    return categories.firstOrNull { it.name in names && it.parentID == null && it.kind == kind }?.id
 }
 
 /** Категория для денег, ушедших в цель и вернувшихся из неё: создаётся при первом использовании. */
 fun Book.goalsCategory(kind: CategoryKind): Pair<Book, Id> {
     val stable = DefaultData.categoryID(DefaultData.GOALS_CATEGORY_NAME, kind)
     if (categories.any { it.id == stable }) return this to stable
-    categories.firstOrNull { it.name == DefaultData.GOALS_CATEGORY_NAME && it.parentID == null && it.kind == kind }
+    val names = Language.spellings(DefaultData.GOALS_CATEGORY_NAME)
+    categories.firstOrNull { it.name in names && it.parentID == null && it.kind == kind }
         ?.let { return this to it.id }
-    val added = Category(id = stable, name = DefaultData.GOALS_CATEGORY_NAME, kind = kind, icon = "flag.fill", color = 3)
+    val added = Category(id = stable, name = Language.tr(DefaultData.GOALS_CATEGORY_NAME), kind = kind, icon = "flag.fill", color = 3)
     return copy(categories = categories + added) to stable
 }
 

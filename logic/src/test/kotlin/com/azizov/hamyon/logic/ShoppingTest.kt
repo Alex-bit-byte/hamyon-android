@@ -55,9 +55,32 @@ class ShoppingTest {
 
     @Test
     fun deletedListDoesNotComeBackFromOtherDevice() {
-        val before = Book(shopping = listOf(list)).track(Book(), Instant.ofEpochSecond(1_000_000))
+        val before = Book(isSetUp = true, shopping = listOf(list)).track(Book(), Instant.ofEpochSecond(1_000_000))
         val after = before.copy(shopping = emptyList()).track(before, Instant.ofEpochSecond(1_000_100))
-        assertTrue(mergeBooks(after, before, Instant.ofEpochSecond(1_000_200)).shopping.isNullOrEmpty())
-        assertEquals(1, mergeBooks(Book(), before, Instant.ofEpochSecond(1_000_200)).shopping?.size)
+        assertTrue(Book.merged(before, after, before, Instant.ofEpochSecond(1_000_200)).shopping.isNullOrEmpty())
+        // Без общей книги решает отметка об удалении.
+        assertTrue(Book.merged(null, after, before, Instant.ofEpochSecond(1_000_200)).shopping.isNullOrEmpty())
+        assertEquals(1, Book.merged(null, Book(), before, Instant.ofEpochSecond(1_000_200)).shopping?.size)
+    }
+
+    @Test
+    fun erasedPriceIsForgotten() {
+        var priced = list.changing(list.items[0].copy(price = 700))
+        priced = priced.changing(list.items[0].copy(price = null))
+        assertNull(priced.prices["молоко"])
+    }
+
+    @Test
+    fun deletedListDoesNotComeBackAsAlive() {
+        val before = Book(shopping = listOf(list)).track(Book(), Instant.ofEpochSecond(1_000_000))
+        assertTrue(before.shopping?.first()?.modified != null)
+        val after = before.copy(shopping = emptyList()).track(before, Instant.ofEpochSecond(1_000_100))
+        assertTrue(after.deleted.orEmpty().any { it.kind == "shopping" })
+    }
+
+    @Test
+    fun priceIsSharedBetweenLists() {
+        val book = Book(shopping = listOf(list.changing(list.items[0].copy(price = 700)), ShoppingList(name = "Дом")))
+        assertEquals(700L, book.priceOf(" Молоко "))
     }
 }

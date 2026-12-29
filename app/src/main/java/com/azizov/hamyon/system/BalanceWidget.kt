@@ -194,6 +194,6 @@ class BalanceWidget : AppWidgetProvider() {
 
         /** Что набрано в калькуляторе этого виджета, для формы записи: положительная сумма или пусто. */
         fun amountFor(context: Context, id: Int): String =
-            Calculator.value(typed(context, id))?.takeIf { it > 0 }?.let { com.azizov.hamyon.logic.Money.editable(it) }.orEmpty()
+            Calculator.amountForRecord(typed(context, id)).orEmpty()
     }
 }

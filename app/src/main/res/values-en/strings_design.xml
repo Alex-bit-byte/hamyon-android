@@ -6,7 +6,6 @@
     <string name="leave_confirm">Leave</string>
     <string name="plus_locked_message">Subscription only</string>
     <string name="row_planned">scheduled</string>
-    <string name="color_white">White</string>
     <string name="language_title">Language</string>
     <string name="language_footer">Names you typed aren\'t translated. System windows switch language at next launch.</string>
 </resources>

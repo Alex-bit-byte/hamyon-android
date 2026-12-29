@@ -99,6 +99,8 @@ fun SubScreen(
     floatingActionButton: @Composable () -> Unit = {},
     /** Лист, как формы на iPhone: слева «Отмена» вместо стрелки назад. */
     sheet: Boolean = false,
+    /** Подпись кнопки листа, когда это не «Отмена». */
+    closeTitle: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // Своя подложка у каждого экрана: он выезжает сразу с фоном, а не прозрачным над предыдущим экраном.
@@ -112,7 +114,7 @@ fun SubScreen(
                 title = { Text(title, maxLines = 1, fontSize = HamyonType.Title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (sheet) {
-                        androidx.compose.material3.TextButton(onClick = onBack) { Text(stringResource(R.string.cancel)) }
+                        androidx.compose.material3.TextButton(onClick = onBack) { Text(closeTitle ?: stringResource(R.string.cancel)) }
                     } else {
                         IconButton(
                             onClick = onBack,

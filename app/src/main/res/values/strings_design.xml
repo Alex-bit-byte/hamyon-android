@@ -6,7 +6,6 @@
     <string name="leave_confirm">Выйти</string>
     <string name="plus_locked_message">Доступно по подписке</string>
     <string name="row_planned">запланировано</string>
-    <string name="color_white">Белый</string>
     <string name="language_title">Язык</string>
     <string name="language_footer">Названия, которые вы ввели сами, не переводятся. Системные окна сменят язык при следующем запуске.</string>
 </resources>

@@ -9,6 +9,13 @@ private val String.key get() = trim().lowercase()
 
 private fun List<ShoppingItem>.has(name: String) = any { it.name.key == name.key }
 
+/** То же название, и количества не противоречат друг другу. */
+fun ShoppingItem.isSameThing(other: ShoppingItem): Boolean =
+    name.key == other.name.key && (quantity == other.quantity || quantity.isEmpty() || other.quantity.isEmpty())
+
+/** Каждое название один раз, свежие впереди, не длиннее предела. */
+fun ShoppingList.trimmingHistory(): ShoppingList = copy(history = history.distinctBy { it.key }.take(HISTORY_LIMIT))
+
 /**
  * Добавляет товар. Тот же самый второй раз не появляется: купленный возвращается в список.
  * Без цены берётся та, что была в прошлый раз.

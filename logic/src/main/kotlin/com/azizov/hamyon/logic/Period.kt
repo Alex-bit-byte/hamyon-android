@@ -39,6 +39,9 @@ class AppCalendar(val zone: ZoneId = ZoneId.systemDefault()) {
 /** Начало суток по общему календарю. */
 val Instant.startOfDay: Instant get() = AppCalendar.current.startOfDay(this)
 
+/** Первое мгновение после этого дня: запись раньше него относится к этому дню или более раннему. */
+val Instant.endOfDay: Instant get() = AppCalendar.current.plus(startOfDay, 1, ChronoUnit.DAYS)
+
 enum class PeriodMode { Week, Month, Year, All, Custom }
 
 /** Полуоткрытый промежуток: `start` входит, `end` нет. */
@@ -61,6 +64,9 @@ data class Period(
     val customStart: Instant? = null,
     val customEnd: Instant? = null,
 ) {
+    /** Графики доходов и расходов показывают такой период по месяцам: сотни дней ничего не говорят. */
+    val flowsByMonth: Boolean get() = mode == PeriodMode.Year || mode == PeriodMode.All || (mode == PeriodMode.Custom && range().days() > 120)
+
     fun range(calendar: AppCalendar = AppCalendar.current): DateRange {
         val zoned = calendar.at(anchor)
         val day = zoned.truncatedTo(ChronoUnit.DAYS)

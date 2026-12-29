@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.system.rememberTurnOnReminders
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,6 +54,7 @@ import com.azizov.hamyon.logic.monthlyNeeded
 import com.azizov.hamyon.logic.sortedAccounts
 import com.azizov.hamyon.logic.typicalSpending
 import com.azizov.hamyon.ui.LocalContainer
+import com.azizov.hamyon.ui.components.FooterText
 import com.azizov.hamyon.ui.bookState
 import com.azizov.hamyon.ui.components.AccountBadge
 import com.azizov.hamyon.ui.components.ColorChoice
@@ -222,6 +224,7 @@ private enum class PayStep { Amount, Category, From, To, When }
 @Composable
 fun PlannedWizard(onClose: () -> Unit) {
     val container = LocalContainer.current
+    val turnOnReminders = rememberTurnOnReminders()
     val book by bookState()
     val fmt = LocalMoneyFormat.current
     var draft by remember {
@@ -301,7 +304,7 @@ fun PlannedWizard(onClose: () -> Unit) {
                 TextFieldRow(name, { typedName = it }, stringResource(R.string.account_name))
                 FormSection {
                     ToggleRow(stringResource(R.string.wz_auto), draft.autoConfirm, { draft = draft.copy(autoConfirm = it) })
-                    ToggleRow(stringResource(R.string.wz_remind), draft.remind, { draft = draft.copy(remind = it) })
+                    ToggleRow(stringResource(R.string.wz_remind), draft.remind, { draft = draft.copy(remind = it); if (it) turnOnReminders { s -> s.copy(remindPayments = true) } })
                     PickerRow(stringResource(R.string.details), "", expanded = more) { more = !more }
                     if (more) {
                         DropdownRow(stringResource(R.string.planned_repeat), repeatTitle(draft.repeatUnit), RepeatUnit.entries.map { it to repeatTitle(it) }, { draft = draft.copy(repeatUnit = it) })
@@ -548,6 +551,8 @@ fun LoanWizard(onClose: () -> Unit) {
     var preset by remember { mutableIntStateOf(-1) }
     // Пока дату первого платежа не трогали, она идёт через месяц после получения.
     var firstTouched by remember { mutableStateOf(false) }
+    // Платежи до сегодняшнего дня у взятого раньше кредита сделаны мимо приложения, если пользователь не сказал иначе.
+    var paidByHand by remember { mutableStateOf<Int?>(null) }
 
     val names = loanPresets.map { p -> p.name?.let { stringResource(it) }.orEmpty() }
     val principal = minor(principalText) ?: 0L
@@ -560,6 +565,9 @@ fun LoanWizard(onClose: () -> Unit) {
         LoanMath.schedule(principal, rate ?: BigDecimal.ZERO, term, draft.scheme, draft.firstPayment, fixedPayment = custom)
     }
     val payment = schedule.firstOrNull()?.payment ?: 0L
+    val pastCount = LoanMath.pastPayments(draft.firstPayment, term)
+    val paid = minOf(paidByHand ?: pastCount, term)
+    val turnOnReminders = rememberTurnOnReminders()
     val icon = loanPresets.getOrNull(preset)?.let { listOf(it.icon to it.color) }.orEmpty()
 
     WizardScreen(
@@ -578,7 +586,7 @@ fun LoanWizard(onClose: () -> Unit) {
         },
         onSave = {
             container.store.save(
-                draft.copy(name = draft.name.trim(), principal = principal, annualRate = rate ?: BigDecimal.ZERO, termMonths = term, customPayment = custom),
+                draft.copy(name = draft.name.trim(), principal = principal, annualRate = rate ?: BigDecimal.ZERO, termMonths = term, customPayment = custom, handled = paid),
                 creditToAccount = credit,
             )
             onClose()
@@ -641,14 +649,28 @@ fun LoanWizard(onClose: () -> Unit) {
                         }
                         DateRow(stringResource(R.string.loan_first_payment), draft.firstPayment) { firstTouched = true; draft = draft.copy(firstPayment = it) }
                     }
+                    if (pastCount > 0 || paid > 0) {
+                        FormSection { PaidPaymentsRow(paid, term) { paidByHand = it } }
+                        FooterText(stringResource(R.string.loan_paid_wizard_footer))
+                    }
                     FormSection {
                         ToggleRow(stringResource(R.string.wz_credit), credit, { credit = it })
-                        ToggleRow(stringResource(R.string.wz_remind), draft.remind, { draft = draft.copy(remind = it) })
+                        ToggleRow(stringResource(R.string.wz_remind), draft.remind, { draft = draft.copy(remind = it); if (it) turnOnReminders { s -> s.copy(remindLoans = true) } })
                         ToggleRow(stringResource(R.string.wz_autopay), draft.autoPay, { draft = draft.copy(autoPay = it) })
                     }
                     TextFieldRow(draft.note, { draft = draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)
                 }
             }
         }
+    }
+}
+
+/** «Уже выплачено платежей: N» с кнопками «меньше» и «больше». */
+@Composable
+internal fun PaidPaymentsRow(paid: Int, term: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.loan_paid_count, paid), Modifier.weight(1f))
+        TextButton(onClick = { onChange((paid - 1).coerceAtLeast(0)) }) { Icon(Glyphs.Minus, contentDescription = stringResource(R.string.remove)) }
+        TextButton(onClick = { onChange((paid + 1).coerceAtMost(maxOf(1, term))) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
     }
 }

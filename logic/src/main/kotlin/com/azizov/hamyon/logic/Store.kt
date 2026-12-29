@@ -58,6 +58,8 @@ class Store(
     private val writer: java.util.concurrent.ExecutorService? =
         if (background) java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "hamyon-store").apply { isDaemon = true } } else null
     private val dirty = java.util.concurrent.atomic.AtomicBoolean(false)
+    /** Последняя запись не удалась: файл старее книги. */
+    @Volatile private var behind = false
     val book: StateFlow<Book> get() = state.asStateFlow()
     val current: Book get() = state.value
 
@@ -72,6 +74,9 @@ class Store(
 
     /** Сообщают о каждом сохранённом изменении, сначала старая книга (напоминания слушают здесь). */
     var onChange: ((Book, Book) -> Unit)? = null
+
+    /** Сообщает, что книга уже не та (здесь слушает синхронизация). */
+    var onEdit: (() -> Unit)? = null
 
     init {
         if (book == null && file != null && file.exists()) {
@@ -111,20 +116,19 @@ class Store(
         state.value = next
         save()
         onChange?.invoke(old, next)
+        onEdit?.invoke()
     }
 
     /**
-     * Сливает книгу из облака с текущей. Слияние идёт против книги на этот самый момент, под тем же замком, что и правки:
-     * то, что человек успел добавить, пока шла сеть, не теряется. Возвращает итог слияния.
+     * Принимает книгу, слитую с чужой: её время и отметки удалений уже верны. False, когда книгу успели изменить
+     * после того, как слияние её прочитало (`replacing`), — тогда сливать надо заново.
      */
     @Synchronized
-    fun mergeRemote(remote: Book): Book {
-        val merged = mergeBooks(current, remote)
-        if (merged != current) {
-            makeSnapshot(daily = false)
-            update(tracked = false) { merged }
-        }
-        return merged
+    fun adopt(merged: Book, replacing: Book): Boolean {
+        if (state.value !== replacing) return false
+        // День показа (`Book.day`) к данным не относится и остаётся здешним.
+        update(tracked = false) { merged.copy(day = it.day) }
+        return true
     }
 
     private fun save() {
@@ -140,14 +144,35 @@ class Store(
         if (blocked != null) return
         try {
             writeAtomically(target, BookJson.encode(state.value))
+            behind = false
         } catch (e: Exception) {
+            behind = true
             loadProblem = StoreIssue(StoreIssue.Kind.SaveFailed, e.message ?: "")
         }
     }
 
-    /** Ждёт, пока все поставленные в очередь записи лягут на диск (при уходе приложения в фон и перед копией файла). */
-    fun flush() {
+    /**
+     * Ждёт, пока все поставленные в очередь записи лягут на диск (при уходе приложения в фон и перед копией файла).
+     * False — записать не вышло и со второй попытки (диск полон).
+     */
+    fun flush(): Boolean {
         writer?.submit {}?.get()
+        if (!behind) return true
+        save()
+        writer?.submit {}?.get()
+        return !behind
+    }
+
+    /**
+     * Остаток считается по конец сегодняшнего дня, поэтому новый день меняет суммы без всяких правок: книга
+     * становится «другой» и экраны пересчитываются. Ничего не записывается. True, если день сменился.
+     */
+    @Synchronized
+    fun dayChanged(now: Instant = clock()): Boolean {
+        val day = now.startOfDay.epochSecond
+        if (state.value.day == day) return false
+        state.value = state.value.copy(day = day)
+        return true
     }
 
     // MARK: Настройка и копии
@@ -176,7 +201,7 @@ class Store(
         val before = current.records.size
         makeSnapshot(daily = false)
         val names = current.records.filter { it.date in range }.flatMap { it.photoNames }
-        update { it.copy(records = it.records.filter { r -> r.date !in range }) }
+        update { it.copy(records = it.records.filter { r -> r.date !in range }).settle(it, clock()) }
         photos.delete(names)
         return before - current.records.size
     }
@@ -185,12 +210,15 @@ class Store(
 
     private val snapshotsFolder: File? get() = file?.parentFile?.let { File(it, "Snapshots") }
 
-    /** Страховочные копии, новые первыми. */
+    /**
+     * Страховочные копии, новые первыми. Время изменения может совпасть до миллисекунды: тогда копия перед действием
+     * (имя с часами) новее дневной, снятой при запуске.
+     */
     fun snapshots(): List<Snapshot> {
         val folder = snapshotsFolder ?: return emptyList()
         val files = folder.listFiles { f -> f.extension == "json" } ?: return emptyList()
         return files.map { Snapshot(it, Instant.ofEpochMilli(it.lastModified()), it.length()) }
-            .sortedWith(compareByDescending<Snapshot> { it.date }.thenByDescending { it.file.name })
+            .sortedWith(compareByDescending<Snapshot> { it.date }.thenByDescending { it.file.nameWithoutExtension })
     }
 
     /**
@@ -242,36 +270,43 @@ class Store(
     }
 
     /** Убирает счёт и всё, что имеет смысл только с ним. Последний счёт остаётся. */
-    fun deleteAccount(id: Id) = update { book ->
-        if (book.accounts.size <= 1) return@update book
-        val name = book.account(id)?.name ?: "счёт"
-        // Перевод на другой счёт или с него реально двигал деньги того счёта:
-        // он остаётся там простым доходом или расходом, и остаток того счёта не меняется.
-        val records = book.records.map { original ->
-            if (original.type != RecordType.Transfer) return@map original
-            val other = original.toAccountID
-            when {
-                original.accountID == id && other != null && other != id -> original.copy(
-                    type = RecordType.Income, amount = original.toAmount ?: original.amount, accountID = other, rate = null,
-                    note = original.note.ifEmpty { "Перевод со счёта «$name»" }, toAccountID = null, toAmount = null,
-                )
-                original.toAccountID == id && original.accountID != id -> original.copy(
-                    type = RecordType.Expense,
-                    note = original.note.ifEmpty { "Перевод на счёт «$name»" }, toAccountID = null, toAmount = null,
-                )
-                else -> original
-            }
-        }.filter { it.accountID != id && it.toAccountID != id }
-        val loans = book.loans?.filter { it.accountID != id }
-        book.copy(
-            accounts = book.accounts.filter { it.id != id },
-            records = records,
-            planned = book.planned.filter { it.accountID != id && it.toAccountID != id },
-            debts = book.debts.filter { it.accountID != id },
-            loans = if (loans.isNullOrEmpty()) null else loans,
-            budgets = book.budgets.map { it.copy(accountIDs = it.accountIDs.filter { a -> a != id }) },
-            templates = book.templates.map { if (it.accountID == id) it.copy(accountID = null) else it },
-        )
+    fun deleteAccount(id: Id) {
+        if (current.accounts.size <= 1) return
+        makeSnapshot(daily = false)
+        update { book ->
+            val name = book.account(id)?.name ?: Language.tr("счёт")
+            // Перевод на другой счёт или с него реально двигал деньги того счёта:
+            // он остаётся там простым доходом или расходом, и остаток того счёта не меняется.
+            val records = book.records.map { original ->
+                if (original.type != RecordType.Transfer) return@map original
+                val other = original.toAccountID
+                when {
+                    original.accountID == id && other != null && other != id -> original.copy(
+                        type = RecordType.Income, amount = original.toAmount ?: original.amount, accountID = other, rate = null,
+                        note = original.note.ifEmpty { Language.tr("Перевод со счёта «%s»").format(name) }, toAccountID = null, toAmount = null,
+                    )
+                    original.toAccountID == id && original.accountID != id -> original.copy(
+                        type = RecordType.Expense,
+                        note = original.note.ifEmpty { Language.tr("Перевод на счёт «%s»").format(name) }, toAccountID = null, toAmount = null,
+                    )
+                    else -> original
+                }
+            }.filter { it.accountID != id && it.toAccountID != id }
+            val loans = book.loans?.filter { it.accountID != id }
+            book.copy(
+                accounts = book.accounts.filter { it.id != id },
+                records = records,
+                planned = book.planned.filter { it.accountID != id && it.toAccountID != id },
+                debts = book.debts.filter { it.accountID != id },
+                loans = if (loans.isNullOrEmpty()) null else loans,
+                templates = book.templates.map {
+                    it.copy(
+                        accountID = it.accountID.takeIf { account -> account != id },
+                        toAccountID = it.toAccountID.takeIf { account -> account != id },
+                    )
+                },
+            ).removingFromBudgets(setOf(id))
+        }
     }
 
     fun moveAccounts(ordered: List<Id>) = update { book ->
@@ -289,37 +324,25 @@ class Store(
             r = r.copy(originalAmount = null, originalCurrency = null)
         }
         val index = book.records.indexOfFirst { it.id == r.id }
-        if (index >= 0) book.copy(records = book.records.toMutableList().also { it[index] = r })
+        val next = if (index >= 0) book.copy(records = book.records.toMutableList().also { it[index] = r })
         else book.copy(records = book.records + r)
+        next.settle(book, clock())
     }
 
     fun deleteRecord(id: Id) {
         val names = current.records.firstOrNull { it.id == id }?.photoNames ?: emptyList()
-        update { book ->
-            val debtID = book.records.firstOrNull { it.id == id }?.debtID
-            var next = book.copy(records = book.records.filter { it.id != id })
-            // Закрытый долг, у которого удалили возврат, снова должен.
-            if (debtID != null) {
-                val index = next.debts.indexOfFirst { it.id == debtID }
-                if (index >= 0 && next.debts[index].state == DebtState.Closed && next.remaining(next.debts[index]) > 0) {
-                    next = next.copy(debts = next.debts.toMutableList().also {
-                        it[index] = it[index].copy(state = DebtState.Active)
-                    })
-                }
-            }
-            next
-        }
+        update { book -> book.copy(records = book.records.filter { it.id != id }).settle(book, clock()) }
         photos.delete(names)
     }
 
-    /** Копия записи с сегодняшней датой, как новая запись. */
+    /** Копия с сегодняшней датой как отдельная запись: по сегодняшнему курсу и не второй платёж по долгу, кредиту или цели. */
     fun duplicate(id: Id): Record? {
         val source = current.records.firstOrNull { it.id == id } ?: return null
         // У копии свои файлы, чтобы удаление одной записи не уносило фото другой.
         val copies = source.photoNames.mapNotNull { photos.copy(it) }
         val copy = source.copy(
-            id = UUID.randomUUID(), date = clock(), plannedPaymentID = null,
-            photos = copies.ifEmpty { null },
+            id = UUID.randomUUID(), date = clock(), rate = null, plannedPaymentID = null,
+            debtID = null, loanID = null, goalID = null, photos = copies.ifEmpty { null },
         )
         save(copy)
         return copy
@@ -337,17 +360,18 @@ class Store(
     }
 
     /** Записи удалённой подкатегории переходят к родителю; записи удалённой верхней теряют категорию. */
-    fun deleteCategory(id: Id) = update { book ->
-        val category = book.category(id) ?: return@update book
-        val removed = (listOf(id) + book.children(id).map { it.id }).toSet()
-        fun move(c: Id?): Id? = if (c != null && c in removed) category.parentID else c
-        book.copy(
-            records = book.records.map { it.copy(categoryID = move(it.categoryID)) },
-            planned = book.planned.map { it.copy(categoryID = move(it.categoryID)) },
-            templates = book.templates.map { it.copy(categoryID = move(it.categoryID)) },
-            budgets = book.budgets.map { it.copy(categoryIDs = it.categoryIDs.filter { c -> c !in removed }) },
-            categories = book.categories.filter { it.id !in removed },
-        )
+    fun deleteCategory(id: Id) {
+        if (current.budgetsOnly(current.withChildren(id)).isNotEmpty()) makeSnapshot(daily = false)
+        update { book ->
+            val category = book.category(id) ?: return@update book
+            val removed = book.withChildren(id)
+            fun move(c: Id?): Id? = if (c != null && c in removed) category.parentID else c
+            book.copy(
+                records = book.records.map { it.copy(categoryID = move(it.categoryID)) },
+                planned = book.planned.map { it.copy(categoryID = move(it.categoryID)) },
+                templates = book.templates.map { it.copy(categoryID = move(it.categoryID)) },
+            ).removingFromBudgets(removed).let { next -> next.copy(categories = next.categories.filter { it.id !in removed }) }
+        }
     }
 
     fun save(label: RecordLabel) = update { book ->
@@ -356,15 +380,17 @@ class Store(
         else book.copy(labels = book.labels + label)
     }
 
-    fun deleteLabel(id: Id) = update { book ->
-        fun strip(list: List<Id>) = list.filter { it != id }
-        book.copy(
-            labels = book.labels.filter { it.id != id },
-            records = book.records.map { it.copy(labelIDs = strip(it.labelIDs)) },
-            planned = book.planned.map { it.copy(labelIDs = strip(it.labelIDs)) },
-            templates = book.templates.map { it.copy(labelIDs = strip(it.labelIDs)) },
-            budgets = book.budgets.map { it.copy(labelIDs = strip(it.labelIDs)) },
-        )
+    fun deleteLabel(id: Id) {
+        if (current.budgetsOnly(setOf(id)).isNotEmpty()) makeSnapshot(daily = false)
+        update { book ->
+            fun strip(list: List<Id>) = list.filter { it != id }
+            book.copy(
+                labels = book.labels.filter { it.id != id },
+                records = book.records.map { it.copy(labelIDs = strip(it.labelIDs)) },
+                planned = book.planned.map { it.copy(labelIDs = strip(it.labelIDs)) },
+                templates = book.templates.map { it.copy(labelIDs = strip(it.labelIDs)) },
+            ).removingFromBudgets(setOf(id))
+        }
     }
 
     fun save(template: RecordTemplate) = update { book ->
@@ -394,7 +420,7 @@ class Store(
                 val index = budgets.indexOfFirst { it.id == plan.existingID }
                 if (index >= 0) {
                     val old = budgets[index]
-                    budgets[index] = old.copy(amount = plan.amount, categoryIDs = if (old.name == BudgetAdvice.restName) plan.categoryIDs else old.categoryIDs)
+                    budgets[index] = old.copy(amount = plan.amount, categoryIDs = if (BudgetAdvice.isRest(old.name)) plan.categoryIDs else old.categoryIDs)
                 } else {
                     budgets += Budget(name = plan.name, amount = plan.amount, categoryIDs = plan.categoryIDs, color = budgets.size)
                 }
@@ -408,7 +434,8 @@ class Store(
     fun save(payment: PlannedPayment) = update { book ->
         val index = book.planned.indexOfFirst { it.id == payment.id }
         if (index < 0) return@update book.copy(planned = book.planned + payment)
-        var changed = payment
+        // Форма держит копию: платёж, записанный сам, пока она была открыта, остаётся записанным.
+        var changed = payment.copy(handled = book.planned[index].handled)
         // Новая дата начала или ритм: то, что уже записано или пропущено, остаётся обработанным,
         // чтобы прошлые повторы не наступали (и не записывались) второй раз.
         val old = book.planned[index]
@@ -492,17 +519,17 @@ class Store(
     /** Сохраняет долг и держит его открывающую запись (деньги, что ушли или пришли) в согласии с ним. */
     fun save(debt: Debt) = update { book ->
         val category = book.debtsCategoryID(if (debt.direction == DebtDirection.Lent) CategoryKind.Expense else CategoryKind.Income)
-        val verb = if (debt.direction == DebtDirection.Lent) "Дал в долг" else "Взял в долг"
+        val verb = Language.tr(if (debt.direction == DebtDirection.Lent) "Дал в долг" else "Взял в долг")
         val opening = Record(
             type = openingType(debt.direction), amount = debt.amount, accountID = debt.accountID,
             categoryID = category, date = debt.date, note = "$verb: ${debt.person}", payee = debt.person, debtID = debt.id,
         )
         val index = book.debts.indexOfFirst { it.id == debt.id }
-        if (index < 0) return@update book.copy(debts = book.debts + debt, records = book.records + opening)
+        if (index < 0) return@update book.copy(debts = book.debts + debt, records = book.records + opening).settle(book, clock())
         val oldType = openingType(book.debts[index].direction)
         val debts = book.debts.toMutableList().also { it[index] = debt }
         val recordIndex = book.records.indexOfFirst { it.debtID == debt.id && it.type == oldType }
-        if (recordIndex >= 0) {
+        val next = if (recordIndex >= 0) {
             val record = book.records[recordIndex]
             val updated = record.copy(
                 type = opening.type, amount = debt.amount, accountID = debt.accountID, date = debt.date,
@@ -510,6 +537,7 @@ class Store(
             )
             book.copy(debts = debts, records = book.records.toMutableList().also { it[recordIndex] = updated })
         } else book.copy(debts = debts, records = book.records + opening)
+        next.settle(book, clock())
     }
 
     /** Платёж по долгу. Закрывает его, когда ничего не осталось. */
@@ -520,7 +548,7 @@ class Store(
         val category = book.debtsCategoryID(if (debt.direction == DebtDirection.Lent) CategoryKind.Income else CategoryKind.Expense)
         val record = Record(
             type = repaymentType(debt.direction), amount = amount, accountID = accountID, categoryID = category,
-            date = date, note = "Возврат долга: ${debt.person}", payee = debt.person, debtID = debtID,
+            date = date, note = Language.tr("Возврат долга: %s").format(debt.person), payee = debt.person, debtID = debtID,
         )
         var next = book.copy(records = book.records + record)
         if (next.remaining(debt) == 0L) {
@@ -545,6 +573,7 @@ class Store(
 
     /** Сохраняет кредит. Новый может ещё и зачислить сумму на счёт доходом. */
     fun save(loan: Loan, creditToAccount: Boolean = false) = update { book ->
+        @Suppress("NAME_SHADOWING") val loan = loan.settingHandled(loan.handled)
         val all = book.allLoans.toMutableList()
         var next = book
         val index = all.indexOfFirst { it.id == loan.id }
@@ -556,7 +585,7 @@ class Store(
                 val category = book.debtsCategoryID(CategoryKind.Income)
                 next = next.copy(records = next.records + Record(
                     type = RecordType.Income, amount = loan.principal, accountID = loan.accountID, categoryID = category,
-                    date = loan.start, note = "Кредит: ${loan.name}", payee = loan.lender, loanID = loan.id,
+                    date = loan.start, note = Language.tr("Кредит: %s").format(loan.name), payee = loan.lender, loanID = loan.id,
                 ))
             }
         }
@@ -589,12 +618,13 @@ class Store(
         val loans = book.loans ?: return@update book
         val index = loans.indexOfFirst { it.id == loanID }
         if (amount <= 0 || index < 0) return@update book
-        val loan = loans[index].copy(extras = loans[index].extras + LoanExtraPayment(date = date, amount = amount))
+        val extra = LoanExtraPayment(date = date, amount = amount, afterPayments = loans[index].handled)
+        val loan = loans[index].copy(extras = loans[index].extras + extra)
         val category = book.debtsCategoryID(CategoryKind.Expense)
         book.copy(
             records = book.records + Record(
                 type = RecordType.Expense, amount = amount, accountID = loan.accountID, categoryID = category, date = date,
-                note = "Досрочный платёж: ${loan.name}", payee = loan.lender, loanID = loanID,
+                note = "$extraPaymentNote: ${loan.name}", payee = loan.lender, loanID = loanID,
             ),
             loans = loans.toMutableList().also { it[index] = loan },
         )
@@ -615,7 +645,14 @@ class Store(
         else book.copy(currencies = book.currencies.filter { it.code != code })
     }
 
-    fun setWidgets(widgets: List<DashboardWidget>) = update { it.copy(widgets = widgets) }
+    /**
+     * Блоки главной. «Частые траты» в книгу не пишутся (старые сборки такого блока не знают): возвращается их место,
+     * чтобы экран сохранил его в настройках (`frequentPlace`, -1 — блок убран).
+     */
+    fun setWidgets(widgets: List<DashboardWidget>): Int {
+        update { it.copy(widgets = widgets.filter { w -> w != DashboardWidget.Frequent }) }
+        return widgets.indexOf(DashboardWidget.Frequent)
+    }
 
     companion object {
         /** Сколько копий перед действиями (сброс, загрузка, синхронизация) хранится; старые уходят первыми. */

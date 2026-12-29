@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.format.recordDeletionMessage
 import com.azizov.hamyon.ui.components.ActionButton
 import com.azizov.hamyon.ui.components.dismissInputOnTap
 import androidx.compose.material.icons.rounded.TableChart
@@ -225,7 +226,7 @@ fun RecordsScreen() {
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.delete_record_title)) },
-            text = { Text(stringResource(R.string.delete_record_message)) },
+            text = { Text(recordDeletionMessage(LocalContext.current, container.store.current, record.id)) },
             confirmButton = { TextButton(onClick = { deleting = null; container.store.deleteRecord(record.id) }) { Text(stringResource(R.string.delete), color = HamyonTheme.colors.expense) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } },
         )

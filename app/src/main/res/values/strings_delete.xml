@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="del_record_message">Баланс счёта пересчитается.</string>
+    <string name="del_goal">Накопленное в цели «%1$s» пересчитается.</string>
+    <string name="del_debt">Долг «%1$s» снова откроется.</string>
+    <string name="del_loan">Кредит «%1$s» пересчитается.</string>
+    <string name="del_loan_auto">Списание по нему перестанет быть автоматическим.</string>
+    <string name="del_budgets">Удалятся и бюджеты, которые считали только это: %1$s.</string>
+    <string name="del_category_top">Подкатегории удалятся тоже. Записи останутся без категории.</string>
+    <string name="del_category_child">Записи перейдут в родительскую категорию.</string>
+    <string name="del_label_title">Удалить метку «%1$s»?</string>
+    <string name="del_label_message">Она снимется со всех записей.</string>
+    <string name="del_account_records">Вместе со счётом удалятся его записи: %1$d.</string>
+    <string name="del_account_also">Удалятся %1$s.</string>
+    <string name="del_planned">плановые платежи (%1$d)</string>
+    <string name="del_debts">долги (%1$d)</string>
+    <string name="del_loans">кредиты (%1$d)</string>
+    <string name="del_account_transfers">Переводы на другие счета и с них (%1$d) останутся там доходом или расходом, остатки этих счетов не изменятся.</string>
+    <string name="del_account_none">Записей по счёту нет.</string>
+    <string name="del_backup">Перед удалением сохранится копия данных: «Настройки» → «Данные».</string>
+</resources>

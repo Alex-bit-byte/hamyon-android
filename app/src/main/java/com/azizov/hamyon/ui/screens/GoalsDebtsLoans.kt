@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.system.rememberTurnOnReminders
 import com.azizov.hamyon.ui.components.percentText
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
@@ -606,6 +607,7 @@ fun LoanForm(id: String, onBack: () -> Unit) {
     var credit by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Int?>(null) }
     val fmt = LocalMoneyFormat.current
+    val turnOnReminders = rememberTurnOnReminders()
     val principal = Money.parse(principalText) ?: 0L
     val rate = rateText.replace(',', '.').toBigDecimalOrNull() ?: BigDecimal.ZERO
     val term = termText.toIntOrNull() ?: 0
@@ -617,7 +619,14 @@ fun LoanForm(id: String, onBack: () -> Unit) {
         if (term <= 0) { problem = R.string.err_loan_term; return }
         if (rateText.isNotBlank() && rateText.replace(',', '.').toBigDecimalOrNull() == null) { problem = R.string.err_loan_rate; return }
         val custom = if (draft.scheme == LoanScheme.Annuity) Money.parse(customText)?.takeIf { it > 0 } else null
-        container.store.save(draft.copy(name = name, principal = principal, annualRate = rate, termMonths = term, customPayment = custom), creditToAccount = existing == null && credit)
+        var result = draft.copy(name = name, principal = principal, annualRate = rate, termMonths = term, customPayment = custom)
+        // Платежи, записанные сами, пока форма была открыта, остаются записанными.
+        container.store.current.loan(existing.id)?.let { current ->
+            if (result.handled == existing.handled) result = result.copy(handled = current.handled)
+            result = result.copy(extras = current.extras)
+        }
+        // Срок короче уже внесённых платежей ничего не оставил бы платить.
+        container.store.save(result.copy(handled = minOf(result.handled, term)), creditToAccount = false)
         onBack()
     }
     FormScreen(stringResource(if (existing == null) R.string.loan_new else R.string.loan_edit), onBack, dirty = changed(draft, principalText, rateText, termText, customText, credit), onSave = ::save) {
@@ -646,7 +655,8 @@ fun LoanForm(id: String, onBack: () -> Unit) {
             OutlinedAmountField(customText, { customText = Money.sanitize(it) }, MaterialTheme.colorScheme.onSurface, stringResource(R.string.loan_own_payment), Modifier.padding(vertical = 6.dp))
         }
         FormSection {
-            ToggleRow(stringResource(R.string.loan_remind), draft.remind, { draft = draft.copy(remind = it) })
+            PaidPaymentsRow(draft.handled, term) { draft = draft.copy(handled = it) }
+            ToggleRow(stringResource(R.string.loan_remind), draft.remind, { draft = draft.copy(remind = it); if (it) turnOnReminders { s -> s.copy(remindLoans = true) } })
             ToggleRow(stringResource(R.string.loan_auto_pay), draft.autoPay, { draft = draft.copy(autoPay = it) })
         }
         FormSection { TextFieldRow(draft.note, { draft = draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false) }

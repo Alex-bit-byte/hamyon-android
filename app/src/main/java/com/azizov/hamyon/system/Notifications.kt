@@ -1,5 +1,7 @@
 package com.azizov.hamyon.system
 
+import com.azizov.hamyon.data.Settings
+import com.azizov.hamyon.ui.LocalContainer
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -26,8 +28,11 @@ import androidx.work.WorkerParameters
 import com.azizov.hamyon.HamyonApp
 import com.azizov.hamyon.R
 import com.azizov.hamyon.data.SettingsRepository
+import com.azizov.hamyon.logic.Book
 import com.azizov.hamyon.logic.Notice
 import com.azizov.hamyon.logic.NoticeKind
+import com.azizov.hamyon.logic.NoticeTarget
+import com.azizov.hamyon.logic.has
 import com.azizov.hamyon.ui.format.MoneyFormat
 import java.io.File
 import java.time.Instant
@@ -143,11 +148,21 @@ object Notifier {
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .addExtras(android.os.Bundle().apply { putString(EXTRA_TARGET, notice.targetKey) })
             .setContentIntent(pending).setAutoCancel(true).build()
         try {
             context.getSystemService(NotificationManager::class.java).notify(notice.id.hashCode(), notification)
         } catch (e: SecurityException) {
             // Разрешение отозвано между проверкой и показом.
+        }
+    }
+
+    /** Убирает из шторки напоминания о том, чего в книге больше нет. */
+    fun removeOrphans(context: Context, book: Book) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        for (shown in manager.activeNotifications) {
+            val target = shown.notification.extras.getString(EXTRA_TARGET)?.let(NoticeTarget::parse) ?: continue
+            if (!book.has(target)) manager.cancel(shown.tag, shown.id)
         }
     }
 
@@ -164,6 +179,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val context = applicationContext
         // Книга уже в памяти приложения (оно запускается и для фоновой работы): файл заново не читается.
         val container = (context as? HamyonApp)?.container ?: return Result.success()
+        // Новый день меняет остатки без всяких правок: виджеты пересчитываются.
+        if (container.store.dayChanged()) refreshWidgets(context)
         val book = container.store.current
         if (!book.isSetUp) return Result.success()
         val settings = SettingsRepository.load(context)
@@ -199,6 +216,17 @@ fun rememberNotificationPermission(): NotificationPermission {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     return NotificationPermission(granted) {
         if (Build.VERSION.SDK_INT >= 33 && !granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+/** «Напоминать» у платежа или кредита включает и общие напоминания этого вида (и просит разрешение, если его нет). */
+@Composable
+fun rememberTurnOnReminders(): ((Settings) -> Settings) -> Unit {
+    val container = LocalContainer.current
+    val permission = rememberNotificationPermission()
+    return { change ->
+        container.settings.update(change)
+        if (!permission.granted) permission.request()
     }
 }
 

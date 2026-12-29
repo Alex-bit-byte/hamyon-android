@@ -1,5 +1,11 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.format.accountDeletionMessage
+import com.azizov.hamyon.ui.format.budgetsNote
+import com.azizov.hamyon.ui.format.categoryDeletionMessage
+import com.azizov.hamyon.ui.format.monthDeletionNote
+import com.azizov.hamyon.logic.expected
+import kotlin.math.abs
 import com.azizov.hamyon.ui.components.changed
 import com.azizov.hamyon.ui.components.fabSurface
 import com.azizov.hamyon.ui.components.PillSegments
@@ -110,7 +116,6 @@ import com.azizov.hamyon.ui.components.FormScreen
 import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.HeroAmount
 import com.azizov.hamyon.ui.components.IconBadge
-import com.azizov.hamyon.ui.components.IconChoice
 import com.azizov.hamyon.ui.components.ListRow
 import com.azizov.hamyon.ui.components.MessageDialog
 import com.azizov.hamyon.ui.components.MoneyText
@@ -132,6 +137,7 @@ import com.azizov.hamyon.ui.components.SegmentedChoice
 import com.azizov.hamyon.ui.components.ThemeGrid
 import com.azizov.hamyon.ui.theme.tagColor
 import java.io.File
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.ZoneId
@@ -238,9 +244,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             FormSection {
-                val signedIn = settings.syncEnabled && settings.syncAccount.isNotEmpty()
-                if (signedIn) Item(stringResource(R.string.settings_account), "person.crop.circle", c.accent, settings.syncAccount, "settings/sync")
-                else Item(stringResource(R.string.settings_sign_in), "person.crop.circle", c.accent, null, "settings/sync")
+                ProfileRow { nav.openRoute("settings/sync") }
             }
             FormSection {
                 Item(stringResource(R.string.settings_general), "slider.horizontal.3", tagColor(1), route = "settings/general")
@@ -389,7 +393,8 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
-        val hidden = DashboardWidget.entries.filter { it !in widgets }
+        // «Частые траты» в книгу не пишутся: их место задаётся вместе с самим блоком на главной.
+        val hidden = DashboardWidget.entries.filter { it !in widgets && it != DashboardWidget.Frequent }
         if (hidden.isNotEmpty()) {
             FormSection(title = stringResource(R.string.widgets_can_add)) {
                 hidden.forEach { widget ->
@@ -452,6 +457,10 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                         if (account.excludedFromStats) stringResource(R.string.not_in_stats) else null,
                     ).joinToString(" · ")
                     if (note.isNotEmpty()) Text(note, fontSize = HamyonType.Label, color = HamyonTheme.colors.heroInk.copy(alpha = 0.82f))
+                    book.expected(accountId)?.let { expected ->
+                        val amount = (if (expected < 0) "−" else "+") + LocalMoneyFormat.current.money(abs(expected), account.currency)
+                        Text(stringResource(R.string.balance_expected, amount), fontSize = HamyonType.Label, color = HamyonTheme.colors.heroInk.copy(alpha = 0.82f))
+                    }
                 }
             }
             item { PeriodBar(period, { period = it }) }
@@ -574,14 +583,7 @@ fun AccountForm(id: String, onBack: () -> Unit) {
     }
     problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_account)) }
     if (confirmDelete && existing != null) {
-        val all = book.records.filter { it.accountID == existing.id || it.toAccountID == existing.id }
-        val transfers = all.count { it.type == RecordType.Transfer && it.toAccountID != null && it.toAccountID != it.accountID }
-        val count = all.size - transfers
-        val parts = buildList {
-            if (count > 0) add(stringResource(R.string.account_delete_records, count))
-            if (transfers > 0) add(stringResource(R.string.account_delete_transfers, transfers))
-        }
-        val message = if (parts.isEmpty()) stringResource(R.string.account_delete_none) else parts.joinToString(" ") + " " + stringResource(R.string.account_delete_irreversible)
+        val message = accountDeletionMessage(LocalContext.current, book, existing.id)
         ConfirmDialog(
             stringResource(R.string.account_delete_title, existing.name), message, stringResource(R.string.account_delete_confirm),
             onConfirm = { container.store.deleteAccount(existing.id); onBack(); onBack() }, onDismiss = { confirmDelete = false },
@@ -753,40 +755,6 @@ fun CategoriesManager(onBack: () -> Unit) {
 }
 
 @Composable
-fun CategoryForm(id: String, kindArg: String, parentArg: String, onBack: () -> Unit) {
-    val container = LocalContainer.current
-    val book by bookState()
-    val existing = remember(id) { id.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }?.let { container.store.current.category(it) } }
-    val parent = remember(parentArg) { parentArg.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() } }
-    val kind = existing?.kind ?: if (kindArg == "income") CategoryKind.Income else CategoryKind.Expense
-    var draft by remember {
-        mutableStateOf(existing ?: Category(name = "", parentID = parent, kind = book.category(parent)?.kind ?: kind, icon = book.category(parent)?.icon ?: "star.fill", color = book.category(parent)?.color ?: book.categories.size))
-    }
-    var problem by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    FormScreen(stringResource(if (existing == null) R.string.category_new else R.string.category_edit), onBack, dirty = changed(draft), onSave = {
-        if (draft.name.isBlank()) problem = true else { container.store.save(draft.copy(name = draft.name.trim())); onBack() }
-    }) {
-        FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null)
-            ToggleRow(stringResource(R.string.category_hide), draft.hidden, { draft = draft.copy(hidden = it) })
-        }
-        FormSection(title = stringResource(R.string.category_icon)) { IconChoice(draft.icon, tagColor(draft.color)) { draft = draft.copy(icon = it) } }
-        FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
-        if (existing != null) {
-            FormSection { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.category_delete), color = HamyonTheme.colors.expense) } }
-        }
-    }
-    if (problem) MessageDialog(stringResource(R.string.err_category_name), { problem = false })
-    if (confirmDelete && existing != null) {
-        ConfirmDialog(
-            stringResource(R.string.category_delete_title, existing.name), stringResource(R.string.category_delete_message), stringResource(R.string.delete),
-            onConfirm = { container.store.deleteCategory(existing.id); onBack() }, onDismiss = { confirmDelete = false },
-        )
-    }
-}
-
-@Composable
 fun LabelsManager(onBack: () -> Unit) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
@@ -818,13 +786,22 @@ fun LabelForm(id: String, onBack: () -> Unit) {
     val existing = remember(id) { runCatching { UUID.fromString(id) }.getOrNull()?.let { u -> container.store.current.labels.firstOrNull { it.id == u } } }
     if (existing == null) { onBack(); return }
     var draft by remember { mutableStateOf(existing) }
+    var confirmDelete by remember { mutableStateOf(false) }
     FormScreen(stringResource(R.string.label_edit), onBack, dirty = changed(draft), onSave = { container.store.save(draft.copy(name = draft.name.trim())); onBack() }) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name))
             ToggleRow(stringResource(R.string.label_archive), draft.archived, { draft = draft.copy(archived = it) })
         }
         FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
-        FormSection { TextButton(onClick = { container.store.deleteLabel(existing.id); onBack() }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.label_delete), color = HamyonTheme.colors.expense) } }
+        FormSection { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.label_delete), color = HamyonTheme.colors.expense) } }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            stringResource(R.string.del_label_title, existing.name),
+            stringResource(R.string.del_label_message) + budgetsNote(LocalContext.current, container.store.current, setOf(existing.id)),
+            stringResource(R.string.delete),
+            onConfirm = { confirmDelete = false; container.store.deleteLabel(existing.id); onBack() }, onDismiss = { confirmDelete = false },
+        )
     }
 }
 
@@ -911,7 +888,8 @@ fun DataManager(onBack: () -> Unit) {
     var photoDelete by remember { mutableStateOf(false) }
     val settings by settingsState()
     // При синхронизации стёртое уходит и на другие устройства: предупреждение говорит об этом.
-    @Composable fun eraseWarning(text: String) = if (settings.syncEnabled) stringResource(R.string.data_reset_sync_note, text) else text
+    val syncing by container.sync.state.collectAsStateWithLifecycle()
+    @Composable fun eraseWarning(text: String) = if (syncing.isOn) text + " " + stringResource(R.string.sync_everywhere_note) else text
     var snapshots by remember { mutableStateOf(store.snapshots()) }
     var photoBytes by remember { mutableStateOf(container.photos.totalBytes()) }
     LaunchedEffect(book) { snapshots = store.snapshots() }
@@ -981,7 +959,7 @@ fun DataManager(onBack: () -> Unit) {
     message?.let { MessageDialog(it, { message = null }, title = stringResource(R.string.settings_data)) }
     restoreText?.let { text ->
         ConfirmDialog(
-            stringResource(R.string.data_restore_title), stringResource(R.string.data_restore_message), stringResource(R.string.data_restore_confirm),
+            stringResource(R.string.data_restore_title), eraseWarning(stringResource(R.string.data_restore_message)), stringResource(R.string.data_restore_confirm),
             onConfirm = { message = try { store.restore(text); context.getString(R.string.data_restore_done) } catch (e: Exception) { context.getString(R.string.data_restore_failed, e.message ?: "") } },
             onDismiss = { restoreText = null }, destructive = false,
         )
@@ -997,7 +975,7 @@ fun DataManager(onBack: () -> Unit) {
             onDismiss = { resetting = false },
         )
     }
-    if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), eraseWarning(stringResource(R.string.data_reset_all_message)), stringResource(R.string.data_reset_all), { store.eraseAll(); container.settings.update { it.copy(themeColor = ThemeColor.Teal, appearance = AppearanceMode.System, introSeen = false) } }, { eraseAll = false })
+    if (eraseAll) ConfirmDialog(stringResource(R.string.data_reset_all_title), eraseWarning(stringResource(R.string.data_reset_all_message)), stringResource(R.string.data_reset_all), { container.eraseAll() }, { eraseAll = false })
     if (pickMonth) {
         val months = book.records.map { com.azizov.hamyon.logic.AppCalendar.current.monthRange(it.date).start }.distinct().sortedDescending()
         androidx.compose.material3.AlertDialog(
@@ -1010,7 +988,7 @@ fun DataManager(onBack: () -> Unit) {
     }
     monthToErase?.let { month ->
         ConfirmDialog(
-            stringResource(R.string.data_reset_month_title, monthTitle(month)), eraseWarning(stringResource(R.string.data_reset_month_message)), stringResource(R.string.data_reset_records),
+            stringResource(R.string.data_reset_month_title, monthTitle(month)), eraseWarning(stringResource(R.string.data_reset_month_message) + monthDeletionNote(context, book, month)), stringResource(R.string.data_reset_records),
             onConfirm = { message = context.getString(R.string.data_erased_count, store.eraseRecords(month)) }, onDismiss = { monthToErase = null },
         )
     }

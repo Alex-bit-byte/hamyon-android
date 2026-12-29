@@ -44,6 +44,13 @@ class Entitlements(var isPlus: Boolean = false) {
     /** Сколько места могут занять фото сейчас. */
     val photoLimitBytes: Int get() = if (isPlus) PhotoLimits.MAX_TOTAL_BYTES else PhotoLimits.FREE_BYTES
 
+    /** Диаграмма по категориям: текущий месяц бесплатный, другие периоды — по подписке. */
+    fun allowsCategoryChart(period: Period, now: java.time.Instant = java.time.Instant.now()): Boolean =
+        isPlus || (period.mode == PeriodMode.Month && now in period.range())
+
+    /** Месяцы рядом — это маленький платный обзор. */
+    fun allows(chart: HomeChart): Boolean = isPlus || chart != HomeChart.Months
+
     fun allows(color: ThemeColor): Boolean = isPlus || color == FREE_COLOR
     fun allows(appearance: AppearanceMode): Boolean = isPlus || appearance != AppearanceMode.Black
 

@@ -104,10 +104,6 @@
     <string name="account_delete_last">Последний счёт удалить нельзя.</string>
     <string name="account_delete_title">Удалить «%1$s»?</string>
     <string name="account_delete_confirm">Удалить вместе с записями</string>
-    <string name="account_delete_records">Вместе со счётом удалятся его записи: %1$d.</string>
-    <string name="account_delete_transfers">Переводы на другие счета и с них (%1$d) останутся там доходом или расходом, остатки этих счетов не изменятся.</string>
-    <string name="account_delete_none">Записей по счёту нет.</string>
-    <string name="account_delete_irreversible">Это нельзя отменить.</string>
     <string name="check_account">Проверьте счёт</string>
     <string name="err_account_name">Введите название счёта.</string>
     <string name="err_account_balance">Начальный баланс введён неверно.</string>
@@ -146,7 +142,6 @@
     <string name="category_icon">Значок</string>
     <string name="category_delete">Удалить категорию</string>
     <string name="category_delete_title">Удалить «%1$s»?</string>
-    <string name="category_delete_message">Записи из неё перейдут к родителю, а у верхней категории останутся без категории.</string>
     <string name="category_add_sub">Подкатегория</string>
     <string name="err_category_name">Введите название категории.</string>
     <string name="label_edit">Метка</string>
@@ -187,7 +182,6 @@
     <string name="data_reset_all_title">Стереть все данные?</string>
     <string name="data_reset_all_message">Счета, записи, бюджеты, цели и долги удалятся, приложение начнётся с первой настройки.</string>
     <string name="data_reset_month_title">Стереть записи за %1$s?</string>
-    <string name="data_reset_sync_note">%1$s\n\nСинхронизация включена: удалится и на других устройствах с этим аккаунтом Google.</string>
     <string name="data_reset_month_message">Удалятся только записи этого месяца. Счета и остальное останется.</string>
     <string name="data_reset_records">Стереть записи</string>
     <string name="data_erased_count">Удалено записей: %1$d.</string>

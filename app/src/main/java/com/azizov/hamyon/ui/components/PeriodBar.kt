@@ -70,7 +70,7 @@ fun PeriodBar(
     val atNow = period.mode == PeriodMode.All || (end > Instant.now() && (latest == null || latest < end))
 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        IconButton(onClick = { onChange(period.shifted(-1, calendar)) }, enabled = period.mode != PeriodMode.All) {
+        IconButton(modifier = Modifier.clip(CircleShape).background(c.card).border(BorderStroke(1.dp, c.stroke), CircleShape), onClick = { onChange(period.shifted(-1, calendar)) }, enabled = period.mode != PeriodMode.All) {
             androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Left, contentDescription = stringResource(R.string.period_previous), modifier = Modifier.alpha(if (period.mode == PeriodMode.All) 0.3f else 1f))
         }
         Row(
@@ -100,7 +100,7 @@ fun PeriodBar(
                 }
             }
         }
-        IconButton(onClick = { onChange(period.shifted(1, calendar)) }, enabled = !atNow) {
+        IconButton(modifier = Modifier.clip(CircleShape).background(c.card).border(BorderStroke(1.dp, c.stroke), CircleShape), onClick = { onChange(period.shifted(1, calendar)) }, enabled = !atNow) {
             androidx.compose.material3.Icon(com.azizov.hamyon.ui.format.Glyphs.Right, contentDescription = stringResource(R.string.period_next), modifier = Modifier.alpha(if (atNow) 0.3f else 1f))
         }
     }

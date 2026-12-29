@@ -2,7 +2,6 @@
 <resources>
     <!-- Записи -->
     <string name="search_hint_plus">Поиск по записям</string>
-    <string name="search_hint_free">Поиск по записям</string>
     <string name="search_amount_locked">Поиск по сумме — по подписке</string>
     <string name="incomes">Доходы</string>
     <string name="expenses">Расходы</string>
@@ -73,4 +72,29 @@
     <string name="status_cleared">Проведена</string>
     <string name="status_pending">Ожидает</string>
     <string name="status_reconciled">Сверена</string>
+    <string name="search_close">Закрыть поиск</string>
+    <string name="day_income">пришло %1$s</string>
+    <string name="day_expense">ушло %1$s</string>
+    <string name="other_currency">Другая валюта</string>
+    <string name="currency_new_title">Валюты %1$s ещё нет</string>
+    <string name="currency_new_message">Без курса сумму не пересчитать.</string>
+    <string name="currency_from_internet">С курсом из интернета</string>
+    <string name="currency_manually">Ввести курс вручную</string>
+    <string name="currency_fetch_failed">Не удалось взять курс %1$s из интернета. Проверьте связь или введите курс вручную.</string>
+    <string name="record_new_account">Счёт</string>
+    <string name="photo_read_failed">Не удалось прочитать фото.</string>
+    <string name="photo_save_failed">Не удалось сохранить фото.</string>
+    <string name="photo_space_plus">Фото занимают слишком много места. Удалите старые в «Настройки → Данные».</string>
+    <string name="photo_full_free">Место для фото закончилось (%1$d МБ). Оформите подписку</string>
+    <string name="photo_full_plus">Фото занимают %1$d МБ — это предел. Удалите старые фото в «Настройки → Данные», чтобы добавить новые.</string>
+    <string name="photo_count_full">Фото: %1$d из %2$d. Больше к записи не прикрепить.</string>
+    <string name="photo_from_gallery">Фото из галереи</string>
+    <string name="photo_take">Снять фото</string>
+    <string name="photo_unavailable">Фото недоступно</string>
+    <string name="photo_number">Фото %1$d</string>
+    <string name="photo_remove">Убрать фото %1$d</string>
+    <string name="arrived_to_in">Пришло на «%1$s», %2$s</string>
+    <string name="debited_from_in">Списано со счёта, %1$s</string>
+    <string name="currency_amount">Валюта суммы: %1$s</string>
+    <string name="account_word">счёт</string>
 </resources>

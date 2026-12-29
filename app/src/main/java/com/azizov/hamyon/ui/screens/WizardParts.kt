@@ -2,6 +2,14 @@ package com.azizov.hamyon.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -139,7 +147,8 @@ fun WizardScreen(
                         targetState = index,
                         transitionSpec = {
                             val forward = targetState > initialState
-                            slideInHorizontally { if (forward) it else -it } togetherWith slideOutHorizontally { if (forward) -it else it }
+                            val move = tween<IntOffset>(250, easing = LinearOutSlowInEasing)
+                            slideInHorizontally(move) { if (forward) it else -it } togetherWith slideOutHorizontally(move) { if (forward) -it else it }
                         },
                         modifier = Modifier.weight(1f),
                         label = "step",
@@ -208,7 +217,7 @@ fun SummaryBar(text: String, icons: List<Pair<String, Int>> = emptyList(), note:
     ) {
         Text(text, Modifier.weight(1f), fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (icons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-            icons.take(4).forEach { (icon, color) -> IconBadge(icon, tagColor(color), 28.dp) }
+            icons.take(4).forEach { (icon, color) -> IconBadge(icon, tagColor(color), 26.dp) }
         }
         if (note.isNotEmpty()) Text(note, fontSize = HamyonType.Label, color = muted, maxLines = 1)
     }
@@ -226,12 +235,17 @@ fun ColumnScope.BigAmount(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
         val shown = text.ifEmpty { "0" }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(shown, fontSize = if (shown.length > 9) 38.sp else 56.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = if (text.isEmpty()) muted else color)
-            Text(" " + CurrencyCatalog.symbol(currency), fontSize = HamyonType.Title, color = muted, modifier = Modifier.padding(bottom = 8.dp))
+        val size = if (shown.length > 9) 40.sp else 58.sp
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BasicText(
+                shown, Modifier.weight(1f, fill = false).alignByBaseline(),
+                style = LocalTextStyle.current.merge(fontSize = size, fontWeight = FontWeight.Bold, color = if (text.isEmpty()) HamyonTheme.colors.mute else color),
+                maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = size),
+            )
+            Text(CurrencyCatalog.symbol(currency), Modifier.alignByBaseline(), fontSize = 22.sp, color = HamyonTheme.colors.mute)
         }
         below()
     }
@@ -411,17 +425,37 @@ fun CategoryTiles(
     }
 }
 
-/** Счета плитками, как на главной, только меньше. `blocked` — счёт, который выбрать нельзя (откуда переводим). */
+/**
+ * Счета плитками, как на главной, только меньше. `blocked` — счёт, который выбрать нельзя (откуда переводим).
+ * С [onNew] в конце стоит плитка «+ Счёт»: создать счёт, не уходя из записи.
+ */
 @Composable
-internal fun AccountTiles(book: Book, selection: Id?, blocked: Id? = null, onPick: (Id) -> Unit) {
-    val accounts: List<Account> = book.sortedAccounts()
+internal fun AccountTiles(book: Book, selection: Id?, blocked: Id? = null, onNew: (() -> Unit)? = null, onPick: (Id) -> Unit) {
+    val accounts: List<Account?> = book.sortedAccounts() + if (onNew != null) listOf(null) else emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         accounts.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                row.forEach { account -> SmallAccountTile(account, book.balance(account.id), account.id == selection, account.id != blocked, Modifier.weight(1f)) { onPick(account.id) } }
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                row.forEach { account ->
+                    if (account == null) NewAccountTile(Modifier.weight(1f).fillMaxHeight()) { onNew?.invoke() }
+                    else SmallAccountTile(account, book.balance(account.id), account.id == selection, account.id != blocked, Modifier.weight(1f).fillMaxHeight()) { onPick(account.id) }
+                }
                 repeat(2 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+@Composable
+private fun NewAccountTile(modifier: Modifier, onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    val label = stringResource(R.string.account_new)
+    Column(
+        modifier.clip(HamyonShape.M).background(c.accent.copy(alpha = 0.12f)).clickable(onClick = onClick)
+            .semantics { contentDescription = label }.heightIn(min = 74.dp).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    ) {
+        Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
+        Text(stringResource(R.string.record_new_account), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = c.accent)
     }
 }
 
@@ -452,11 +486,14 @@ fun ResultCard(label: String, value: String, note: String) {
     val c = HamyonTheme.colors
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
-        Modifier.fillMaxWidth().clip(HamyonShape.M).background(c.accent.copy(alpha = 0.12f)).padding(14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier.fillMaxWidth().clip(HamyonShape.M).background(c.accent.copy(alpha = 0.10f)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold, color = muted)
-        Text(value, fontSize = HamyonType.Screen, fontWeight = FontWeight.ExtraBold, color = c.accent)
-        Text(note, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = muted, textAlign = TextAlign.Center)
+        Text(label, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = muted)
+        BasicText(
+            value, style = LocalTextStyle.current.merge(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
+            maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
+        )
+        Text(note, fontSize = HamyonType.Label, color = muted)
     }
 }

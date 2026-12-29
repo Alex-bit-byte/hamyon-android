@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import com.azizov.hamyon.ui.format.Glyphs
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,45 +101,81 @@ fun <T> DropdownRow(
 }
 
 /** Календарь и время одним куском: два нажатия, дата и время. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateTimeRows(value: Instant, onChange: (Instant) -> Unit, withTime: Boolean = true) {
-    val calendar = AppCalendar.current
     var pickingDate by remember { mutableStateOf(false) }
     var pickingTime by remember { mutableStateOf(false) }
-    val zoned = calendar.at(value)
     PickerRow(stringResource(R.string.date_label), com.azizov.hamyon.ui.format.shortDate(value)) { pickingDate = true }
     if (withTime) PickerRow(stringResource(R.string.time_label), com.azizov.hamyon.ui.format.timeOfDay(value)) { pickingTime = true }
-    if (pickingDate) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = zoned.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { pickingDate = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { ms ->
-                        val day = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
-                        onChange(day.atTime(zoned.toLocalTime()).atZone(calendar.zone).toInstant())
-                    }
-                    pickingDate = false
-                }) { Text(stringResource(R.string.done)) }
-            },
-            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text(stringResource(R.string.cancel)) } },
-        ) { DatePicker(state) }
+    if (pickingDate) DatePick(value, onChange) { pickingDate = false }
+    if (pickingTime) TimePick(value, onChange) { pickingTime = false }
+}
+
+/** Дата и время одной строкой, двумя кнопками справа, как `DatePicker` в форме на iPhone. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun DateTimePills(value: Instant, onChange: (Instant) -> Unit) {
+    var pickingDate by remember { mutableStateOf(false) }
+    var pickingTime by remember { mutableStateOf(false) }
+    val fill = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+    @Composable
+    fun pill(text: String, onClick: () -> Unit) = androidx.compose.foundation.layout.Box(
+        Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(fill).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+    ) { Text(text, maxLines = 1) }
+    // На узком экране и крупном шрифте кнопки уходят на вторую строку.
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Glyphs.Calendar, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(stringResource(R.string.date_label), maxLines = 1)
+        }
+        pill(com.azizov.hamyon.ui.format.shortDate(value)) { pickingDate = true }
+        pill(com.azizov.hamyon.ui.format.timeOfDay(value)) { pickingTime = true }
     }
-    if (pickingTime) {
-        val state = rememberTimePickerState(zoned.hour, zoned.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { pickingTime = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    onChange(zoned.withHour(state.hour).withMinute(state.minute).withSecond(0).withNano(0).toInstant())
-                    pickingTime = false
-                }) { Text(stringResource(R.string.done)) }
-            },
-            dismissButton = { TextButton(onClick = { pickingTime = false }) { Text(stringResource(R.string.cancel)) } },
-            text = { TimePicker(state) },
-        )
-    }
+    if (pickingDate) DatePick(value, onChange) { pickingDate = false }
+    if (pickingTime) TimePick(value, onChange) { pickingTime = false }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DatePick(value: Instant, onChange: (Instant) -> Unit, onDone: () -> Unit) {
+    val calendar = AppCalendar.current
+    val zoned = calendar.at(value)
+    val state = rememberDatePickerState(initialSelectedDateMillis = zoned.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    DatePickerDialog(
+        onDismissRequest = onDone,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { ms ->
+                    val day = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                    onChange(day.atTime(zoned.toLocalTime()).atZone(calendar.zone).toInstant())
+                }
+                onDone()
+            }) { Text(stringResource(R.string.done)) }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.cancel)) } },
+    ) { DatePicker(state) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimePick(value: Instant, onChange: (Instant) -> Unit, onDone: () -> Unit) {
+    val zoned = AppCalendar.current.at(value)
+    val state = rememberTimePickerState(zoned.hour, zoned.minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDone,
+        confirmButton = {
+            TextButton(onClick = {
+                onChange(zoned.withHour(state.hour).withMinute(state.minute).withSecond(0).withNano(0).toInstant())
+                onDone()
+            }) { Text(stringResource(R.string.done)) }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.cancel)) } },
+        text = { TimePicker(state) },
+    )
 }
 
 /** Только дата. */

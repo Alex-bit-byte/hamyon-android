@@ -2,7 +2,6 @@
 <resources>
     <!-- Transactions -->
     <string name="search_hint_plus">Search transactions</string>
-    <string name="search_hint_free">Search transactions</string>
     <string name="search_amount_locked">Amount search is in Plus</string>
     <string name="incomes">Income</string>
     <string name="expenses">Expenses</string>
@@ -73,4 +72,29 @@
     <string name="status_cleared">Cleared</string>
     <string name="status_pending">Pending</string>
     <string name="status_reconciled">Reconciled</string>
+    <string name="search_close">Close search</string>
+    <string name="day_income">received %1$s</string>
+    <string name="day_expense">spent %1$s</string>
+    <string name="other_currency">Other currency</string>
+    <string name="currency_new_title">No %1$s currency yet</string>
+    <string name="currency_new_message">The amount can\'t be converted without a rate.</string>
+    <string name="currency_from_internet">With online rate</string>
+    <string name="currency_manually">Enter rate manually</string>
+    <string name="currency_fetch_failed">Couldn\'t get the %1$s rate online. Check your connection or enter the rate manually.</string>
+    <string name="record_new_account">Account</string>
+    <string name="photo_read_failed">Couldn\'t read the photo.</string>
+    <string name="photo_save_failed">Couldn\'t save the photo.</string>
+    <string name="photo_space_plus">Photos take up too much space. Delete old ones in “Settings → Data”.</string>
+    <string name="photo_full_free">Photo space is full (%1$d MB). Subscribe</string>
+    <string name="photo_full_plus">Photos take up %1$d MB, the limit. Delete old photos in “Settings → Data” to add new ones.</string>
+    <string name="photo_count_full">Photos: %1$d of %2$d. No more can be attached to this transaction.</string>
+    <string name="photo_from_gallery">Photo from library</string>
+    <string name="photo_take">Take photo</string>
+    <string name="photo_unavailable">Photo unavailable</string>
+    <string name="photo_number">Photo %1$d</string>
+    <string name="photo_remove">Remove photo %1$d</string>
+    <string name="arrived_to_in">Received in “%1$s”, %2$s</string>
+    <string name="debited_from_in">Debited from account, %1$s</string>
+    <string name="currency_amount">Amount currency: %1$s</string>
+    <string name="account_word">account</string>
 </resources>

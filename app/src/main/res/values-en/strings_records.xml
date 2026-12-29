@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Transactions -->
+    <string name="search_hint_plus">Search transactions</string>
+    <string name="search_hint_free">Search transactions</string>
+    <string name="search_amount_locked">Amount search is in Plus</string>
+    <string name="incomes">Income</string>
+    <string name="expenses">Expenses</string>
+    <string name="total_net">Total</string>
+    <string name="nothing_found_title">Nothing found</string>
+    <string name="nothing_found_message">No transactions in this period match the search and filter.</string>
+    <string name="records_empty_message">Every expense and income shows up here, by day.</string>
+    <string name="calendar">Calendar</string>
+    <string name="as_list">List</string>
+    <string name="filter">Filter</string>
+    <string name="show_whole_month">Show whole month</string>
+    <string name="delete_record_title">Delete transaction?</string>
+    <string name="delete_record_message">The account balance will be recalculated.</string>
+    <string name="make_copy">Duplicate</string>
+    <string name="filter_types">Type</string>
+    <string name="filter_accounts">Accounts</string>
+    <string name="filter_categories">Categories</string>
+    <string name="filter_labels">Tags</string>
+    <string name="weekdays_short">Mon,Tue,Wed,Thu,Fri,Sat,Sun</string>
+
+    <!-- Transaction form -->
+    <string name="record_new">New transaction</string>
+    <string name="record_edit">Transaction</string>
+    <string name="from_template">Fill from template</string>
+    <string name="amount">Amount</string>
+    <string name="currency_label">Currency: %1$s</string>
+    <string name="currency_hint">at the app\'s rate, you can edit it below</string>
+    <string name="debited_from_account">Debited from account</string>
+    <string name="arrived_to">Received in %1$s</string>
+    <string name="from_account">From account</string>
+    <string name="to_account">To account</string>
+    <string name="choose">Choose</string>
+    <string name="category">Category</string>
+    <string name="date_label">Date</string>
+    <string name="time_label">Time</string>
+    <string name="details">Details</string>
+    <string name="payee_hint">Payee or payer</string>
+    <string name="note_hint">Note</string>
+    <string name="labels">Tags</string>
+    <string name="labels_none">None</string>
+    <string name="payment_method">Payment method</string>
+    <string name="status">Status</string>
+    <string name="photos">Photos</string>
+    <string name="photos_camera">Withdraw</string>
+    <string name="photos_gallery">From library</string>
+    <string name="save_and_copy">Save and duplicate</string>
+    <string name="delete_record">Delete transaction</string>
+    <string name="check_record">Check the transaction</string>
+    <string name="err_amount">Enter an amount above zero.</string>
+    <string name="err_account">Choose an account.</string>
+    <string name="err_category">Choose a category.</string>
+    <string name="err_small_amount">The amount is too small to convert to the account currency.</string>
+    <string name="err_transfer_target">Choose the account the money goes to. It must differ from the first one.</string>
+    <string name="all_categories">All categories</string>
+    <string name="whole_category">Whole category</string>
+    <string name="labels_footer">Up to %1$d labels can be added to a transaction.</string>
+    <string name="labels_empty">No tags yet. Create the first one below.</string>
+    <string name="new_label">New tag</string>
+    <string name="name_hint">Name</string>
+
+    <!-- Payment methods and statuses -->
+    <string name="pay_cash">Cash</string>
+    <string name="pay_debit">Debit card</string>
+    <string name="pay_credit">Credit card</string>
+    <string name="pay_bank">Bank transfer</string>
+    <string name="pay_mobile">Mobile</string>
+    <string name="pay_web">Online</string>
+    <string name="pay_voucher">Gift card</string>
+    <string name="status_cleared">Cleared</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_reconciled">Reconciled</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_title">Sync via Google</string>
+    <string name="sync_about">Data is stored in a hidden app folder on your Google Drive. Other apps and you can\'t see it in Drive, and the app has no server of its own. This way the same data is available on several Android devices. There is no sync between iPhone and Android: move data with a backup file.</string>
+    <string name="sync_enable">Sign in with Google and turn on</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_sign_out">Sign out of account</string>
+    <string name="sync_sign_out_title">Sign out of account?</string>
+    <string name="sync_sign_out_message">Sync will stop and the account will be forgotten. Data on this device and the copy on Drive will stay.</string>
+    <string name="sync_sign_out_delete">Sign out and delete the copy from Drive</string>
+    <string name="sync_sign_out_delete_title">Sign out and delete the copy?</string>
+    <string name="sync_sign_out_delete_message">The sync file will disappear from your Drive and the account will be forgotten. Data on this device will stay.</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_sign_in">Sign in with Google</string>
+    <string name="sync_account">Account: %1$s</string>
+    <string name="sync_last">Last sync: %1$s</string>
+    <string name="sync_never">No sync yet</string>
+    <string name="sync_working">Syncing…</string>
+    <string name="sync_done">Done</string>
+    <string name="sync_error">Couldn\'t sync: %1$s</string>
+    <string name="sync_newer">The data in the cloud was saved by a newer version of the app. Update the app.</string>
+    <string name="sync_not_configured">If sign-in doesn\'t open, Google sign-in isn\'t set up for this build.</string>
+    <string name="sync_delete_cloud">Delete copy from Google Drive</string>
+    <string name="sync_delete_cloud_title">Delete copy from Drive?</string>
+    <string name="sync_delete_cloud_message">The sync file will disappear from your Drive. Data on this device will stay.</string>
+    <string name="sync_merge_note">If data was changed on two devices, it is merged record by record: the later edit wins, and deleted items don\'t come back. The app saves a safety copy before merging.</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro_0_title">Hamyon</string>
+    <string name="intro_0_text">Personal finances without the extras: accounts, transactions and plans in one place. Everything is stored on your device.</string>
+    <string name="intro_1_title">Accounts</string>
+    <string name="intro_1_text">Add cash, cards and deposits in the currencies you need. Transfers between accounts and conversion at the exchange rate are built in.</string>
+    <string name="intro_2_title">Transactions</string>
+    <string name="intro_2_text">Log income and expenses in a couple of taps: category, tags, place and a receipt photo.</string>
+    <string name="intro_3_title">Budgets</string>
+    <string name="intro_3_text">Set a monthly limit and see right away how much you can still spend and what\'s left.</string>
+    <string name="intro_4_title">Plans</string>
+    <string name="intro_4_text">Recurring payments, loans and debts: we\'ll remind you in advance and show how much money is left after them.</string>
+    <string name="intro_5_title">Goals</string>
+    <string name="intro_5_text">Save up for a dream: put money aside from an account and watch your savings grow.</string>
+    <string name="intro_6_title">Statistics</string>
+    <string name="intro_6_text">Charts and the year overview show where the money goes and how the balance changes.</string>
+    <string name="intro_7_title">Only yours</string>
+    <string name="intro_7_text">No sign-up and no ads. Data stays on the device, and you can save a copy as a file at any time.</string>
+    <string name="intro_8_title">Hamyon Plus</string>
+    <string name="intro_8_text">Open all the app\'s features.</string>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_continue_free">Continue for free</string>
+    <string name="intro_offer_note">Without Plus the app keeps working: notifications, currencies and data copies are free forever. You can subscribe later in settings.</string>
+</resources>

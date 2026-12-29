@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_smart_budget">Budget from my spending</string>
+    <string name="feature_smart_budget_message">The app suggests limits based on your spending in recent months. The hint in the budget form is free.</string>
+    <string name="plus_benefit_smart_budget">Budget from your spending</string>
+    <string name="smart_entry_title">Budget from my spending</string>
+    <string name="smart_entry_text">Limits based on spending in recent months</string>
+    <string name="smart_screen_title">Budget from spending</string>
+    <string name="smart_create">Create</string>
+    <string name="smart_empty_title">Not enough data yet</string>
+    <string name="smart_empty_message">At least one full month of categorized expenses is needed. A suggestion will appear after that.</string>
+    <string name="smart_mode_usual">As usual</string>
+    <string name="smart_mode_thrifty">Frugal</string>
+    <string name="smart_mode_strict">Strict</string>
+    <string name="smart_hint_usual">Limits based on your usual spending.</string>
+    <string name="smart_hint_thrifty">10% less on non-essential spending.</string>
+    <string name="smart_hint_strict">20% less on non-essential spending.</string>
+    <string name="smart_basis_three">Based on the last three full months.</string>
+    <string name="smart_basis_two">There are only two full months, so the suggestion is approximate.</string>
+    <string name="smart_basis_one">There is only one full month, so the suggestion is approximate.</string>
+    <string name="smart_rows_footer_usual">Check what you need and adjust the amounts. Small and rare expenses are grouped in “Other”.</string>
+    <string name="smart_rows_footer_cut">A lock marks an essential category: its limit isn\'t reduced. Scheduled payments are never cut: if a category is all scheduled payments, the lock is grey and closed.</string>
+    <string name="smart_typical">usually %1$s</string>
+    <string name="smart_now">now %1$s</string>
+    <string name="smart_planned">scheduled %1$s</string>
+    <string name="smart_all_planned">all scheduled, not reduced</string>
+    <string name="smart_wider">already in budget “%1$s”</string>
+    <string name="smart_selected">%1$s: selected</string>
+    <string name="smart_unselected">%1$s: not selected</string>
+    <string name="smart_essential">Essential, don\'t reduce</string>
+    <string name="smart_reducible">Can be reduced</string>
+    <string name="smart_limit_label">Limit: %1$s</string>
+    <string name="smart_replace_title">Replace old budgets</string>
+    <string name="smart_replace_footer">Enabled ones will be deleted so spending isn\'t counted twice. Disabled ones stay alongside the new ones.</string>
+    <string name="smart_replace_partial">%1$s · has categories outside the list</string>
+    <string name="smart_total">All budgets</string>
+    <string name="smart_income">Average monthly income</string>
+    <string name="smart_left">Left over</string>
+    <string name="smart_over_income">Budgets exceed your usual income.</string>
+    <string name="smart_confirm_title">Replace old budgets?</string>
+    <string name="smart_confirm_message">Will be deleted: %1$s. Transactions stay, and a backup of your data is kept.</string>
+    <string name="smart_confirm">Replace</string>
+    <string name="budget_typical_hint">Usually about %1$s a month</string>
+    <string name="budget_typical_apply">Use</string>
+</resources>

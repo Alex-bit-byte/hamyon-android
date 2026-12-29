@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shopping_tile">Shopping list</string>
+    <string name="shopping_title">Shopping</string>
+    <string name="shopping_line_empty">What to buy</string>
+    <string name="shopping_line_left">%1$d of %2$d left</string>
+    <string name="shopping_line_done">All bought</string>
+    <string name="shopping_line_about">%1$s · about %2$s</string>
+    <string name="shopping_empty">No lists yet. Create the first one: groceries, pharmacy, household.</string>
+    <string name="shopping_new">New list</string>
+    <string name="shopping_own_name">Custom name</string>
+    <string name="shopping_create">Create</string>
+    <string name="staples_title">Regular items</string>
+    <string name="staples_empty">Add what you always buy: then the whole set goes to a list in one tap.</string>
+    <string name="staples_take">Remember items from list · %1$d</string>
+    <string name="staples_add_field">Add to regulars</string>
+    <string name="staples_frequent">You buy often</string>
+    <string name="staples_in_list">already in list</string>
+    <string name="staples_add">Add to list · %1$d</string>
+    <string name="staples_pick">Select: %1$s</string>
+    <string name="shopping_recent">You entered</string>
+    <string name="shopping_add_item">Add item</string>
+    <string name="shopping_in_cart">In cart · %1$d</string>
+    <string name="shopping_record">Record expense</string>
+    <string name="shopping_record_sum">Record expense · %1$s</string>
+    <string name="shopping_quantity">Quantity</string>
+    <string name="shopping_price">Total price</string>
+    <string name="shopping_price_hint">price</string>
+    <string name="shopping_price_of">Price: %1$s</string>
+    <string name="shopping_name">Name</string>
+    <string name="shopping_rename">Rename</string>
+    <string name="shopping_uncheck">Move all back to list</string>
+    <string name="shopping_clear">Remove bought</string>
+    <string name="shopping_delete_list">Delete list</string>
+    <string name="shopping_delete_list_title">Delete “%1$s”?</string>
+    <string name="shopping_delete_item">Delete item</string>
+    <string name="shopping_more">List actions</string>
+    <string name="shopping_check">Bought: %1$s</string>
+</resources>

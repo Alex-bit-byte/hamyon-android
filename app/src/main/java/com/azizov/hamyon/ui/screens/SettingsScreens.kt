@@ -116,7 +116,6 @@ import com.azizov.hamyon.ui.components.FormScreen
 import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.HeroAmount
 import com.azizov.hamyon.ui.components.IconBadge
-import com.azizov.hamyon.ui.components.IconChoice
 import com.azizov.hamyon.ui.components.ListRow
 import com.azizov.hamyon.ui.components.MessageDialog
 import com.azizov.hamyon.ui.components.MoneyText
@@ -770,40 +769,6 @@ fun CategoriesManager(onBack: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun CategoryForm(id: String, kindArg: String, parentArg: String, onBack: () -> Unit) {
-    val container = LocalContainer.current
-    val book by bookState()
-    val existing = remember(id) { id.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }?.let { container.store.current.category(it) } }
-    val parent = remember(parentArg) { parentArg.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() } }
-    val kind = existing?.kind ?: if (kindArg == "income") CategoryKind.Income else CategoryKind.Expense
-    var draft by remember {
-        mutableStateOf(existing ?: Category(name = "", parentID = parent, kind = book.category(parent)?.kind ?: kind, icon = book.category(parent)?.icon ?: "star.fill", color = book.category(parent)?.color ?: book.categories.size))
-    }
-    var problem by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    FormScreen(stringResource(if (existing == null) R.string.category_new else R.string.category_edit), onBack, dirty = changed(draft), onSave = {
-        if (draft.name.isBlank()) problem = true else { container.store.save(draft.copy(name = draft.name.trim())); onBack() }
-    }) {
-        FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null)
-            ToggleRow(stringResource(R.string.category_hide), draft.hidden, { draft = draft.copy(hidden = it) })
-        }
-        FormSection(title = stringResource(R.string.category_icon)) { IconChoice(draft.icon, tagColor(draft.color)) { draft = draft.copy(icon = it) } }
-        FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
-        if (existing != null) {
-            FormSection { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.category_delete), color = HamyonTheme.colors.expense) } }
-        }
-    }
-    if (problem) MessageDialog(stringResource(R.string.err_category_name), { problem = false })
-    if (confirmDelete && existing != null) {
-        ConfirmDialog(
-            stringResource(R.string.category_delete_title, existing.name), categoryDeletionMessage(LocalContext.current, book, existing), stringResource(R.string.delete),
-            onConfirm = { container.store.deleteCategory(existing.id); onBack() }, onDismiss = { confirmDelete = false },
-        )
     }
 }
 

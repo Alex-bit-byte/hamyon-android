@@ -71,5 +71,7 @@ dependencies {
     implementation(libs.play.services.auth)
     implementation(libs.backdrop)
     implementation(libs.kotlinx.coroutines.android)
+    testImplementation(libs.junit)
+    testImplementation(kotlin("test"))
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

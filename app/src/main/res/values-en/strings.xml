@@ -15,10 +15,10 @@
     <string name="type_transfer">Transfer</string>
     <string name="no_category">No category</string>
     <string name="balance_after">%1$s left</string>
-    <string name="spent_of">Spent %1$s of %2$s</string>
+    <string name="spent_of">%1$s of %2$s</string>
     <string name="left_amount">%1$s left</string>
     <string name="over_amount">Over by %1$s</string>
-    <string name="saved_of">Saved %1$s of %2$s</string>
+    <string name="saved_of">%1$s of %2$s</string>
 
     <!-- General -->
     <string name="cancel">Cancel</string>

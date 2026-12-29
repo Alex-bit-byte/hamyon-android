@@ -2,6 +2,7 @@ package com.azizov.hamyon.ui.components
 
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -50,7 +51,7 @@ import java.time.ZoneOffset
 
 /** Строка формы: значок, подпись и значение; нажатие открывает выбор. */
 @Composable
-fun PickerRow(title: String, value: String, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, expanded: Boolean? = null, onClick: () -> Unit) {
+fun PickerRow(title: String, value: String, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, expanded: Boolean? = null, vertical: Boolean = false, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -63,7 +64,12 @@ fun PickerRow(title: String, value: String, modifier: Modifier = Modifier, icon:
             overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
         // У раскрывающихся строк стрелка поворачивается вниз, когда строка открыта.
-        Icon(if (expanded == true) Glyphs.Down else Glyphs.Right, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        val chevron = when {
+            vertical && expanded == true -> Icons.Rounded.ExpandLess
+            vertical || expanded == true -> Glyphs.Down
+            else -> Glyphs.Right
+        }
+        Icon(chevron, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

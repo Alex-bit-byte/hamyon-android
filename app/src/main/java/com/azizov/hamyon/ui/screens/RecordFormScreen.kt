@@ -541,9 +541,9 @@ internal fun RecordProblem(vm: RecordFormViewModel) {
 
 /** Получатель, заметка, метки, способ оплаты и статус под строкой «Подробности». */
 @Composable
-internal fun DetailsRows(vm: RecordFormViewModel, book: Book, onLabels: () -> Unit) {
+internal fun DetailsRows(vm: RecordFormViewModel, book: Book, verticalChevron: Boolean = false, onLabels: () -> Unit) {
     val draft = vm.draft
-    PickerRow(stringResource(R.string.details), "", expanded = vm.showDetails) { vm.showDetails = !vm.showDetails }
+    PickerRow(stringResource(R.string.details), "", expanded = vm.showDetails, vertical = verticalChevron) { vm.showDetails = !vm.showDetails }
     if (vm.showDetails) {
         FormTextField(draft.payee, { vm.draft = vm.draft.copy(payee = it) }, stringResource(R.string.payee_hint))
         FormTextField(draft.note, { vm.draft = vm.draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)

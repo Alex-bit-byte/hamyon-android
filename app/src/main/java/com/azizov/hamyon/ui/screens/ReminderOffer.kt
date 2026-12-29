@@ -153,7 +153,7 @@ fun ReminderOfferScreen() {
                         Modifier.fillMaxWidth().clickable(enabled = !asking, role = Role.Button) { finish() }.heightIn(min = 44.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text(stringResource(R.string.offer_not_now), color = c.accent, fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold) }
-                    Text(stringResource(R.string.offer_footer), fontSize = HamyonType.Label, color = note, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.offer_footer), fontSize = HamyonType.Caption, color = note, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -236,7 +236,7 @@ private fun ReminderCard(place: Int, shown: Boolean, reduce: Boolean, icon: Stri
         SceneBadge(IconCatalog.vector(icon), AppColors.color(color, false), 42.dp)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(title), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(note), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(note), fontSize = HamyonType.Subhead, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

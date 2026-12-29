@@ -108,7 +108,9 @@ private val Manrope = androidx.compose.ui.text.font.FontFamily(
 
 private val AppType = androidx.compose.material3.Typography().let { t ->
     // Насыщенность как на iPhone: обычный текст Medium, тоньше не бывает.
-    fun androidx.compose.ui.text.TextStyle.own() = copy(fontFamily = Manrope, fontWeight = maxOf(fontWeight ?: androidx.compose.ui.text.font.FontWeight.Medium, androidx.compose.ui.text.font.FontWeight.Medium), fontFeatureSettings = "tnum", letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp))
+    fun androidx.compose.ui.text.TextStyle.own() = copy(fontFamily = Manrope, fontWeight = maxOf(fontWeight ?: androidx.compose.ui.text.font.FontWeight.Medium, androidx.compose.ui.text.font.FontWeight.Medium), fontFeatureSettings = "tnum", letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp),
+        // По самому шрифту, как на iPhone: иначе мелкая подпись получает высоту строки основного текста.
+        lineHeight = androidx.compose.ui.unit.TextUnit(1.3f, androidx.compose.ui.unit.TextUnitType.Em))
     androidx.compose.material3.Typography(
         t.displayLarge.own(), t.displayMedium.own(), t.displaySmall.own(), t.headlineLarge.own(), t.headlineMedium.own(), t.headlineSmall.own(),
         t.titleLarge.own(), t.titleMedium.own(), t.titleSmall.own(), t.bodyLarge.own().copy(fontSize = HamyonType.Body), t.bodyMedium.own(), t.bodySmall.own(),

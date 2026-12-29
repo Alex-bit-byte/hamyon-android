@@ -151,7 +151,7 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                             val balance = book.balance(accountId)
                             val ink = if (balance < 0) c.expense else MaterialTheme.colorScheme.onSurface
                             Text(stringResource(R.string.home_balance), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.note)
-                            SplitAmount(LocalMoneyFormat.current.money(balance, account.currency), 34.sp, ink, c.note)
+                            Box(Modifier.shrinkToFit()) { Text(LocalMoneyFormat.current.money(balance, account.currency), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, softWrap = false) }
                         }
                         if (account.currency != book.baseCurrency) {
                             Text("≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency), fontSize = 15.sp, color = c.note)
@@ -173,7 +173,7 @@ fun AccountDetailScreen(id: String, onBack: () -> Unit) {
                 item { Text(dayTitle(context, group.day), Modifier.padding(start = 16.dp).semantics { heading() }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.note) }
                 item {
                     Card(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                        group.records.forEach { record -> RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { nav.openRecord(record.id.toString(), null, null) } }
+                        group.records.forEach { record -> RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { openRecord(nav, record, book) } }
                     }
                 }
             }

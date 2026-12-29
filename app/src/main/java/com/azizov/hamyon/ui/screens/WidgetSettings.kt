@@ -3,6 +3,8 @@ package com.azizov.hamyon.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
@@ -44,6 +46,10 @@ private fun chartIcon(chart: HomeChart): ImageVector = when (chart) {
     HomeChart.Months -> Icons.Rounded.SwapVert
     HomeChart.Categories -> IconCatalog.vector("chart.pie")
 }
+
+/** Подложка только у перетаскиваемой строки: у остальных она закрыла бы разделители. */
+@Composable
+private fun Modifier.raised(dragged: Boolean): Modifier = if (dragged) background(HamyonTheme.colors.card) else this
 
 /** «Настроить главную»: какие графики в карусели и какие блоки на экране. Ничего не меняется до «Готово». */
 @Composable
@@ -91,7 +97,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                     key(chart) {
                         ListRow(
                             chartTitle(chart), subtitle = chartPurpose(chart),
-                            modifier = Modifier.reorderable(order, chart).background(HamyonTheme.colors.card),
+                            modifier = Modifier.reorderable(order, chart).raised(order.dragged == chart),
                             leading = { Icon(chartIcon(chart), contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(22.dp)) },
                             trailing = {
                                 val remove = stringResource(R.string.home_chart_remove)
@@ -99,7 +105,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                                     // Без единого графика карусели нет.
                                     if (charts.size == 1) carousel = false
                                     setCharts(charts - chart)
-                                }) { Icon(Glyphs.Minus, contentDescription = remove, tint = HamyonTheme.colors.expense) }
+                                }) { Icon(Icons.Rounded.RemoveCircle, contentDescription = remove, tint = HamyonTheme.colors.expense) }
                             },
                         )
                     }
@@ -111,7 +117,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                         leading = { Icon(chartIcon(chart), contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(22.dp)) },
                         trailing = {
                             Icon(
-                                if (allowed) Glyphs.Plus else Glyphs.Lock,
+                                if (allowed) Icons.Rounded.AddCircle else Glyphs.Lock,
                                 contentDescription = stringResource(if (allowed) R.string.home_chart_add else R.string.home_chart_locked),
                                 tint = if (allowed) HamyonTheme.colors.income else HamyonTheme.colors.note,
                                 modifier = Modifier.size(24.dp),
@@ -128,11 +134,11 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                 key(widget) {
                     ListRow(
                         widgetTitle(widget),
-                        modifier = Modifier.reorderable(order, widget).background(HamyonTheme.colors.card),
+                        modifier = Modifier.reorderable(order, widget).raised(order.dragged == widget),
                         leading = { Icon(IconCatalog.vector(widgetIcon(widget)), contentDescription = null, tint = HamyonTheme.colors.accent) },
                         trailing = {
                             IconButton(onClick = { setWidgets(widgets - widget) }) {
-                                Icon(Glyphs.Minus, contentDescription = stringResource(R.string.remove), tint = HamyonTheme.colors.expense)
+                                Icon(Icons.Rounded.RemoveCircle, contentDescription = stringResource(R.string.remove), tint = HamyonTheme.colors.expense)
                             }
                         },
                     )
@@ -147,7 +153,7 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                     ListRow(
                         widgetTitle(widget),
                         leading = { Icon(IconCatalog.vector(widgetIcon(widget)), contentDescription = null, tint = HamyonTheme.colors.accent) },
-                        trailing = { Icon(Glyphs.Plus, contentDescription = null, tint = HamyonTheme.colors.income) },
+                        trailing = { Icon(Icons.Rounded.AddCircle, contentDescription = null, tint = HamyonTheme.colors.income) },
                     ) { setWidgets(widgets + widget) }
                 }
             }

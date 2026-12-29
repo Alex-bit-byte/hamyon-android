@@ -153,7 +153,9 @@ object BankParser {
             val after = text.substring(amountEnd)
             if (after.trimStart().startsWith(",")) {
                 after.split(',').drop(1).map { it.trim() }.firstOrNull { chunk ->
-                    chunk.length >= 3 && chunk.any { it.isLetter() } && !Regex("""\d{2}[./]\d{2}[./]\d{2,4}""").containsMatchIn(chunk) && !Regex("""^\p{Lu}{2}$""").matches(chunk)
+                    chunk.length >= 3 && chunk.any { it.isLetter() } && !Regex("""\d{2}[./]\d{2}[./]\d{2,4}""").containsMatchIn(chunk) && !Regex("""^\p{Lu}{2}$""").matches(chunk) &&
+                        // «…, карта *1234, …» — это карта, а не получатель.
+                        !Regex("""(?iu)^(?:карт\p{L}*|card|счет\p{L}*|счёт\p{L}*)\s*(?:№\s*)?[*•xх.\d\s]+$""").matches(chunk)
                 }?.let { return clean(it) }
             }
         }

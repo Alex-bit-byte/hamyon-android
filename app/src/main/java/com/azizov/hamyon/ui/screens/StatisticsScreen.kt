@@ -535,7 +535,7 @@ fun CategoryRecordsScreen(categoryID: Id?, range: com.azizov.hamyon.logic.DateRa
                 }
                 item {
                     Card(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                        group.records.forEach { record -> com.azizov.hamyon.ui.components.RecordRow(record, book) { nav.openRecord(record.id.toString(), null, null) } }
+                        group.records.forEach { record -> com.azizov.hamyon.ui.components.RecordRow(record, book) { openRecord(nav, record, book) } }
                     }
                 }
             }

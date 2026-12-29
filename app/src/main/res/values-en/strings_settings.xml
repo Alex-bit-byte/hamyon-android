@@ -45,9 +45,11 @@
     <string name="security_require">Require unlock on launch</string>
     <string name="security_footer">The app opens with fingerprint, face or device code, including after you return from the background. No separate password is needed.</string>
     <string name="security_no_lock">The device has no screen lock. Set one in system settings to protect the app.</string>
-    <string name="unlock_title">App is locked</string>
+    <string name="unlock_title">Hamyon is locked</string>
     <string name="unlock_button">Open</string>
     <string name="unlock_prompt">Open the app</string>
+    <string name="unlock_no_passcode_title">Unlock</string>
+    <string name="unlock_no_passcode">This device has no passcode, so Hamyon opened without a check. Once a passcode is set, access will be protected again.</string>
 
     <string name="reminders_payments">Scheduled payments: day before at 10:00 and same day at 9:00</string>
     <string name="reminders_debts">Debt due dates: day before and same day</string>
@@ -129,7 +131,7 @@
     <string name="currency_make_base">Make main currency</string>
     <string name="currency_make_base_footer">For moving or a change of national currency. Total balance, statistics, budgets and goals will be counted in %1$s at the rate above. Transactions and accounts stay the same.</string>
     <string name="currency_make_base_title">Make %1$s the main currency?</string>
-    <string name="currency_make_base_message">Budget limits and goal amounts will be converted at the rate 1 %1$s = %2$s %3$s. You can switch back the same way, through another currency.</string>
+    <string name="currency_make_base_message">Budget limits and goal amounts will be converted at 1 %1$s = %2$s %3$s. You can switch back the same way, through another currency.</string>
     <string name="currency_delete">Delete currency</string>
     <string name="currency_in_use">Accounts use this currency, so it can\'t be deleted.</string>
     <string name="err_rate">Enter a rate above zero, such as 10,95.</string>
@@ -170,6 +172,7 @@
     <string name="data_photos_delete">Delete all photos…</string>
     <string name="data_photos_footer">Photos are not included in the backup. Up to %1$d photos per record.</string>
     <string name="data_photos_delete_title">Delete all photos?</string>
+    <string name="data_photos_delete_confirm">Delete photos</string>
     <string name="data_photos_delete_message">Photos will be removed from all transactions. This can\'t be undone.</string>
     <string name="data_reset">Erase data…</string>
     <string name="data_reset_footer">You can erase everything or just one month\'s transactions. Save a backup first.</string>
@@ -193,10 +196,12 @@
     <string name="data_pick_month">Which month to erase</string>
     <string name="about_version">Version</string>
     <string name="about_data">Data</string>
-    <string name="about_data_value">only on this device and in your Google Drive</string>
+    <string name="about_data_value">on this device and on your Google Drive</string>
     <string name="about_ads">Account and ads</string>
     <string name="about_ads_value">not needed</string>
     <string name="about_footer">Finance keeps track of your personal finances without connecting to banks. You can save a backup in Settings → Data.</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_support">Support</string>
     <string name="widgets_title">Home</string>
     <string name="stats_rotate">Rotate screen</string>
     <string name="rates_update_all">Update rates online</string>
@@ -226,6 +231,8 @@
     <string name="template_any_account">Any</string>
     <string name="template_pick_category">Choose a category.</string>
     <string name="template_check">Check the template</string>
+    <string name="frequent_name">Name</string>
+    <string name="frequent_check">Check the expense</string>
     <string name="rates_one">Rate as of %1$s. Tap “Save”.</string>
     <string name="data_pick_month_header">Month and its number of transactions</string>
     <string name="notifications_today">Today, %1$s</string>

@@ -94,6 +94,11 @@
     <string name="period_month">Month</string>
     <string name="period_year">Year</string>
     <string name="period_custom">Custom period…</string>
+    <string name="period_custom_title">Custom period</string>
+    <string name="period_from">From</string>
+    <string name="period_to">To</string>
+    <string name="row_has_photo">Has photo</string>
+    <string name="amount_hidden">amount hidden</string>
     <string name="period_back_to_current">Back to current</string>
     <string name="period_previous">Previous period</string>
     <string name="period_next">Next period</string>

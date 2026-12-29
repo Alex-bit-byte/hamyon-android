@@ -223,6 +223,7 @@ fun FrequentAmountSheet(book: Book, tileID: String?, onDismiss: () -> Unit) {
     val back = typing && expense.usual.isNotEmpty()
     val template = book.templates.firstOrNull { it.id == expense.templateID }
     var menu by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
 
     FittedSheet(
         expense.name, onDismiss,
@@ -253,6 +254,7 @@ fun FrequentAmountSheet(book: Book, tileID: String?, onDismiss: () -> Unit) {
         fun record(amount: Minor) {
             if (amount <= 0) return
             frequentEntry.add(expense, amount, container.store)
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             close {}
         }
         Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

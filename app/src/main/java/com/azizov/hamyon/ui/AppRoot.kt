@@ -163,7 +163,16 @@ fun AppRoot() {
                     else -> Box(Modifier.fillMaxSize()) {
                         MainNavigation()
                         val locked by container.locked.collectAsStateWithLifecycle()
-                        if (locked && settings.requireUnlock) LockScreen { container.locked.value = false }
+                        if (locked && settings.requireUnlock) LockScreen(
+                            onNothingToCheck = {
+                                container.locked.value = false
+                                if (container.openedWithoutCheck.value == null) container.openedWithoutCheck.value = true
+                            },
+                        ) { container.locked.value = false }
+                        val opened by container.openedWithoutCheck.collectAsStateWithLifecycle()
+                        if (opened == true) com.azizov.hamyon.ui.components.MessageDialog(
+                            stringResource(R.string.unlock_no_passcode), { container.openedWithoutCheck.value = false }, title = stringResource(R.string.unlock_no_passcode_title),
+                        )
                     }
                 }
             }

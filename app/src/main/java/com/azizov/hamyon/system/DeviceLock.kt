@@ -12,6 +12,13 @@ private const val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_WEA
 fun deviceHasLock(context: Context): Boolean =
     BiometricManager.from(context).canAuthenticate(AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
 
+/**
+ * Код блокировки снят с телефона: спрашивать нечего, а владелец должен попасть внутрь.
+ * Временный сбой датчика сюда не относится, поэтому смотрим на сам код, а не на `deviceHasLock`.
+ */
+fun nothingToCheck(context: Context): Boolean =
+    context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == false
+
 /** Просит подтвердить вход; `onSuccess` вызывается, если пользователь подтвердил. */
 fun promptUnlock(activity: FragmentActivity, title: String, onSuccess: () -> Unit) {
     val prompt = BiometricPrompt(

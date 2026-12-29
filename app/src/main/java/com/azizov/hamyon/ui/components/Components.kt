@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.components
 
+import com.azizov.hamyon.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithCache
@@ -92,6 +94,14 @@ fun IconBadge(icon: String, tint: Color, size: Dp = 36.dp, modifier: Modifier = 
 }
 
 /** Сумма цветом: зелёная доходом, красная расходом. Скрытая — точками. */
+/** Скрытую точками сумму TalkBack называет словами, а не читает точки. */
+@Composable
+fun Modifier.spokenAmount(hidden: Boolean): Modifier {
+    if (!hidden) return this
+    val words = stringResource(R.string.amount_hidden)
+    return semantics { contentDescription = words }
+}
+
 @Composable
 fun MoneyText(
     amount: Minor,
@@ -105,7 +115,7 @@ fun MoneyText(
     val fmt = LocalMoneyFormat.current
     Text(
         fmt.money(amount, currency, sign = sign),
-        modifier = modifier,
+        modifier = modifier.spokenAmount(fmt.hidden),
         color = color,
         fontSize = fontSize.sp,
         fontWeight = weight,

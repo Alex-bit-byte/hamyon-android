@@ -69,6 +69,10 @@ import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.listTint
 import java.util.UUID
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import com.azizov.hamyon.ui.theme.HamyonType
 import com.azizov.hamyon.logic.startOfDay
 
@@ -117,8 +121,6 @@ fun PlanningScreen() {
     val saved = settings.planningOrder.mapNotNull { key -> PlanSection.entries.firstOrNull { it.key == key } }
     val sections = (saved + PlanSection.entries).distinct()
     val today = java.time.Instant.now().startOfDay
-    // Просроченный платёж подписан красным: это не «ближайший», а пропущенный.
-    var overdue = false
 
     @Composable
     fun info(section: PlanSection): Triple<String, String, Pair<String, Color>> = when (section) {
@@ -133,7 +135,6 @@ fun PlanningScreen() {
         }
         PlanSection.Planned -> {
             val next = book.planned.mapNotNull { book.nextDate(it) }.minOrNull()
-            overdue = next != null && next < today
             Triple(
                 stringResource(R.string.plans_payments),
                 if (next == null) stringResource(R.string.planned_line_empty)
@@ -146,7 +147,7 @@ fun PlanningScreen() {
             Triple(
                 stringResource(R.string.plans_goals),
                 if (active.isEmpty()) stringResource(R.string.goals_line_empty) else stringResource(R.string.goals_line_saved, fmt.money(active.sumOf { it.saved }, book.baseCurrency)),
-                "flag.fill" to c.chart,
+                "flag.fill" to c.savingsButton,
             )
         }
         PlanSection.Debts -> {
@@ -154,7 +155,7 @@ fun PlanningScreen() {
             Triple(
                 stringResource(R.string.plans_debts),
                 if (active.isEmpty()) stringResource(R.string.debts_line_empty) else stringResource(R.string.debts_line_open, active.size),
-                "arrow.left.arrow.right" to c.loan,
+                "person.2.fill" to c.loan,
             )
         }
         PlanSection.Loans -> {
@@ -184,15 +185,19 @@ fun PlanningScreen() {
     TabScreen(
         stringResource(R.string.tab_plans),
         actions = {
-            ActionButton(onClick = { container.settings.update { it.copy(planningAsList = !it.planningAsList) } }) { Icon(if (settings.planningAsList) Glyphs.Grid else Glyphs.List, contentDescription = null) }
+            ActionButton(onClick = { container.settings.update { it.copy(planningAsList = !it.planningAsList) } }) {
+                Icon(
+                    if (settings.planningAsList) Glyphs.Grid else Glyphs.List,
+                    contentDescription = stringResource(if (settings.planningAsList) R.string.plans_show_tiles else R.string.plans_show_list),
+                )
+            }
             ActionButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
         },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp + com.azizov.hamyon.ui.components.LocalBarInset.current),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            userScrollEnabled = true,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 val reorder = rememberReorderState(sections) { order -> container.settings.update { it.copy(planningOrder = order.map { s -> s.key }) } }
@@ -206,25 +211,26 @@ fun PlanningScreen() {
                     rowItems.forEach { section ->
                         androidx.compose.runtime.key(section) {
                             val (title, subtitle, iconTint) = info(section)
-                            val subtitleColor = if (section == PlanSection.Planned && overdue) c.expense else MaterialTheme.colorScheme.onSurfaceVariant
+                            val hint = stringResource(R.string.plans_drag_hint)
                             Card(
-                                Modifier.weight(1f).fillMaxHeight().reorderable(reorder, section),
+                                Modifier.weight(1f).fillMaxHeight().reorderable(reorder, section).semantics { stateDescription = hint },
                                 onClick = { nav.openRoute("plans/${section.key}") },
                             ) {
                                 if (settings.planningAsList) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                         IconBadge(iconTint.first, iconTint.second, 40.dp)
-                                        Column(Modifier.weight(1f)) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(title, fontWeight = FontWeight.SemiBold)
-                                            Text(subtitle, fontSize = HamyonType.Label, color = subtitleColor, maxLines = 1)
+                                            Text(subtitle, fontSize = HamyonType.Label, color = c.note, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
-                                        Icon(Glyphs.Right, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Icon(Glyphs.Right, contentDescription = null, tint = c.mute)
                                     }
                                 } else {
-                                    Column(Modifier.heightIn(min = 112.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    // Все плитки одной высоты, какой бы длинной ни была подпись.
+                                    Column(Modifier.heightIn(min = 124.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                         IconBadge(iconTint.first, iconTint.second, 40.dp)
                                         Text(title, fontSize = HamyonType.Heading, fontWeight = FontWeight.SemiBold)
-                                        Text(subtitle, fontSize = HamyonType.Label, color = subtitleColor, maxLines = 2)
+                                        Text(subtitle, fontSize = HamyonType.Label, color = c.note, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -262,10 +268,19 @@ private fun BudgetTotals(book: Book, statuses: List<com.azizov.hamyon.logic.Budg
     val left = limit - spent
     Card(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.plans_budgets_total), fontWeight = FontWeight.SemiBold, fontSize = HamyonType.Body)
-        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row { Text(stringResource(R.string.plans_allocated), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(fmt.money(limit, book.baseCurrency), fontWeight = FontWeight.SemiBold) }
-            Row { Text(stringResource(R.string.plans_spent), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(fmt.money(spent, book.baseCurrency), fontWeight = FontWeight.SemiBold, color = c.expense) }
-            Row { Text(stringResource(R.string.plans_left), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant); Text(fmt.money(left, book.baseCurrency), fontWeight = FontWeight.Bold, color = if (left < 0) c.expense else c.income) }
+        Column(Modifier.padding(top = 10.dp).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            TotalRow(stringResource(R.string.plans_allocated), fmt.money(limit, book.baseCurrency), MaterialTheme.colorScheme.onSurface)
+            TotalRow(stringResource(R.string.plans_spent), fmt.money(spent, book.baseCurrency), c.expense)
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+            TotalRow(stringResource(R.string.plans_left), fmt.money(left, book.baseCurrency), if (left < 0) c.expense else c.income, FontWeight.Bold)
         }
+    }
+}
+
+@Composable
+private fun TotalRow(title: String, value: String, tint: Color, weight: FontWeight = FontWeight.SemiBold) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, Modifier.weight(1f), color = HamyonTheme.colors.note)
+        Text(value, fontWeight = weight, color = tint, maxLines = 1)
     }
 }

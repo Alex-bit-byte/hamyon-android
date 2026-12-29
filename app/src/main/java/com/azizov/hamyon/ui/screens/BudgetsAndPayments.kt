@@ -2,7 +2,6 @@ package com.azizov.hamyon.ui.screens
 
 import com.azizov.hamyon.system.rememberTurnOnReminders
 import com.azizov.hamyon.ui.components.changed
-import com.azizov.hamyon.ui.components.PillSegments
 import com.azizov.hamyon.logic.typicalSpending
 import com.azizov.hamyon.logic.BudgetAdvice
 import com.azizov.hamyon.ui.components.ActionButton
@@ -81,11 +80,9 @@ import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
 import com.azizov.hamyon.ui.bookState
 import com.azizov.hamyon.ui.components.AccountBadge
-import com.azizov.hamyon.ui.components.AmountLine
 import com.azizov.hamyon.ui.components.BudgetSummary
 import com.azizov.hamyon.ui.components.Card
 import com.azizov.hamyon.ui.components.ColorChoice
-import com.azizov.hamyon.ui.components.ConfirmDialog
 import com.azizov.hamyon.ui.components.DateRow
 import com.azizov.hamyon.ui.components.DateTimeRows
 import com.azizov.hamyon.ui.components.DropdownRow
@@ -95,9 +92,7 @@ import com.azizov.hamyon.ui.components.FormScreen
 import com.azizov.hamyon.ui.components.FormSection
 import com.azizov.hamyon.ui.components.HeroAmount
 import com.azizov.hamyon.ui.components.IconBadge
-import com.azizov.hamyon.ui.components.ListRow
 import com.azizov.hamyon.ui.components.MessageDialog
-import com.azizov.hamyon.ui.components.MoneyText
 import com.azizov.hamyon.ui.components.PickerRow
 import com.azizov.hamyon.ui.components.PlannedRow
 import com.azizov.hamyon.ui.components.ProgressBar
@@ -112,6 +107,10 @@ import com.azizov.hamyon.ui.format.dayTitle
 import com.azizov.hamyon.ui.format.shortDayMonth
 import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.theme.tagColor
+import com.azizov.hamyon.ui.components.DirectedMoney
+import com.azizov.hamyon.ui.components.SegmentedChoice
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.key
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import com.azizov.hamyon.ui.theme.HamyonType
@@ -137,14 +136,6 @@ fun repeatTitle(u: RepeatUnit) = stringResource(
     },
 )
 
-/** Заголовок раздела планов: «+» создаёт новое, если лимит подписки позволяет, иначе открывается экран подписки. */
-@Composable
-private fun PlanListScreen(title: String, onBack: () -> Unit, onAdd: () -> Unit, content: @Composable (PaddingValues) -> Unit) {
-    SubScreen(title, onBack, actions = { ActionButton(onClick = onAdd) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) } }) { padding ->
-        com.azizov.hamyon.ui.components.PullToAdd(Modifier.fillMaxSize(), onAdd = onAdd) { content(padding) }
-    }
-}
-
 private fun Instant.dateOnlyMonthEnd(): Instant = AppCalendar.current.monthRange(this).end
 
 // MARK: Бюджеты
@@ -154,40 +145,47 @@ fun BudgetsScreen(onBack: () -> Unit) {
     val container = LocalContainer.current
     val nav = LocalNavigator.current
     val book by bookState()
+    val c = HamyonTheme.colors
     val add = { if (container.entitlements.canAdd(PlusFeature.Budgets, book)) nav.openRoute("budgetForm?id=") else nav.paywall("Budgets") }
     var deleting by remember { mutableStateOf<com.azizov.hamyon.logic.Budget?>(null) }
     deleting?.let { budget ->
-        ConfirmDialog(
-            stringResource(R.string.budget_delete_title, budget.name), stringResource(R.string.budget_delete_message), stringResource(R.string.delete),
-            onConfirm = { container.store.deleteBudget(budget.id) }, onDismiss = { deleting = null }, showMessage = false,
+        DeleteDialog(
+            stringResource(R.string.budget_delete_title, budget.name), stringResource(R.string.budget_delete_message),
+            onConfirm = { container.store.deleteBudget(budget.id) }, onDismiss = { deleting = null },
         )
     }
-    PlanListScreen(stringResource(R.string.plans_budgets), onBack, add) { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // «Бюджет по моим тратам»: по подписке; без неё замок и экран подписки.
-            item {
-                val allowed = container.entitlements.canAdd(PlusFeature.SmartBudget, book)
-                Card(Modifier.fillMaxWidth(), color = HamyonTheme.colors.soft, onClick = { if (allowed) nav.openRoute("smartBudget") else nav.paywall("SmartBudget") }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconBadge("wand.and.stars", HamyonTheme.colors.accent, 36.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.smart_entry_title), fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.smart_entry_text), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(if (allowed) Glyphs.Right else Glyphs.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+    PlanList(stringResource(R.string.plans_budgets), onBack, add, stringResource(R.string.budget_new), spacing = 6) {
+        // «Бюджет по моим тратам»: по подписке; без неё замок и экран подписки.
+        item {
+            val allowed = container.entitlements.canAdd(PlusFeature.SmartBudget, book)
+            Card(Modifier.fillMaxWidth(), onClick = { if (allowed) nav.openRoute("smartBudget") else nav.paywall("SmartBudget") }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconBadge("wand.and.stars", c.accent, 36.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.smart_entry_title), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.smart_entry_text), fontSize = HamyonType.Label, color = c.note)
                     }
+                    Icon(if (allowed) Glyphs.Right else Glyphs.Lock, contentDescription = null, tint = c.note, modifier = Modifier.size(18.dp))
                 }
             }
-            if (book.budgets.isEmpty()) item {
-                Card(Modifier.fillMaxWidth()) {
-                    EmptyHint(stringResource(R.string.budget_empty_title), stringResource(R.string.budget_empty_message), "gauge")
-                    TextButton(onClick = add, Modifier.fillMaxWidth()) { Text(stringResource(R.string.budget_create)) }
-                }
+        }
+        if (book.budgets.isEmpty()) item {
+            Card(Modifier.fillMaxWidth()) {
+                EmptyHint(
+                    stringResource(R.string.budget_empty_title), stringResource(R.string.budget_empty_message), "gauge",
+                    actionTitle = stringResource(R.string.budget_create), action = add,
+                )
             }
-            book.budgets.forEach { budget ->
-                item(key = budget.id) {
-                    SwipeDeleteCard(onDelete = { deleting = budget }) {
-                        BudgetSummary(budget, book.status(budget), book.baseCurrency, book, Modifier.clickable { nav.openRoute("budget/${budget.id}") }.padding(16.dp))
+        }
+        book.budgets.forEach { budget ->
+            item(key = budget.id) {
+                SwipeDeleteCard(onDelete = { deleting = budget }) {
+                    Row(
+                        Modifier.clickable { nav.openRoute("budget/${budget.id}") }.padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        BudgetSummary(budget, book.status(budget), book.baseCurrency, book, Modifier.weight(1f))
+                        Icon(Glyphs.Right, contentDescription = null, tint = c.mute, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -203,7 +201,7 @@ fun BudgetDetailScreen(id: String, onBack: () -> Unit) {
     val budget = book.budgets.firstOrNull { it.id.toString() == id }
     var anchor by remember { mutableStateOf(Instant.now()) }
     if (budget == null) {
-        SubScreen(stringResource(R.string.plans_budgets), onBack) { Column(Modifier.padding(it)) { EmptyHint(stringResource(R.string.budget_deleted), "", "questionmark") } }
+        SubScreen(stringResource(R.string.plans_budgets), onBack) { Column(Modifier.padding(it)) { EmptyHint(stringResource(R.string.budget_deleted), "", "trash") } }
         return
     }
     val calendar = AppCalendar.current
@@ -211,50 +209,54 @@ fun BudgetDetailScreen(id: String, onBack: () -> Unit) {
     val records = book.records(budget, status.range)
     val unit = when (budget.period) { BudgetPeriod.Week -> ChronoUnit.WEEKS; BudgetPeriod.Month -> ChronoUnit.MONTHS; else -> ChronoUnit.YEARS }
     val last = calendar.plus(status.range.end, -1, ChronoUnit.DAYS)
-    val title = "${shortDayMonth(status.range.start)} – ${shortDayMonth(last)}"
-    val fmt = LocalMoneyFormat.current
-    SubScreen(budget.name, onBack, actions = { ActionButton(onClick = { nav.openRoute("budgetForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } }) { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Card(Modifier.fillMaxWidth()) {
+    // Год в названии только когда это не этот год.
+    val pattern = com.azizov.hamyon.ui.format.formatDate(if (calendar.at(last).year == calendar.at(Instant.now()).year) "MMMd" else "yMMMd")
+    val title = "${calendar.at(status.range.start).format(pattern)} – ${calendar.at(last).format(pattern)}"
+    val now = Instant.now() in status.range
+    PlanList(
+        budget.name, onBack,
+        actions = { ActionButton(onClick = { nav.openRoute("budgetForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } },
+    ) {
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (budget.period != BudgetPeriod.Once) {
-                        val atNow = Instant.now() in status.range
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(onClick = { anchor = calendar.plus(anchor, -1, unit) }) { Icon(Glyphs.Left, contentDescription = null) }
+                            PlanArrow(Glyphs.Left, stringResource(R.string.budget_previous)) { anchor = calendar.plus(anchor, -1, unit) }
                             Text(title, fontWeight = FontWeight.SemiBold)
-                            TextButton(onClick = { anchor = calendar.plus(anchor, 1, unit) }, enabled = !atNow) { Icon(Glyphs.Right, contentDescription = null) }
+                            PlanArrow(Glyphs.Right, stringResource(R.string.budget_next), enabled = !now) { anchor = calendar.plus(anchor, 1, unit) }
                         }
                     } else Text(title, fontWeight = FontWeight.SemiBold)
+                    // Сначала прямой ответ: сколько можно потратить, когда плановые платежи уплачены.
                     HeroAmount(
                         stringResource(if (status.freeAfterPlanned >= 0) R.string.budget_free_after_planned else R.string.budget_short_of_planned),
-                        kotlin.math.abs(status.freeAfterPlanned), book.baseCurrency, Modifier.padding(vertical = 8.dp),
+                        kotlin.math.abs(status.freeAfterPlanned), book.baseCurrency,
                     )
                     ProgressBar(if (status.limit > 0) (status.spent + status.planned).toDouble() / status.limit else 0.0, c.accent, warnAt = budget.alertPercent / 100.0)
-                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AmountLine(stringResource(R.string.budget_limit_line), status.limit, book.baseCurrency)
-                        AmountLine(stringResource(R.string.plans_spent), status.spent, book.baseCurrency, c.expense)
-                        AmountLine(stringResource(R.string.budget_planned_until_end), status.planned, book.baseCurrency, c.loan)
-                        AmountLine(stringResource(if (status.remaining >= 0) R.string.budget_remaining_without_planned else R.string.budget_overspend), kotlin.math.abs(status.remaining), book.baseCurrency)
-                    }
+                    PlanAmountLine(stringResource(R.string.budget_limit_line), status.limit)
+                    PlanAmountLine(stringResource(R.string.plans_spent), status.spent, c.expense)
+                    PlanAmountLine(stringResource(R.string.budget_planned_until_end), status.planned, c.loan)
+                    PlanAmountLine(stringResource(if (status.remaining >= 0) R.string.budget_remaining_without_planned else R.string.budget_overspend), kotlin.math.abs(status.remaining))
                 }
             }
-            if (Instant.now() in status.range) item {
-                Card(Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.budget_forecast), fontWeight = FontWeight.SemiBold)
-                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AmountLine(stringResource(R.string.budget_usual_until_end), status.usual, book.baseCurrency)
-                        AmountLine(stringResource(R.string.budget_expected_total), status.predicted, book.baseCurrency, c.loan)
-                        AmountLine(stringResource(R.string.budget_expected_balance), status.expectedBalance, book.baseCurrency, if (status.expectedBalance >= 0) c.income else c.expense)
-                    }
-                    FooterText(stringResource(R.string.budget_forecast_footer), Modifier.padding(top = 8.dp))
-                }
-            }
+        }
+        if (now) {
+            item { PlanHeader(stringResource(R.string.budget_forecast)) }
             item {
-                Card(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text(stringResource(R.string.budget_records), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp))
-                    if (records.isEmpty()) Text(stringResource(R.string.budget_no_records), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
-                    records.forEach { r -> RecordRow(r, book) { nav.openRecord(r.id.toString(), null, null) } }
+                PlanCard {
+                    val line = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                    PlanAmountLine(stringResource(R.string.budget_usual_until_end), status.usual, modifier = line)
+                    PlanAmountLine(stringResource(R.string.budget_expected_total), status.predicted, c.loan, line)
+                    PlanAmountLine(stringResource(R.string.budget_expected_balance), status.expectedBalance, if (status.expectedBalance >= 0) c.income else c.expense, line)
                 }
+            }
+            item { PlanFooter(stringResource(R.string.budget_forecast_footer)) }
+        }
+        item { PlanHeader(stringResource(R.string.budget_records)) }
+        item {
+            PlanCard {
+                if (records.isEmpty()) Text(stringResource(R.string.budget_no_records), Modifier.padding(16.dp), color = c.note)
+                records.forEach { r -> RecordRow(r, book, Modifier.clickable { nav.openRecord(r.id.toString(), null, null) }.padding(horizontal = 16.dp)) }
             }
         }
     }
@@ -270,7 +272,7 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
         BudgetWizard(onBack)
         return
     }
-    var draft by remember { mutableStateOf(existing ?: Budget(name = "", amount = 0, color = book.budgets.size)) }
+    var draft by remember { mutableStateOf(existing) }
     var amountText by remember { mutableStateOf(Money.editable(draft.amount)) }
     var problem by remember { mutableStateOf<Int?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -285,9 +287,9 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
         container.store.save(b)
         onBack()
     }
-    FormScreen(stringResource(if (existing == null) R.string.budget_new else R.string.budget_edit), onBack, dirty = changed(draft, amountText), onSave = ::save) {
+    FormScreen(stringResource(R.string.budget_edit), onBack, isNew = false, dirty = changed(draft, amountText), onSave = ::save) {
         FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.budget_name_hint))
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = draft.name.isEmpty(), placeholder = stringResource(R.string.budget_name_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, HamyonTheme.colors.accent, stringResource(R.string.budget_limit), Modifier.padding(vertical = 6.dp))
             // Подсказка по прошлым тратам бесплатна.
             if (draft.period == BudgetPeriod.Month) {
@@ -305,11 +307,11 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
                 DateRow(stringResource(R.string.budget_from), draft.start ?: Instant.now()) { draft = draft.copy(start = it) }
                 DateRow(stringResource(R.string.budget_to), draft.end ?: Instant.now()) { draft = draft.copy(end = it) }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                Text(stringResource(R.string.budget_alert, draft.alertPercent), Modifier.weight(1f))
-                TextButton(onClick = { draft = draft.copy(alertPercent = (draft.alertPercent - 5).coerceAtLeast(10)) }) { Icon(Glyphs.Minus, contentDescription = null) }
-                TextButton(onClick = { draft = draft.copy(alertPercent = (draft.alertPercent + 5).coerceAtMost(100)) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
-            }
+            PlanStepper(
+                stringResource(R.string.budget_alert, draft.alertPercent),
+                { draft = draft.copy(alertPercent = (draft.alertPercent - 5).coerceAtLeast(10)) },
+                { draft = draft.copy(alertPercent = (draft.alertPercent + 5).coerceAtMost(100)) },
+            )
         }
         FormSection(title = stringResource(R.string.budget_categories)) {
             book.topCategories(CategoryKind.Expense).forEach { category ->
@@ -333,12 +335,12 @@ fun BudgetForm(id: String, onBack: () -> Unit) {
             book.labels.forEach { label -> CheckRow(label.name, "tag", tagColor(label.color), label.id in draft.labelIDs, false) { draft = draft.copy(labelIDs = toggle(draft.labelIDs, label.id)) } }
         }
         FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
-        if (existing != null) FormSection { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.budget_delete), color = HamyonTheme.colors.expense) } }
+        FormSection { PlanActionRow(stringResource(R.string.budget_delete), Glyphs.Trash, tint = HamyonTheme.colors.expense) { confirmDelete = true } }
     }
     problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_budget)) }
-    if (confirmDelete && existing != null) ConfirmDialog(
-        stringResource(R.string.budget_delete_title, existing.name), stringResource(R.string.budget_delete_message), stringResource(R.string.delete),
-        onConfirm = { container.store.deleteBudget(existing.id); onBack(); onBack() }, onDismiss = { confirmDelete = false }, showMessage = false,
+    if (confirmDelete) DeleteDialog(
+        stringResource(R.string.budget_delete_title, existing.name), stringResource(R.string.budget_delete_message),
+        onConfirm = { container.store.deleteBudget(existing.id); onBack(); onBack() }, onDismiss = { confirmDelete = false },
     )
 }
 
@@ -362,55 +364,62 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
     val nav = LocalNavigator.current
     val book by bookState()
     val c = HamyonTheme.colors
-    val context = LocalContext.current
     val add = { if (container.entitlements.canAdd(PlusFeature.Payments, book)) nav.openRoute("plannedForm?id=") else nav.paywall("Payments") }
     val active = book.planned.mapNotNull { p -> book.nextDate(p)?.let { p to it } }.sortedBy { it.second }
     val finished = book.planned.filter { book.nextDate(it) == null }
     val dueIds = book.duePayments().map { it.id }.toSet()
     var deleting by remember { mutableStateOf<PlannedPayment?>(null) }
     deleting?.let { payment ->
-        ConfirmDialog(
-            stringResource(R.string.planned_delete_title, payment.name), stringResource(R.string.planned_delete_message), stringResource(R.string.delete),
-            onConfirm = { container.store.deletePlanned(payment.id) }, onDismiss = { deleting = null }, showMessage = false,
+        DeleteDialog(
+            stringResource(R.string.planned_delete_title, payment.name), stringResource(R.string.planned_delete_message),
+            onConfirm = { container.store.deletePlanned(payment.id) }, onDismiss = { deleting = null },
         )
     }
-    PlanListScreen(stringResource(R.string.plans_payments), onBack, add) { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (book.planned.isEmpty()) item {
-                Card(Modifier.fillMaxWidth()) {
-                    EmptyHint(stringResource(R.string.planned_empty_title), stringResource(R.string.planned_empty_message), "calendar")
-                    TextButton(onClick = add, Modifier.fillMaxWidth()) { Text(stringResource(R.string.planned_add)) }
-                }
+    fun record(id: Id) { container.store.confirmPlanned(id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(id)) }
+    fun skip(id: Id) { container.store.skipPlanned(id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(id)) }
+    PlanList(stringResource(R.string.planned_title), onBack, add, stringResource(R.string.planned_new)) {
+        if (book.planned.isEmpty()) item {
+            Card(Modifier.fillMaxWidth()) {
+                EmptyHint(
+                    stringResource(R.string.planned_empty_title), stringResource(R.string.planned_empty_message), "calendar.badge.plus",
+                    actionTitle = stringResource(R.string.planned_add), action = add,
+                )
             }
-            if (active.isNotEmpty()) {
-                item {
-                    val end = Instant.now().dateOnlyMonthEnd()
-                    val total = book.planned.filter { it.type == RecordType.Expense }.sumOf { p ->
-                        book.occurrences(p, DateRange(Instant.now().startOfDay, end)).size.toLong() * book.toBase(p.amount, book.currencyOf(p.accountID))
-                    }
-                    Card(Modifier.fillMaxWidth()) { AmountLine(stringResource(R.string.planned_month_total), total, book.baseCurrency, c.expense) }
+        }
+        if (active.isNotEmpty()) {
+            item {
+                val end = Instant.now().dateOnlyMonthEnd()
+                val total = book.planned.filter { it.type == RecordType.Expense }.sumOf { p ->
+                    book.occurrences(p, DateRange(Instant.now().startOfDay, end)).size.toLong() * book.toBase(p.amount, book.currencyOf(p.accountID))
                 }
-                item { Text(stringResource(R.string.planned_upcoming), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                active.forEach { (payment, date) ->
-                    item(key = payment.id) {
-                        val recordAction = SwipeAction(stringResource(R.string.planned_record), Glyphs.Check, c.income) {
-                            container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id))
-                        }
-                        val skipAction = SwipeAction(stringResource(R.string.planned_skip), Glyphs.Skip, c.loan) {
-                            container.store.skipPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id))
-                        }
-                        Card(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
-                            SwipeActionRow(leading = listOf(recordAction, skipAction), trailing = listOf(deleteSwipe { deleting = payment })) {
-                                Column(Modifier.padding(16.dp)) {
-                                    val line = stringResource(if (payment.autoConfirm) R.string.planned_auto else R.string.planned_manual)
-                                    PlannedRow(payment, date, book, onClick = { nav.openRoute("plannedForm?id=${payment.id}") })
-                                    Text(line, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (payment.id in dueIds) {
-                                        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            Button(onClick = recordAction.onClick, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = androidx.compose.ui.graphics.Color.White)) {
-                                                Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.planned_record))
+                Card(Modifier.fillMaxWidth()) { PlanAmountLine(stringResource(R.string.planned_month_total), total, c.expense) }
+            }
+            item { PlanHeader(stringResource(R.string.planned_upcoming)) }
+            item {
+                PlanCard {
+                    active.forEach { (payment, date) ->
+                        key(payment.id) {
+                            SwipeActionRow(
+                                leading = listOf(
+                                    SwipeAction(stringResource(R.string.planned_record), Glyphs.Check, c.income) { record(payment.id) },
+                                    SwipeAction(stringResource(R.string.planned_skip), Glyphs.Skip, c.loan) { skip(payment.id) },
+                                ),
+                                trailing = listOf(deleteSwipe { deleting = payment }),
+                            ) {
+                                WithMenu(
+                                    listOf(
+                                        MenuEntry(stringResource(R.string.planned_record_now), Glyphs.Check) { record(payment.id) },
+                                        MenuEntry(stringResource(R.string.planned_skip_once), Glyphs.Skip) { skip(payment.id) },
+                                    ),
+                                    onClick = { nav.openRoute("plannedForm?id=${payment.id}") },
+                                ) {
+                                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        PlannedRow(payment, date, book)
+                                        if (payment.id in dueIds) {
+                                            Row(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                PlanButton(stringResource(R.string.planned_record), Glyphs.Check, true, Modifier.weight(1f)) { record(payment.id) }
+                                                PlanButton(stringResource(R.string.planned_skip), Glyphs.Skip, false, Modifier.weight(1f)) { skip(payment.id) }
                                             }
-                                            Button(onClick = skipAction.onClick, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = c.stroke, contentColor = MaterialTheme.colorScheme.onSurface)) { Text(stringResource(R.string.planned_skip)) }
                                         }
                                     }
                                 }
@@ -419,14 +428,20 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            if (finished.isNotEmpty()) {
-                item { Text(stringResource(R.string.planned_finished), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        finished.forEach { p ->
-                            androidx.compose.runtime.key(p.id) {
-                                SwipeActionRow(trailing = listOf(deleteSwipe { deleting = p })) {
-                                    ListRow(p.name, trailing = { com.azizov.hamyon.ui.components.DirectedMoney(p.amount, book.currencyOf(p.accountID), p.type) }) { nav.openRoute("plannedForm?id=${p.id}") }
+        }
+        if (finished.isNotEmpty()) {
+            item { PlanHeader(stringResource(R.string.planned_finished)) }
+            item {
+                PlanCard {
+                    finished.forEach { p ->
+                        key(p.id) {
+                            SwipeActionRow(trailing = listOf(deleteSwipe { deleting = p })) {
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { nav.openRoute("plannedForm?id=${p.id}") }.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(p.name, Modifier.weight(1f), color = c.note)
+                                    DirectedMoney(p.amount, book.currencyOf(p.accountID), p.type)
                                 }
                             }
                         }
@@ -448,16 +463,13 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
         PlannedWizard(onBack)
         return
     }
-    var draft by remember {
-        mutableStateOf(existing ?: PlannedPayment(name = "", amount = 0, accountID = book.sortedAccounts().firstOrNull()?.id ?: java.util.UUID.randomUUID(), startDate = Instant.now()))
-    }
+    var draft by remember { mutableStateOf(existing) }
     var amountText by remember { mutableStateOf(Money.editable(draft.amount)) }
     var hasEnd by remember { mutableStateOf(draft.endDate != null) }
     var pickCategory by remember { mutableStateOf(false) }
     var pickLabels by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<Int?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val context = LocalContext.current
     val unitName = stringResource(when (draft.repeatUnit) { RepeatUnit.Day -> R.string.unit_day; RepeatUnit.Week -> R.string.unit_week; RepeatUnit.Month -> R.string.unit_month; else -> R.string.unit_year })
 
     fun save() {
@@ -468,16 +480,20 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
         if (draft.type == RecordType.Transfer && (draft.toAccountID == null || draft.toAccountID == draft.accountID)) { problem = R.string.err_other_account; return }
         if (draft.type != RecordType.Transfer && book.category(draft.categoryID) == null) { problem = R.string.err_category; return }
         var p = draft.copy(name = name, amount = amount)
-        if (!hasEnd || p.repeatUnit == RepeatUnit.None) p = p.copy(endDate = null)
+        p = p.copy(endDate = if (hasEnd && p.repeatUnit != RepeatUnit.None) p.endDate ?: Instant.now() else null)
         p = if (p.type == RecordType.Transfer) p.copy(categoryID = null) else p.copy(toAccountID = null)
+        // Записи, внесённые сами или отменённые, пока форма открыта, остаются как есть.
+        container.store.current.planned.firstOrNull { it.id == existing.id }?.let { p = p.copy(handled = it.handled) }
         container.store.save(p)
         onBack()
     }
 
-    FormScreen(stringResource(if (existing == null) R.string.planned_new else R.string.planned_edit), onBack, dirty = changed(draft, amountText, hasEnd), onSave = ::save) {
+    FormScreen(stringResource(R.string.planned_edit), onBack, isNew = false, dirty = changed(draft, amountText, hasEnd), onSave = ::save) {
         FormSection {
-            PillSegments(RecordType.entries.map { recordTypeTitle(it) }, draft.type.ordinal, Modifier.padding(vertical = 6.dp)) { draft = draft.copy(type = RecordType.entries[it]) }
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.planned_name_hint))
+            SegmentedChoice(
+                RecordType.entries.map { it to recordTypeTitle(it) }, draft.type, { draft = draft.copy(type = it) }, Modifier.padding(vertical = 10.dp),
+            )
+            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = draft.name.isEmpty(), placeholder = stringResource(R.string.planned_name_hint))
             OutlinedAmountField(amountText, { amountText = Money.sanitize(it) }, recordTint(draft.type), stringResource(R.string.amount), Modifier.padding(vertical = 6.dp))
         }
         FormSection {
@@ -485,7 +501,11 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
             if (draft.type == RecordType.Transfer) {
                 DropdownRow(stringResource(R.string.to_account), book.account(draft.toAccountID)?.name ?: stringResource(R.string.choose), book.sortedAccounts().filter { it.id != draft.accountID }.map { it.id to it.name }, { draft = draft.copy(toAccountID = it) })
             } else {
-                PickerRow(stringResource(R.string.category), book.category(draft.categoryID)?.name ?: stringResource(R.string.choose)) { pickCategory = true }
+                val category = book.category(draft.categoryID)
+                PickerRow(
+                    stringResource(R.string.category), category?.name ?: stringResource(R.string.choose),
+                    icon = { IconBadge(category?.icon ?: "square.grid.2x2", category?.let { tagColor(it.color) } ?: HamyonTheme.colors.accent, 30.dp) },
+                ) { pickCategory = true }
             }
             TextFieldRow(draft.payee, { draft = draft.copy(payee = it) }, stringResource(R.string.payee_hint))
         }
@@ -493,11 +513,11 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
             DateRow(stringResource(R.string.planned_first), draft.startDate) { draft = draft.copy(startDate = it) }
             DropdownRow(stringResource(R.string.planned_repeat), repeatTitle(draft.repeatUnit), RepeatUnit.entries.map { it to repeatTitle(it) }, { draft = draft.copy(repeatUnit = it) })
             if (draft.repeatUnit != RepeatUnit.None) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.planned_every, draft.repeatEvery, unitName), Modifier.weight(1f))
-                    TextButton(onClick = { draft = draft.copy(repeatEvery = (draft.repeatEvery - 1).coerceAtLeast(1)) }) { Icon(Glyphs.Minus, contentDescription = null) }
-                    TextButton(onClick = { draft = draft.copy(repeatEvery = (draft.repeatEvery + 1).coerceAtMost(36)) }) { Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add)) }
-                }
+                PlanStepper(
+                    stringResource(R.string.planned_every, draft.repeatEvery, unitName),
+                    { draft = draft.copy(repeatEvery = (draft.repeatEvery - 1).coerceAtLeast(1)) },
+                    { draft = draft.copy(repeatEvery = (draft.repeatEvery + 1).coerceAtMost(36)) },
+                )
                 ToggleRow(stringResource(R.string.planned_has_end), hasEnd, { hasEnd = it })
                 if (hasEnd) DateRow(stringResource(R.string.planned_last_not_later), draft.endDate ?: Instant.now()) { draft = draft.copy(endDate = it) }
             }
@@ -514,27 +534,26 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
             TextFieldRow(draft.note, { draft = draft.copy(note = it) }, stringResource(R.string.note_hint), singleLine = false)
             PickerRow(stringResource(R.string.labels), draft.labelIDs.mapNotNull { book.label(it)?.name }.joinToString(", ").ifEmpty { stringResource(R.string.labels_none) }) { pickLabels = true }
         }
-        if (existing != null) {
-            val current = book.planned.firstOrNull { it.id == existing.id }
-            val last = current?.let { book.lastHandled(it) }
-            if (current != null && last != null) {
-                FormSection {
-                    val day = com.azizov.hamyon.ui.format.shortDayMonth(last.first)
-                    TextButton(onClick = { container.store.undoLastPlanned(existing.id) }, Modifier.fillMaxWidth()) {
-                        Icon(Glyphs.Undo, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(if (last.second == null) R.string.planned_undo_skip else R.string.planned_undo_record, day))
-                    }
+        val current = book.planned.firstOrNull { it.id == existing.id }
+        val last = current?.let { book.lastHandled(it) }
+        if (current != null && last != null) {
+            val day = com.azizov.hamyon.ui.format.formatDate("dMMMM").format(AppCalendar.current.at(last.first))
+            FormSection {
+                PlanActionRow(stringResource(if (last.second == null) R.string.planned_undo_skip else R.string.planned_undo_record, day), Glyphs.Undo) {
+                    container.store.undoLastPlanned(existing.id)
                 }
-                FooterText(stringResource(R.string.planned_undo_footer))
             }
-            FormSection { TextButton(onClick = { confirmDelete = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.planned_delete), color = HamyonTheme.colors.expense) } }
+            val footer = stringResource(if (last.second == null) R.string.planned_undo_footer else R.string.planned_undo_footer_record)
+            FooterText(if (current.autoConfirm) footer + " " + stringResource(R.string.planned_undo_footer_auto) else footer)
         }
+        FormSection { PlanActionRow(stringResource(R.string.planned_delete), Glyphs.Trash, tint = HamyonTheme.colors.expense) { confirmDelete = true } }
     }
     if (pickCategory) CategoryPickerDialog(if (draft.type == RecordType.Income) CategoryKind.Income else CategoryKind.Expense, draft.categoryID, { draft = draft.copy(categoryID = it); pickCategory = false }, { pickCategory = false })
     if (pickLabels) LabelPickerDialog(draft.labelIDs, { draft = draft.copy(labelIDs = it) }, { pickLabels = false })
     problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_payment)) }
-    if (confirmDelete && existing != null) ConfirmDialog(
-        stringResource(R.string.planned_delete_title, existing.name), stringResource(R.string.planned_delete_message), stringResource(R.string.delete),
-        onConfirm = { container.store.deletePlanned(existing.id); onBack() }, onDismiss = { confirmDelete = false }, showMessage = false,
+    if (confirmDelete) DeleteDialog(
+        stringResource(R.string.planned_delete_title, existing.name), stringResource(R.string.planned_delete_message),
+        onConfirm = { container.store.deletePlanned(existing.id); onBack() }, onDismiss = { confirmDelete = false },
     )
 }
 
@@ -564,17 +583,42 @@ fun PaymentConfirmScreen(id: String, onBack: () -> Unit) {
     val c = HamyonTheme.colors
     val payment = book.planned.firstOrNull { it.id.toString() == id }
     val date = payment?.let { book.nextDate(it) }
-    SubScreen(stringResource(R.string.payment_screen_title), onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // Что сделали только что («Записано»): показывается перед возвратом к уведомлениям.
+    var done by remember { mutableStateOf<Int?>(null) }
+    if (done != null) androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(900)
+        onBack()
+        nav.openRoute("notifications")
+    }
+    PlanList(stringResource(R.string.payment_screen_title), onBack) {
+        item {
             Card(Modifier.fillMaxWidth()) {
-                if (payment != null && date != null) {
-                    PlannedRow(payment, date, book)
-                    Text(stringResource(if (payment.autoConfirm) R.string.payment_hint_auto else R.string.payment_hint_manual), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp))
-                    Button(onClick = { container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)); onBack() }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Glyphs.Check, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.planned_record)) }
-                    Button(onClick = { container.store.skipPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id)); onBack() }, Modifier.fillMaxWidth().padding(top = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = c.stroke, contentColor = MaterialTheme.colorScheme.onSurface)) { Text(stringResource(R.string.planned_skip)) }
-                    TextButton(onClick = { nav.openRoute("plannedForm?id=${payment.id}") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.payment_edit)) }
+                val shown = done
+                if (shown != null) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Glyphs.CheckedCircle, contentDescription = null, tint = c.income, modifier = Modifier.size(52.dp))
+                        Text(stringResource(shown), fontWeight = FontWeight.SemiBold)
+                    }
+                } else if (payment != null && date != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        PlannedRow(payment, date, book)
+                        Text(stringResource(if (payment.autoConfirm) R.string.payment_hint_auto else R.string.payment_hint_manual), fontSize = HamyonType.Label, color = c.note)
+                        PlanButton(stringResource(R.string.planned_record), Glyphs.Check, true, Modifier.fillMaxWidth()) {
+                            container.store.confirmPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id))
+                            done = R.string.payment_recorded
+                        }
+                        PlanButton(stringResource(R.string.planned_skip), Glyphs.Skip, false, Modifier.fillMaxWidth()) {
+                            container.store.skipPlanned(payment.id); container.inbox.dismiss(com.azizov.hamyon.logic.NoticeTarget.Payment(payment.id))
+                            done = R.string.payment_skipped
+                        }
+                        TextButton(onClick = { nav.openRoute("plannedForm?id=${payment.id}") }, Modifier.fillMaxWidth()) {
+                            Icon(Glyphs.Pencil, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.payment_edit))
+                        }
+                    }
                 } else {
-                    EmptyHint(stringResource(R.string.payment_done_title), stringResource(R.string.payment_done_message), "checkmark")
+                    EmptyHint(stringResource(R.string.payment_done_title), stringResource(R.string.payment_done_message), "checkmark.circle")
                 }
             }
         }

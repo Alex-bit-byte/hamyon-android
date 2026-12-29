@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -213,92 +214,122 @@ fun AccountBadge(account: Account, size: androidx.compose.ui.unit.Dp = 36.dp) {
     ) { androidx.compose.material3.Icon(IconCatalog.accountKind(account.kind), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.54f)) }
 }
 
+/** Плановый платёж в списке: значок категории, название, когда и как он запишется, сумма. */
 @Composable
 fun PlannedRow(payment: PlannedPayment, date: java.time.Instant, book: Book, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val context = LocalContext.current
     val c = HamyonTheme.colors
     val category = book.category(payment.categoryID)
-    val isTransfer = payment.type == RecordType.Transfer
     Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconBadge(
-            if (isTransfer) "arrow.left.arrow.right" else category?.icon ?: "calendar",
-            if (isTransfer) c.balance else category?.let { tagColor(it.color) } ?: c.accent, 40.dp,
+            if (payment.type == RecordType.Transfer) "arrow.left.arrow.right" else category?.icon ?: "calendar.badge.clock",
+            category?.let { tagColor(it.color) } ?: c.balance, 40.dp,
         )
-        Column(Modifier.weight(1f)) {
-            Text(payment.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val overdue = date < java.time.Instant.now().let { com.azizov.hamyon.logic.AppCalendar.current.startOfDay(it) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(payment.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val overdue = date < com.azizov.hamyon.logic.AppCalendar.current.startOfDay(java.time.Instant.now())
             Text(
-                dayTitle(context, date), style = MaterialTheme.typography.bodySmall,
-                color = if (overdue) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+                dayTitle(context, date) + " · " + stringResource(if (payment.autoConfirm) R.string.planned_auto else R.string.planned_manual),
+                fontSize = HamyonType.Label, color = if (overdue) c.expense else c.note,
             )
         }
-        DirectedMoney(payment.amount, book.currencyOf(payment.accountID), if (isTransfer) RecordType.Transfer else payment.type)
+        DirectedMoney(payment.amount, book.currencyOf(payment.accountID), payment.type)
     }
 }
 
-/** Бюджет: название, потрачено из лимита, полоска. */
+/** Бюджет: значки категорий, название и период, полоска, потрачено и остаток. */
 @Composable
 fun BudgetSummary(budget: Budget, status: BudgetStatus, currency: String, book: Book, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val c = HamyonTheme.colors
     val fmt = LocalMoneyFormat.current
     val categories = book.budgetCategories(budget)
-    val tint = tagColor(budget.color)
-    val warn = budget.alertPercent / 100.0
-    val barTint = when {
-        status.progress > 1 -> c.expense
-        status.progress >= warn -> c.loan
-        else -> c.accent
-    }
     Column(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconBadge(categories.singleOrNull()?.icon ?: "gauge", tint, 34.dp)
-            Column(Modifier.weight(1f)) {
-                Text(budget.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    stringResource(R.string.spent_of, fmt.money(status.spent, currency), fmt.money(status.limit, currency)),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Без выбранных категорий в бюджет идут все расходы.
+            if (categories.isEmpty()) IconBadge("square.grid.2x2.fill", tagColor(budget.color), 28.dp)
+            else {
+                Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                    categories.take(4).forEach {
+                        IconBadge(it.icon, tagColor(it.color), 28.dp, Modifier.border(2.dp, c.card, CircleShape), filled = true)
+                    }
+                }
+                if (categories.size > 4) Text("+${categories.size - 4}", fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = c.note)
             }
-            Text(percentText(status.progress), fontWeight = FontWeight.Bold, color = barTint)
+            Text(budget.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                stringResource(
+                    when (budget.period) {
+                        com.azizov.hamyon.logic.BudgetPeriod.Week -> R.string.budget_period_week
+                        com.azizov.hamyon.logic.BudgetPeriod.Month -> R.string.budget_period_month
+                        com.azizov.hamyon.logic.BudgetPeriod.Year -> R.string.budget_period_year
+                        com.azizov.hamyon.logic.BudgetPeriod.Once -> R.string.budget_period_once
+                    },
+                ),
+                fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = c.note,
+            )
         }
-        ProgressBar(status.progress, barTint)
-        Text(
-            if (status.remaining >= 0) stringResource(R.string.left_amount, fmt.money(status.remaining, currency))
-            else stringResource(R.string.over_amount, fmt.money(-status.remaining, currency)),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (status.remaining < 0) c.expense else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        ProgressBar(status.progress, c.accent, warnAt = budget.alertPercent / 100.0)
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                stringResource(R.string.spent_of, fmt.money(status.spent, currency), fmt.money(status.limit, currency)),
+                Modifier.padding(end = 8.dp), fontSize = HamyonType.Label, color = c.note,
+            )
+            val free = status.planned > 0 && status.freeAfterPlanned >= 0
+            Text(
+                when {
+                    free -> stringResource(R.string.budget_free_amount, fmt.money(status.freeAfterPlanned, currency))
+                    status.remaining >= 0 -> stringResource(R.string.left_amount, fmt.money(status.remaining, currency))
+                    else -> stringResource(R.string.over_amount, fmt.money(-status.remaining, currency))
+                },
+                fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold,
+                color = if (!free && status.remaining < 0) c.expense else MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 
+/** Цель: кольцо накопленного со значком, сколько собрано и сколько откладывать. */
 @Composable
 fun GoalSummary(goal: Goal, currency: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val c = HamyonTheme.colors
     val fmt = LocalMoneyFormat.current
     val tint = tagColor(goal.color)
+    // Достигнута: деньги накопили и забрали.
+    val done = goal.state == com.azizov.hamyon.logic.GoalState.Reached
     val progress = goalProgress(goal)
-    Column(
+    Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            IconBadge(goal.icon, tint, 34.dp)
-            Column(Modifier.weight(1f)) {
-                Text(goal.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    stringResource(R.string.saved_of, fmt.money(goal.saved, currency), fmt.money(goal.target, currency)),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.size(48.dp)) {
+                val line = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                val inset = androidx.compose.ui.geometry.Offset.Zero
+                drawArc(tint.copy(alpha = 0.18f), 0f, 360f, false, inset, size, style = line)
+                drawArc(tint, -90f, 360f * if (done) 1f else progress.toFloat(), false, inset, size, style = line)
             }
-            Text(percentText(progress.toDouble()), fontWeight = FontWeight.Bold, color = tint)
+            Icon(IconCatalog.vector(goal.icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         }
-        ProgressBar(progress, tint)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(goal.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (done) stringResource(R.string.goal_reached_line, fmt.money(goal.target, currency))
+                else stringResource(R.string.saved_of, fmt.money(goal.saved, currency), fmt.money(goal.target, currency)),
+                fontSize = HamyonType.Label, color = c.note,
+            )
+            val monthly = if (goal.state == com.azizov.hamyon.logic.GoalState.Active) com.azizov.hamyon.logic.monthlyNeeded(goal) else null
+            if (monthly != null) Text(stringResource(R.string.goal_monthly, fmt.money(monthly, currency)), fontSize = HamyonType.Label, color = c.savingsButton)
+        }
+        if (done) Icon(Glyphs.CheckedCircle, contentDescription = stringResource(R.string.goal_reached_word), tint = c.income, modifier = Modifier.size(26.dp))
+        else Text("${(progress * 100).roundToInt()}\u00A0%", fontWeight = FontWeight.SemiBold)
     }
 }
 

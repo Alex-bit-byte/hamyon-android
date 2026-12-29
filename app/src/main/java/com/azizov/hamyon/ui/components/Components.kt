@@ -139,10 +139,14 @@ fun EmptyHint(title: String, message: String, icon: String, modifier: Modifier =
     }
 }
 
-/** Полоска прогресса. После `warnAt` (доля 0..1) окрашивается красным. Пустая — без точки. */
+/** Полоска прогресса: с доли `warnAt` песочная, сверх лимита красная. Пустая — без точки. */
 @Composable
 fun ProgressBar(value: Double, tint: Color, modifier: Modifier = Modifier, warnAt: Double = 2.0) {
-    val color = if (value > warnAt) HamyonTheme.colors.expense else tint
+    val color = when {
+        value <= warnAt -> tint
+        value > 1 -> HamyonTheme.colors.expense
+        else -> HamyonTheme.colors.loan
+    }
     Box(
         modifier
             .fillMaxWidth()

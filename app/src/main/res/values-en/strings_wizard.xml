@@ -91,4 +91,5 @@
     <string name="wz_credit">Add amount to account</string>
     <string name="wz_autopay">Charge it for me</string>
     <string name="wz_month_term">a month · %1$d mo</string>
+    <string name="wz_every_n">Every %1$d</string>
 </resources>

@@ -155,7 +155,7 @@
     <string name="data_records_count">Записей</string>
     <string name="data_accounts_count">Счетов</string>
     <string name="data_kept">Хранятся</string>
-    <string name="data_kept_value">на этом устройстве</string>
+    <string name="data_kept_value">только на этом устройстве</string>
     <string name="data_backup">Резервная копия</string>
     <string name="data_backup_save">Сохранить резервную копию…</string>
     <string name="data_backup_load">Загрузить копию…</string>

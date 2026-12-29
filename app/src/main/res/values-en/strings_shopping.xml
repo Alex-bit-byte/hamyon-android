@@ -6,7 +6,7 @@
     <string name="shopping_line_left">%1$d of %2$d left</string>
     <string name="shopping_line_done">All bought</string>
     <string name="shopping_line_about">%1$s · about %2$s</string>
-    <string name="shopping_empty">No lists yet. Create the first one: groceries, pharmacy, household.</string>
+    <string name="shopping_empty">Create your first one: groceries, pharmacy, household.</string>
     <string name="shopping_new">New list</string>
     <string name="shopping_own_name">Custom name</string>
     <string name="shopping_create">Create</string>

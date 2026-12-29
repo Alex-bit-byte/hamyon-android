@@ -116,7 +116,7 @@
     <string name="goal_new">Новая цель</string>
     <string name="goal_edit">Цель</string>
     <string name="goal_name_hint">Например, «Отпуск»</string>
-    <string name="goal_target">Нужно собрать</string>
+    <string name="goal_target">Нужно накопить</string>
     <string name="goal_already_saved">Уже есть</string>
     <string name="goal_desired_date">Желаемая дата</string>
     <string name="goal_by_date">К дате</string>

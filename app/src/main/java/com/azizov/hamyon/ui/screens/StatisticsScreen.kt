@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.AppCalendar
+import com.azizov.hamyon.logic.endOfDay
 import com.azizov.hamyon.logic.Book
 import com.azizov.hamyon.logic.Category
 import com.azizov.hamyon.logic.CategoryShare
@@ -247,7 +248,7 @@ private fun BalancePage(book: Book, period: Period, ids: Set<Id>?) {
     val range = period.range(calendar)
     val points = remember(book, period, ids) { book.balanceTrend(period, ids) }
     val start = book.totalBalance(if (period.mode == PeriodMode.All) Instant.MIN else range.start, ids)
-    val end = book.totalBalance(minOf(range.end, Instant.now()), ids)
+    val end = book.totalBalance(minOf(range.end, Instant.now().endOfDay), ids)
     val forecast = remember(book, period, ids) { book.forecast(range, ids) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(Modifier.fillMaxWidth()) {

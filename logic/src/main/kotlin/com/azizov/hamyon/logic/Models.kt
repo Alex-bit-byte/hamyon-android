@@ -5,6 +5,7 @@ import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Деньги в минимальных единицах (дирамы, центы). У всех валют здесь два знака после запятой. */
 typealias Minor = Long
@@ -303,6 +304,10 @@ enum class DashboardWidget {
     @SerialName("planned") Planned,
     @SerialName("budgets") Budgets,
     @SerialName("goals") Goals,
+    /** В книгу не записывается: место блока хранится на устройстве, см. [DashboardWidget.Companion.home]. */
+    @SerialName("frequent") Frequent;
+
+    companion object
 }
 
 @Serializable
@@ -319,7 +324,7 @@ data class LoanExtraPayment(
     val id: Id = UUID.randomUUID(),
     val date: Time,
     val amount: Minor,
-    /** Сколько платежей было записано к этому моменту; null в старых файлах, там считается только дата. */
+    /** Сколько платежей было записано, когда его внесли; null в старых файлах, там решает только дата. */
     val afterPayments: Int? = null,
 )
 
@@ -420,6 +425,11 @@ data class Book(
     val shopping: List<ShoppingList>? = null,
     /** Что удалено и когда. */
     val deleted: List<Tombstone>? = null,
+    /**
+     * Не хранится: день, на который показаны остатки. Баланс считается по конец сегодняшнего дня, поэтому новый день
+     * меняет суммы без правок; [Store.dayChanged] делает книгу «другой», и экраны пересчитываются.
+     */
+    @Transient val day: Long = 0,
 ) {
     companion object {
         const val CURRENT_VERSION = 2

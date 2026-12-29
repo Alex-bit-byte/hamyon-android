@@ -16,7 +16,11 @@ import kotlinx.serialization.json.longOrNull
 // Без неё (первый обмен) побеждает более поздняя правка объекта, а его списки объединяются.
 
 /** `remote` — что в облаке сейчас, `base` — что там было, когда это устройство обменивалось в прошлый раз. */
-fun Book.Companion.merged(base: Book?, local: Book, remote: Book, now: Instant = Instant.now()): Book {
+fun Book.Companion.merged(base: Book?, local: Book, remote: Book, now: Instant = Instant.now()): Book =
+    // День показа (`Book.day`) участвует в equals, но к данным не относится.
+    mergeData(base?.copy(day = 0), local.copy(day = 0), remote.copy(day = 0), now)
+
+private fun mergeData(base: Book?, local: Book, remote: Book, now: Instant): Book {
     // Книга, пустая без «Стереть всё», потерялась или не начиналась: против облака ей сказать нечего.
     if (!local.isSetUp && !local.wasErased) return remote
     if (local == remote) return remote
@@ -237,8 +241,7 @@ private class BookMerge(private var base: Book?, private var local: Book, privat
         val back = other.currencies.firstOrNull { it.code == baseCurrency && it.rate.signum() > 0 }
             ?.let { BigDecimal.ONE.divide(it.rate, MC) }
         val rate = listed(known) ?: listed(this) ?: back ?: BigDecimal.ONE
-        val prepared = copy(currencies = currencies.filter { it.code != code } + Currency(code, rate))
-        return prepared.changeBaseCurrency(code) ?: this
+        return restate(code, rate)
     }
 
     /** На первом обмене нетронутая стартовая категория не должна победить переименованную на другом устройстве. */
@@ -420,24 +423,19 @@ private class BookMerge(private var base: Book?, private var local: Book, privat
         return result
     }
 
-    private fun joinShopping(earlier: ShoppingList?, mine: ShoppingList, theirs: ShoppingList, list: ShoppingList): ShoppingList {
-        val seen = HashSet<String>()
-        return list.copy(
+    private fun joinShopping(earlier: ShoppingList?, mine: ShoppingList, theirs: ShoppingList, list: ShoppingList): ShoppingList =
+        list.copy(
             items = withoutTwins(list.items, mine.items, theirs.items),
             staples = withoutTwins(list.staples, mine.staples, theirs.staples),
-            history = list.history.filter { seen.add(it.trim().lowercase()) }.take(30),
-        )
-    }
+        ).trimmingHistory()
 
     /** Одно и то же, записанное на обоих устройствах, — одна строка, если количество не спорит. */
     private fun withoutTwins(items: List<ShoppingItem>, mine: List<ShoppingItem>, theirs: List<ShoppingItem>): List<ShoppingItem> {
         val own = mine.map { it.id }.toSet()
         val foreign = theirs.map { it.id }.toSet()
-        fun same(a: ShoppingItem, b: ShoppingItem) = a.name.trim().lowercase() == b.name.trim().lowercase() &&
-            (a.quantity == b.quantity || a.quantity.isEmpty() || b.quantity.isEmpty())
         val result = mutableListOf<ShoppingItem>()
         for (item in items) {
-            val twin = if (item.id in own && item.id !in foreign) result.indexOfFirst { it.id !in own && same(it, item) } else -1
+            val twin = if (item.id in own && item.id !in foreign) result.indexOfFirst { it.id !in own && it.isSameThing(item) } else -1
             if (twin < 0) {
                 result += item
             } else {
@@ -548,16 +546,8 @@ private class BookMerge(private var base: Book?, private var local: Book, privat
             },
         )
         val gone = book.budgets.flatMap { it.categoryIDs + it.accountIDs + it.labelIDs }.toSet() - accounts - categories - labels
-        book = book.copy(
-            // Бюджет, оставшийся без единственного фильтра, считал бы всё, поэтому он уходит.
-            budgets = book.budgets.filterNot { b -> listOf(b.categoryIDs, b.accountIDs, b.labelIDs).any { it.isNotEmpty() && gone.containsAll(it) } }
-                .map { b ->
-                    b.copy(
-                        categoryIDs = b.categoryIDs.filter { it !in gone }, accountIDs = b.accountIDs.filter { it !in gone },
-                        labelIDs = b.labelIDs.filter { it !in gone },
-                    )
-                },
-        )
+        // Бюджет, оставшийся без единственного фильтра, считал бы всё, поэтому он уходит.
+        book = book.removingFromBudgets(gone)
 
         // У каждого счёта есть валюта, и основная всегда стоит единицу.
         val currencies = book.currencies.toMutableList()

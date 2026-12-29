@@ -18,6 +18,7 @@ class MemoryCloud : CloudDrive {
     var owner = "me"
     var failure: CloudProblem? = null
     var writes = 0
+    var signedOut = 0
     /** Выполняется один раз прямо перед следующей записью, будто другое устройство успело раньше. */
     var beforeWrite: (suspend () -> Unit)? = null
 
@@ -25,6 +26,8 @@ class MemoryCloud : CloudDrive {
         file = data
         tag = UUID.randomUUID().toString()
     }
+
+    override suspend fun signOut() { signedOut += 1 }
 
     override suspend fun account(): String {
         failure?.let { throw it }
@@ -75,6 +78,10 @@ class SyncScope(private val scope: CoroutineScope) {
         // Отложенная отправка в тестах не должна срабатывать сама.
         return TestDevice(store, CloudSync(store, drives, folder, scope, photos, gate, Duration.ofHours(1)), gate, photos)
     }
+
+    /** Обмен поверх готового хранилища: со своим файлом книги. */
+    fun sync(store: Store, cloud: CloudDrive, folder: File?) =
+        CloudSync(store, mapOf(Cloud.ICloud to cloud), folder, scope, delayAfterEdit = Duration.ofHours(1))
 
     fun device(cloud: CloudDrive, book: Book = DefaultData.book("TJS"), folder: File? = null) = device(mapOf(Cloud.ICloud to cloud), book, folder)
 }

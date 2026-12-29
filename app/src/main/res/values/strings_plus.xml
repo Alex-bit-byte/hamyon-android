@@ -33,8 +33,8 @@
     <string name="feature_csv">Выгрузка в CSV</string>
     <string name="feature_limit_message">Без подписки можно держать до %1$d. С подпиской — без ограничений.</string>
     <string name="feature_subcategories_message">Подкатегории можно создавать в настройках, а выбирать их в записях — по подписке. Уже выбранные остаются.</string>
-    <string name="feature_theme_message">Без подписки доступны зелёный цвет и режимы «Система», «Светлый», «Тёмный».</string>
-    <string name="feature_charts_message">Диаграмма расходов и график в отчёте открываются по подписке.</string>
+    <string name="feature_theme_message">Без подписки доступны бирюзовый цвет и режимы «Система», «Светлый», «Тёмный».</string>
+    <string name="feature_charts_message">Диаграмма по категориям за текущий месяц бесплатная. Другие периоды и график в отчёте открываются по подписке.</string>
     <string name="feature_overview_message">Обзор года открывается по подписке.</string>
     <string name="feature_amount_search_message">Поиск по тексту бесплатный, поиск по сумме — по подписке.</string>
     <string name="feature_photos_message">Без подписки на фото отведено 20 МБ, с подпиской — 300 МБ.</string>

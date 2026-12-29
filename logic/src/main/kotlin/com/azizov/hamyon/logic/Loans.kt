@@ -63,33 +63,37 @@ object LoanMath {
         var anchorMonths = termMonths
 
         fun annuity(balance: BigDecimal, months: Int): BigDecimal {
-            if (monthly.signum() == 0) return balance.divide(BigDecimal(months), MC)
+            // Платёж банка, если пользователь его указал, заменяет расчётный.
+            if (fixedPayment != null) return BigDecimal(fixedPayment)
+            if (monthly.signum() == 0) return whole(balance.divide(BigDecimal(months), MC))
             val growth = power(BigDecimal.ONE.add(monthly), months)
-            return balance.multiply(monthly, MC).multiply(growth, MC).divide(growth.subtract(BigDecimal.ONE), MC)
+            return whole(balance.multiply(monthly, MC).multiply(growth, MC).divide(growth.subtract(BigDecimal.ONE), MC))
         }
+        var equalPayment = if (scheme == LoanScheme.Annuity) annuity(balance, termMonths) else BigDecimal.ZERO
 
         for (index in 0 until termMonths) {
             val date = calendar.plus(firstPayment, index.toLong(), ChronoUnit.MONTHS)
             // Досрочные платежи до этого уменьшают остаток и перезапускают расчёт.
             var restarted = false
-            while (pendingExtras.isNotEmpty() && pendingExtras.first().date <= date) {
-                val extra = pendingExtras.removeAt(0)
-                balance = balance.subtract(BigDecimal(extra.amount)).max(BigDecimal.ZERO)
+            // Внесённый после платежа, записанного раньше срока, этот платёж не трогает.
+            while (true) {
+                val next = pendingExtras.indexOfFirst { it.date <= date && (it.afterPayments ?: 0) <= index }
+                if (next < 0) break
+                balance = balance.subtract(BigDecimal(pendingExtras.removeAt(next).amount)).max(BigDecimal.ZERO)
                 restarted = true
             }
+            if (balance.signum() <= 0) break
             if (restarted) {
                 anchorBalance = balance
                 anchorMonths = termMonths - index
+                if (scheme == LoanScheme.Annuity) equalPayment = annuity(balance, anchorMonths)
             }
-            if (balance.signum() <= 0) break
 
             val interest = whole(balance.multiply(monthly, MC))
             val monthsLeft = termMonths - index
             var principalPart: BigDecimal = when (scheme) {
                 LoanScheme.Annuity -> {
-                    // Платёж банка, если пользователь его указал, заменяет расчётный.
-                    val payment = fixedPayment?.let { BigDecimal(it) } ?: whole(annuity(anchorBalance, anchorMonths))
-                    var part = payment.subtract(interest)
+                    var part = equalPayment.subtract(interest)
                     if (fixedPayment != null) part = part.max(BigDecimal.ZERO)
                     part
                 }
@@ -111,6 +115,13 @@ object LoanMath {
         return result
     }
 
+    /** Платежи с датой раньше сегодняшней: по взятому раньше кредиту они сделаны мимо приложения. */
+    fun pastPayments(firstPayment: Instant, termMonths: Int, now: Instant = Instant.now()): Int {
+        val today = now.startOfDay
+        val calendar = AppCalendar.current
+        return (0 until maxOf(1, termMonths)).count { calendar.plus(firstPayment, it.toLong(), ChronoUnit.MONTHS) < today }
+    }
+
     /** Первый платёж по одним условиям: число, которое предлагает форма. */
     fun calculatedPayment(
         principal: Minor, annualRate: BigDecimal, termMonths: Int, scheme: LoanScheme, firstPayment: Instant,
@@ -125,8 +136,6 @@ object LoanMath {
     }
 }
 
-val Loan.interestRatePercent: Double get() = annualRate.toDouble()
-
 val Book.allLoans: List<Loan> get() = loans ?: emptyList()
 
 fun Book.loan(id: Id): Loan? = allLoans.firstOrNull { it.id == id }
@@ -137,13 +146,15 @@ fun Book.summary(loan: Loan): LoanSummary {
         loan.extras, loan.handled, if (loan.scheme == LoanScheme.Annuity) loan.customPayment else null,
     )
     val paid = schedule.filter { it.isPaid }
-    // Долг до следующего платежа, с уже снятыми досрочными.
-    val remaining = schedule.firstOrNull { !it.isPaid }?.let { it.balanceAfter + it.principal } ?: 0L
     val extrasPaid = loan.extras.sumOf { it.amount }
+    val paidPrincipal = paid.sumOf { it.principal } + extrasPaid
+    // Любой досрочный платёж считается сразу, даже внесённый при просроченном раннем: график снимает его
+    // только перед платежом после него.
+    val remaining = if (schedule.any { !it.isPaid }) maxOf(0L, loan.principal - paidPrincipal) else 0L
     return LoanSummary(
         schedule = schedule,
         remaining = remaining,
-        paidPrincipal = paid.sumOf { it.principal } + extrasPaid,
+        paidPrincipal = paidPrincipal,
         paidInterest = paid.sumOf { it.interest },
         interestLeft = schedule.filter { !it.isPaid }.sumOf { it.interest },
     )
@@ -171,7 +182,7 @@ fun Book.paymentRecord(loan: Loan, installment: LoanInstallment, on: Instant = I
     val id = if (records.any { it.id == derived }) java.util.UUID.randomUUID() else derived
     return Record(
         id = id, type = RecordType.Expense, amount = installment.payment, accountID = loan.accountID, categoryID = category,
-        date = on, note = "Платёж по кредиту: ${loan.name}", payee = loan.lender, loanID = loan.id,
+        date = on, note = Language.tr("Платёж по кредиту: %s").format(loan.name), payee = loan.lender, loanID = loan.id,
     )
 }
 

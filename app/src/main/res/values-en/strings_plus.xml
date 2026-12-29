@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_title">Plus</string>
+    <string name="plus_benefit_accounts">Unlimited accounts</string>
+    <string name="plus_benefit_subcategories">Subcategories in transactions</string>
+    <string name="plus_benefit_theme">All colors and black mode</string>
+    <string name="plus_benefit_charts">Charts and year overview</string>
+    <string name="plus_benefit_plans">More budgets, scheduled payments, goals, debts and loans</string>
+    <string name="plus_benefit_search">Amount search</string>
+    <string name="plus_benefit_photos">300 MB for photos</string>
+    <string name="plus_benefit_csv">CSV export</string>
+    <string name="plus_free_note">Notifications, currencies, safety copies and data backup stay free. If the subscription ends, nothing is deleted: you just can\'t add new items over the limit.</string>
+    <string name="plus_not_now">Not now</string>
+    <string name="plus_active">Subscription is active. Thank you!</string>
+    <string name="plus_unavailable">Subscription prices haven\'t loaded yet. Check your internet and try again later.</string>
+    <string name="plus_subscribe">Subscribe: %1$s</string>
+    <string name="plus_plan_month">Month</string>
+    <string name="plus_plan_year">Year</string>
+    <string name="plus_debug_enable">Turn on Plus (test)</string>
+    <string name="plus_manage">Manage subscription in Google Play</string>
+    <string name="feature_accounts">More accounts</string>
+    <string name="feature_budgets">More budgets</string>
+    <string name="feature_payments">More scheduled payments</string>
+    <string name="feature_goals">More goals</string>
+    <string name="feature_debts">More debts</string>
+    <string name="feature_loans">More loans</string>
+    <string name="feature_subcategories">Subcategories</string>
+    <string name="feature_theme">Colors and black mode</string>
+    <string name="feature_charts">Charts</string>
+    <string name="feature_overview">Year in review</string>
+    <string name="feature_amount_search">Amount search</string>
+    <string name="feature_photos">More photo space</string>
+    <string name="feature_csv">CSV export</string>
+    <string name="feature_limit_message">Without a subscription you can keep up to %1$d. With it, there\'s no limit.</string>
+    <string name="feature_subcategories_message">You can create subcategories in Settings; choosing them in transactions requires a subscription. Ones already chosen stay.</string>
+    <string name="feature_theme_message">Without a subscription, the green colour and the “System”, “Light” and “Dark” modes are available.</string>
+    <string name="feature_charts_message">The expense chart and the chart in the report are available with a subscription.</string>
+    <string name="feature_overview_message">Year in review requires a subscription.</string>
+    <string name="feature_amount_search_message">Text search is free; amount search requires a subscription.</string>
+    <string name="feature_photos_message">Without a subscription, photos get 20 MB; with one, 300 MB.</string>
+    <string name="feature_csv_message">Exporting transactions to a CSV table requires a subscription.</string>
+</resources>

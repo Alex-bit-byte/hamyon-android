@@ -131,4 +131,23 @@ class ReminderTest {
         inbox.sync(book, date("2026-12-20"), payments = true, debts = false, loans = false)
         assertTrue(inbox.list.isEmpty(), "предупреждения старше 30 дней убираются")
     }
+
+    @Test
+    fun aResetClearsTheNotificationsList() {
+        val s = sample()
+        val rent = PlannedPayment(name = "Аренда", amount = 100_00, accountID = s.cash, startDate = date("2026-11-10"), remind = true, repeatUnit = RepeatUnit.None)
+        val budget = Budget(name = "Еда", amount = 100_00)
+        var book = s.book.copy(planned = listOf(rent), budgets = listOf(budget))
+        val inbox = NoticeInbox()
+        inbox.sync(book, date("2026-11-08"), payments = true, debts = false, loans = false)
+        inbox.add(listOf(Notice(id = "budget.x.over", targetKey = NoticeTarget.Budget(budget.id).key, date = date("2026-11-09"), kind = NoticeKind.BudgetOver, name = "Бюджет")))
+        inbox.sync(book, date("2026-11-10"), payments = true, debts = false, loans = false)
+        kotlin.test.assertEquals(3, inbox.list.size)
+        // Удалён только платёж: предупреждение бюджета остаётся.
+        book = book.copy(planned = emptyList())
+        inbox.sync(book, date("2026-11-10"), payments = true, debts = false, loans = false)
+        kotlin.test.assertEquals(listOf<NoticeTarget>(NoticeTarget.Budget(budget.id)), inbox.list.map { it.target })
+        inbox.sync(Book(), date("2026-11-10"), payments = true, debts = false, loans = false)
+        kotlin.test.assertTrue(inbox.list.isEmpty())
+    }
 }

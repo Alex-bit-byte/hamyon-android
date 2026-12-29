@@ -1,6 +1,7 @@
 package com.azizov.hamyon.data
 
 import android.content.Context
+import com.azizov.hamyon.logic.AppearanceMode
 import com.azizov.hamyon.logic.Cloud
 import com.azizov.hamyon.logic.CloudProblem
 import com.azizov.hamyon.logic.SyncProblem
@@ -14,6 +15,10 @@ import com.azizov.hamyon.system.PlayGoogleTokens
 import com.azizov.hamyon.system.SignInBridge
 import com.azizov.hamyon.system.UrlDriveHttp
 import com.azizov.hamyon.logic.Entitlements
+import com.azizov.hamyon.logic.Guide
+import com.azizov.hamyon.logic.GuideStorage
+import com.azizov.hamyon.logic.HomeChart
+import com.azizov.hamyon.logic.ThemeColor
 import com.azizov.hamyon.logic.Reminders
 import com.azizov.hamyon.system.BillingManager
 import com.azizov.hamyon.system.Notifier
@@ -83,6 +88,20 @@ class AppContainer(context: Context) {
     /** Покупка подписки через Google Play. */
     val billing = BillingManager(context) { purchased -> settings.update { it.copy(plusPurchased = purchased) } }
 
+    /** Гид по приложению. Что осталось показать, хранится в настройках этого устройства. */
+    val guide = Guide(object : GuideStorage {
+        override fun tours() = settings.current.guideTours
+        override fun tips() = settings.current.guideTips
+        override fun save(tours: List<String>, tips: List<String>) = settings.update { it.copy(guideTours = tours, guideTips = tips) }
+    })
+
+    /** «Стереть всё»: книга и то, что настроено под неё, — приложение начинается как на новом телефоне. */
+    fun eraseAll() {
+        store.eraseAll()
+        settings.update { it.withoutReminders().copy(themeColor = ThemeColor.Teal, appearance = AppearanceMode.System, introSeen = false) }
+        guide.reset()
+    }
+
     /** Куда перейти по нажатию на уведомление (ключ цели), пока экран не обработал. */
     val pendingTarget = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
@@ -98,6 +117,11 @@ class AppContainer(context: Context) {
     init {
         // Бюджеты, которые изменение подвело к порогу или за лимит, сообщают о себе сразу.
         store.onChange = { old, new ->
+            // Сразу: после сброса приложение могут закрыть раньше следующей проверки напоминаний.
+            if (old.planned != new.planned || old.debts != new.debts || old.budgets != new.budgets || old.loans != new.loans) {
+                inbox.removeOrphans(new)
+                Notifier.removeOrphans(context, new)
+            }
             if (settings.current.remindBudgets) {
                 val alerts = Reminders.budgetAlerts(old, new)
                 if (alerts.isNotEmpty()) {
@@ -109,6 +133,14 @@ class AppContainer(context: Context) {
         scope.launch {
             settings.settings.first { it != null }
             settings.update { it.settleReminders(store.current.isSetUp) }
+            // Прогноз стал страницей карусели: набор, выбранный раньше, получает его один раз.
+            if (!settings.current.forecastPageAdded) settings.update { saved ->
+                saved.copy(
+                    homeCharts = saved.homeCharts?.let { HomeChart.addingForecast(HomeChart.parse(it)).map { chart -> chart.name } },
+                    forecastPageAdded = true,
+                )
+            }
+            guide.reload()
             // Синхронизация прежней версии переходит в новый вход без вопросов; не вышло — попробуем в другой раз.
             val s = settings.current
             if (s.syncEnabled) {

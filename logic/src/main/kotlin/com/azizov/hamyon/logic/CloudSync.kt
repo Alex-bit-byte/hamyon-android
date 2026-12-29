@@ -369,7 +369,7 @@ class CloudSync(
             try {
                 val tag = drive.write(file, memories[cloud]?.tag)
                 remember(file, tag, account, cloud)
-                settled[cloud] = book
+                settled[cloud] = book.copy(day = 0)
                 return true
             } catch (e: CloudProblem.Changed) {
                 // Другое устройство записало раньше: читаем заново.
@@ -423,7 +423,7 @@ class CloudSync(
                 return true
             }
             remember(file, tag, account, cloud)
-            if (merged == remote) settled[cloud] = store.current else settled.remove(cloud)
+            if (merged == remote) settled[cloud] = merged else settled.remove(cloud)
             return true
         }
     }
@@ -435,7 +435,7 @@ class CloudSync(
 
     /** То ли самое в книге здесь, что в облаке. */
     private suspend fun agrees(cloud: Cloud): Boolean {
-        val book = store.current
+        val book = store.current.copy(day = 0)
         settled[cloud]?.let { return it == book }
         val file = memories[cloud]?.file ?: return false
         if (unpack(pack(book)) != unpack(Base64.getDecoder().decode(file))) return false

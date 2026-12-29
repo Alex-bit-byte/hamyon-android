@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.azizov.hamyon.logic.PhotoFiles
 import com.azizov.hamyon.logic.SyncPhotos
+import com.azizov.hamyon.logic.photoFileName
 import java.io.File
 import java.util.UUID
 
@@ -16,7 +17,7 @@ class PhotoRepository(private val directory: File) : PhotoFiles, SyncPhotos {
         directory.mkdirs()
     }
 
-    fun file(name: String): File = File(directory, name)
+    fun file(name: String): File = File(directory, photoFileName(name))
 
     override fun delete(names: List<String>) {
         for (name in names) if (safe(name)) file(name).delete()

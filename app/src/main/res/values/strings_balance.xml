@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="balance_expected">Ожидается: %1$s</string>
+    <string name="loan_paid_count">Уже выплачено платежей: %1$d</string>
+    <string name="loan_paid_wizard_footer">В записи они не попадут.</string>
+    <string name="widget_frequent">Частые траты</string>
+    <string name="color_white">Белый</string>
+</resources>

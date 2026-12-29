@@ -212,6 +212,78 @@ class CloudSyncTest {
         assertTrue(!phone.photos.exists("a.jpg"))
     }
 
+    /** Диск полон на втором устройстве: после перезапуска его старая книга не должна отменить сделанное первым. */
+    @Test fun whatCouldNotBeSavedIsNotRemembered() = syncTest {
+        val folder = Files.createTempDirectory("sync").toFile()
+        try {
+            val cloud = MemoryCloud()
+            val first = device(cloud)
+            first.sync.signIn(Cloud.ICloud)
+            val old = first.store.current
+            val memory = java.io.File(folder, "Sync")
+            // На месте папки файла лежит файл: записать книгу нельзя.
+            val blocker = java.io.File(folder, "data").apply { writeText("") }
+            val second = Store(java.io.File(blocker, "hamyon.json"), book = old)
+            val secondSync = sync(second, cloud, memory)
+            secondSync.signIn(Cloud.ICloud)
+            first.store.spend(5_00)
+            first.sync.sync()
+            second.update { book -> book.copy(accounts = book.accounts.map { it.copy(name = "Кошелёк") }) }
+            secondSync.sync()
+            assertEquals(SyncProblem.NotSaved, secondSync.state.value.problem)
+
+            val again = Store(null, book = old)
+            val againSync = sync(again, cloud, memory)
+            // Вход помнится в той же папке, что и общая книга.
+            assertEquals(Cloud.ICloud, againSync.state.value.current)
+            againSync.sync()
+            assertEquals(listOf(5_00L), again.current.records.map { it.amount })
+            first.sync.sync()
+            assertEquals(listOf(5_00L), amounts(first))
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    /** Вход мог остаться от прежней установки: спрашивать надо заново, а не брать старый аккаунт. */
+    @Test fun signingInStartsAnew() = syncTest {
+        val cloud = MemoryCloud()
+        val phone = device(cloud)
+        phone.sync.signIn(Cloud.ICloud)
+        assertEquals(1, cloud.signedOut)
+        assertEquals(Cloud.ICloud, phone.sync.state.value.current)
+    }
+
+    @Test fun anUntouchedBookIsKnownInAnyLanguage() {
+        val before = Language.current
+        try {
+            Language.current = AppLanguage.En
+            val english = DefaultData.book("TJS")
+            Language.current = AppLanguage.Ru
+            assertTrue(english.isUntouched)
+            val book = DefaultData.book("TJS")
+            assertTrue(book.isUntouched)
+            assertTrue(!book.copy(categories = book.categories.mapIndexed { i, c -> if (i == 0) c.copy(name = "Моё") else c }).isUntouched)
+        } finally {
+            Language.current = before
+        }
+    }
+
+    /** День показа — не правка: в облако из-за него ничего не уходит. */
+    @Test fun aNewDayWritesNothing() = syncTest {
+        val cloud = MemoryCloud()
+        val phone = device(cloud)
+        phone.sync.signIn(Cloud.ICloud)
+        val writes = cloud.writes
+        assertTrue(phone.store.dayChanged())
+        phone.sync.sync()
+        assertEquals(writes, cloud.writes)
+        phone.store.spend(1_00)
+        phone.sync.sync()
+        assertEquals(writes + 1, cloud.writes)
+        assertNull(phone.problem)
+    }
+
     // MARK: Совместимость сжатия с iPhone
 
     /** Эталон сделан на macOS: `NSData.compressed(using: .zlib)` от текста книги. */

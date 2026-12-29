@@ -58,4 +58,12 @@ class CalculatorTest {
     }
 
     @Test fun grouping() = assertEquals("1 250 + 340,5 × 2 000", Calculator.pretty("1250+340,5×2000"))
+
+    @Test
+    fun recordAmount() {
+        val typed = listOf("1", "2", "5", "0", "+", "3", "4", "0", "×", "2").fold("") { text, key -> Calculator.press(text, key) }
+        kotlin.test.assertEquals("1930", Calculator.amountForRecord(typed))
+        kotlin.test.assertNull(Calculator.amountForRecord(""))
+        kotlin.test.assertNull(Calculator.amountForRecord("−5"))
+    }
 }

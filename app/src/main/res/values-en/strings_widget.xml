@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Balance and keypad</string>
+    <string name="widget_description">Total balance, month chart and calculator</string>
+    <string name="widget_expense">↗ Expense</string>
+    <string name="widget_income">↙ Income</string>
+    <string name="widget_eye">Hide or show amounts</string>
+    <string name="widget_clear">Erase everything</string>
+    <string name="widget_backspace">Delete digit</string>
+    <string name="widget_error">Error</string>
+    <string name="widget_open_app">Open Finance</string>
+    <string name="widget_trend_name">Balance and chart</string>
+    <string name="widget_trend_description">Total balance and month chart</string>
+    <string name="widget_quick_name">Quick add</string>
+    <string name="widget_quick_description">Expense, income, transfer and debt</string>
+    <string name="widget_today_name">Today</string>
+    <string name="widget_today_description">How much was spent today and the “Expense” button</string>
+    <string name="widget_forecast_name">Forecast</string>
+    <string name="widget_forecast_description">Balance left by month end and how much you can save</string>
+    <string name="widget_payments_name">Payments</string>
+    <string name="widget_payments_description">Upcoming payments and loans</string>
+    <string name="widget_budgets_name">Budgets</string>
+    <string name="widget_budgets_description">What\'s left in your budgets</string>
+    <string name="widget_add_name">“+” button</string>
+    <string name="widget_add_description">New expense</string>
+    <string name="widget_today">Spent today</string>
+    <plurals name="widget_records">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <string name="widget_payments">Upcoming payments</string>
+    <string name="widget_home_budgets">Budgets</string>
+    <string name="widget_all">All</string>
+    <string name="widget_overdue">overdue: %1$s</string>
+    <string name="widget_no_payments">No scheduled payments</string>
+    <string name="widget_no_budgets">No budgets</string>
+    <string name="widget_budget_left">%1$s left</string>
+    <string name="widget_budget_over">over by %1$s</string>
+    <string name="widget_add">New expense</string>
+    <string name="widget_month">This month</string>
+    <string name="widget_more">%1$d more</string>
+    <string name="widget_earlier">Earlier</string>
+</resources>

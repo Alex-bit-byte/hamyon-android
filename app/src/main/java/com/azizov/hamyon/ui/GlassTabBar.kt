@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui
 
+import com.azizov.hamyon.ui.guide.guideMark
+import com.azizov.hamyon.logic.GuideStep
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.unit.Dp
@@ -79,9 +81,16 @@ import com.azizov.hamyon.ui.theme.HamyonType
  */
 class BarCollapse(private val thresholdPx: Float) : NestedScrollConnection {
     var minimized by mutableStateOf(false)
+    /** Под гидом панель стоит на месте. */
+    var pinned = false
+        set(value) {
+            field = value
+            if (value) minimized = false
+        }
     private var travel = 0f
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (pinned) return Offset.Zero
         // Тянут вниз у самого верха списка — панель тоже возвращается.
         val dy = if (consumed.y != 0f) consumed.y else available.y.coerceAtLeast(0f)
         if (dy != 0f) {
@@ -206,6 +215,7 @@ fun GlassTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, 
                             Column(
                                 Modifier
                                     .weight(1f)
+                                    .then(destination.guideStep?.let { Modifier.guideMark(it) } ?: Modifier)
                                     .semantics(mergeDescendants = true) {
                                         role = Role.Tab
                                         this.selected = index == selectedIndex
@@ -255,6 +265,7 @@ private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -
     Box(
         Modifier
             .size(size)
+            .guideMark(GuideStep.Hold)
             .onGloballyPositioned {
                 topLeft = it.positionInRoot()
                 quick.anchor = topLeft + Offset(it.size.width / 2f, it.size.height / 2f)
@@ -287,7 +298,8 @@ private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -
                         }
                         false
                     }
-                    if (tapped == true) add()
+                    // Пока гид даёт попробовать удержание, нажатие записи не открывает.
+                    if (tapped == true && !quick.practice) add()
                     // Меню открывается и после удержания, и сразу, как только палец повели от «+».
                     if (tapped == null || swiped != null) {
                         open()
@@ -317,3 +329,12 @@ private fun AddButton(onAdd: () -> Unit, quick: QuickMenuState, onQuick: (Int) -
         Icon(Glyphs.Plus, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
     }
 }
+
+/** Шаг гида, который ведёт на эту вкладку. */
+private val Destination.guideStep: GuideStep?
+    get() = when (this) {
+        Destination.Home -> null
+        Destination.Records -> GuideStep.ToRecords
+        Destination.Statistics -> GuideStep.ToStatistics
+        Destination.Plans -> GuideStep.ToPlans
+    }

@@ -1,5 +1,17 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.delay
+import com.azizov.hamyon.logic.GuidePlace
+import com.azizov.hamyon.logic.GuideStep
+import com.azizov.hamyon.logic.GuideTip
+import com.azizov.hamyon.logic.frequentExpenses
+import com.azizov.hamyon.ui.guide.GuideScreen
+import com.azizov.hamyon.ui.guide.GuideTipSlot
+import com.azizov.hamyon.ui.guide.guideMark
+import com.azizov.hamyon.ui.guide.guideStep
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -188,6 +200,25 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
         DashboardWidget.home(book.widgets, settings.frequentPlace).filter { it != DashboardWidget.BalanceTrend }
     }
 
+    GuideScreen(GuidePlace.Home)
+    // Гид прокручивает к тому, на что показывает: на низком экране счета начинаются под панелью вкладок.
+    val step = guideStep()
+    val accountsView = remember { BringIntoViewRequester() }
+    var accountsSize by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(step) {
+        when (step) {
+            GuideStep.Cash, GuideStep.Account, GuideStep.Balance -> {
+                delay(200)
+                val below = with(density) { bottomInset.toPx() }
+                accountsView.bringIntoView(Rect(0f, 0f, accountsSize.width.toFloat(), accountsSize.height + below))
+            }
+            // Тянуть вниз можно только экран, стоящий в самом верху.
+            GuideStep.Carousel, GuideStep.Pull -> list.animateScrollToItem(0)
+            GuideStep.Setup -> list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+            else -> Unit
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         HeroPanel(headerPx, geometry, { list.heroScroll() }, { pull.floatValue }, visibility)
         // Список начинается под строкой с датой и обрезается по её нижнему краю.
@@ -205,14 +236,18 @@ fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCust
                     // Одним пунктом: пустой баннер и убранная карусель не добавляют отступов.
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         BankProblemBanner(onFix = { nav.openRoute("settings/bank") })
-                        if (DashboardWidget.BalanceTrend in book.widgets) HomeCarousel(book, onTab)
-                        HomeAccounts(book, onOpenAccount, onAddAccount)
+                        if (DashboardWidget.BalanceTrend in book.widgets) Box(Modifier.guideMark(GuideStep.Carousel)) { HomeCarousel(book, onTab) }
+                        Box(Modifier.bringIntoViewRequester(accountsView).onSizeChanged { accountsSize = it }.guideMark(GuideStep.Balance, GuideStep.Cash)) {
+                            HomeAccounts(book, onOpenAccount, onAddAccount)
+                        }
+                        // Когда записей столько, что потерять их жалко.
+                        GuideTipSlot(GuideTip.Backup, show = book.records.size >= GuideTip.RECORDS_FOR_BACKUP) { tip -> Card(Modifier.fillMaxWidth()) { tip() } }
                     }
                 }
                 items(widgets, key = { it.name }, contentType = { it.name }) { widget ->
                     WidgetCard(widget, book, onTab, onChoose = { choosing = it })
                 }
-                item(key = "customize", contentType = "customize") { CustomizeButton(onCustomize) }
+                item(key = "customize", contentType = "customize") { Box(Modifier.guideMark(GuideStep.Setup)) { CustomizeButton(onCustomize) } }
             }
         }
         // Край под строкой даты: список уходит под него мягко, когда плашка уже растаяла.
@@ -465,7 +500,10 @@ private fun WidgetCard(widget: DashboardWidget, book: Book, onTab: (String) -> U
                 DashboardWidget.Planned -> PlannedWidget(book)
                 DashboardWidget.Budgets -> BudgetsWidget(book)
                 DashboardWidget.Goals -> GoalsWidget(book)
-                DashboardWidget.Frequent -> FrequentTiles(book, onChoose)
+                DashboardWidget.Frequent -> {
+                    GuideTipSlot(GuideTip.Frequent, show = book.frequentExpenses().isNotEmpty()) { it() }
+                    FrequentTiles(book, onChoose)
+                }
             }
         }
     }

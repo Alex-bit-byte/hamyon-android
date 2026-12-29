@@ -45,6 +45,7 @@ import com.azizov.hamyon.ui.theme.HamyonType
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.DashboardWidget
 import com.azizov.hamyon.logic.HomeChart
+import com.azizov.hamyon.logic.PlusFeature
 import com.azizov.hamyon.logic.home
 import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
@@ -97,6 +98,13 @@ private fun Mark(icon: ImageVector, label: String, tint: Color, onClick: () -> U
     Box(Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
     }
+}
+
+/** Закрытый подпиской график: вместо «+» и «−» замок. */
+@Composable
+private fun LockMark(chart: HomeChart) {
+    val nav = LocalNavigator.current
+    Mark(Glyphs.Lock, stringResource(R.string.home_chart_locked, chartTitle(chart)), HamyonTheme.colors.note) { nav.paywall(PlusFeature.Overview.name) }
 }
 
 /** «Настроить главную»: какие графики в карусели и какие блоки на экране. Ничего не меняется до «Готово». */
@@ -154,7 +162,8 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                             modifier = Modifier.reorderable(order, chart).raised(order.dragged == chart).separated(),
                             leading = { RowIcon(chartIcon(chart)) },
                             trailing = {
-                                Mark(Icons.Rounded.RemoveCircle, stringResource(R.string.home_chart_remove), HamyonTheme.colors.expense) {
+                                if (!container.entitlements.allows(chart)) LockMark(chart)
+                                else Mark(Icons.Rounded.RemoveCircle, stringResource(R.string.home_chart_remove), HamyonTheme.colors.expense) {
                                     // Без единого графика карусели нет.
                                     if (charts.size == 1) carousel = false
                                     setCharts(charts - chart)
@@ -169,14 +178,10 @@ fun WidgetSettingsScreen(onBack: () -> Unit) {
                         chartTitle(chart), subtitle = chartPurpose(chart), modifier = Modifier.separated(),
                         leading = { RowIcon(chartIcon(chart)) },
                         trailing = {
-                            Icon(
-                                if (allowed) Icons.Rounded.AddCircle else Glyphs.Lock,
-                                contentDescription = stringResource(if (allowed) R.string.home_chart_add else R.string.home_chart_locked),
-                                tint = if (allowed) HamyonTheme.colors.income else HamyonTheme.colors.note,
-                                modifier = Modifier.padding(horizontal = 4.dp).size(24.dp),
-                            )
+                            if (!allowed) LockMark(chart)
+                            else Mark(Icons.Rounded.AddCircle, stringResource(R.string.home_chart_add), HamyonTheme.colors.income) { setCharts(charts + chart) }
                         },
-                    ) { if (allowed) setCharts(charts + chart) else nav.paywall(null) }
+                    ) { if (allowed) setCharts(charts + chart) else nav.paywall(PlusFeature.Overview.name) }
                 }
             }
         }

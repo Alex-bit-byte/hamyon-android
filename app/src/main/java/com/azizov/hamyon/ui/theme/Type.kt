@@ -13,6 +13,8 @@ object HamyonType {
     val Caption = 12.sp
     /** Подписи и подзаголовки строк. */
     val Label = 13.sp
+    /** Пояснение под заголовком в плашке, как `subheadline` на iPhone. */
+    val Subhead = 15.sp
     /** Основной текст и названия в строках, как `body` на iPhone. */
     val Body = 17.sp
     /** Заголовок раздела, крупное название. */

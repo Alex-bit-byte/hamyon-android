@@ -101,7 +101,7 @@ fun OnboardingScreen(onBack: () -> Unit) {
                     Card(Modifier.widthIn(max = 720.dp).fillMaxWidth(), radius = 22.dp) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(stringResource(R.string.onb_base_currency), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.onb_base_hint), fontSize = HamyonType.Label, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.onb_base_hint), fontSize = HamyonType.Subhead, lineHeight = 21.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             // Столбцы не уже 150, как на iPhone.
                             BoxWithConstraints {
                                 val columns = maxOf(1, ((maxWidth.value + 10f) / 160f).toInt())
@@ -124,11 +124,11 @@ fun OnboardingScreen(onBack: () -> Unit) {
                     PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base); container.guide.begin() }
                     if (!sync.isOn) {
                         TextButton(onClick = { signingIn = true }, Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.sync_have_data), color = c.accent, fontSize = HamyonType.Body)
+                            Text(stringResource(R.string.sync_have_data), color = c.accent, fontSize = HamyonType.Body, textAlign = TextAlign.Center)
                         }
                     }
                     TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.onb_restore), color = c.accent, fontSize = HamyonType.Body)
+                        Text(stringResource(R.string.onb_restore), color = c.accent, fontSize = HamyonType.Body, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -139,6 +139,7 @@ fun OnboardingScreen(onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { problem = null },
             confirmButton = { TextButton(onClick = { problem = null }) { Text(stringResource(R.string.ok)) } },
+            title = { Text(stringResource(R.string.data_backup)) },
             text = { Text(it) },
         )
     }

@@ -163,7 +163,10 @@ internal fun PlusOffers(onBought: () -> Unit) {
             else -> {
                 if (plans.isEmpty()) {
                     Text(stringResource(R.string.plus_prices_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    LinkText(stringResource(R.string.plus_retry)) { attempt++ }
+                    Text(
+                        stringResource(R.string.plus_retry), Modifier.clickable(role = Role.Button) { attempt++ }.padding(vertical = 4.dp),
+                        color = c.accent, fontSize = HamyonType.Body,
+                    )
                 } else {
                     val year = plans.firstOrNull { it.yearly }
                     val month = plans.firstOrNull { !it.yearly }

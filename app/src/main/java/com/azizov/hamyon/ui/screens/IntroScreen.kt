@@ -329,8 +329,8 @@ private fun OfferPage(
 ) {
     val lift by animateFloatAsState(if (raised) 70f else 0f, tween(450), label = "lift")
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Всё, кроме истории, и наименьшая история.
-        val fits = maxHeight >= (170 * LocalDensity.current.fontScale).dp + PLUS_STORY_HEIGHT
+        // Тексты и наименьшая история: при крупном шрифте карточка уступает им место, как на iPhone.
+        val fits = maxHeight >= (170 * LocalDensity.current.fontScale).dp + 300.dp
         Column(
             (if (fits) Modifier.fillMaxSize() else Modifier.fillMaxWidth().verticalScroll(rememberScrollState()))
                 .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 18.dp),
@@ -347,7 +347,7 @@ private fun OfferPage(
                     PlusTitle(30f, wave, Modifier.onGloballyPositioned { onTitle(it.boundsInRoot()) })
                 }
             }
-            Text(stringResource(page.text), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(stringResource(page.text), fontSize = MaterialTheme.typography.bodyMedium.fontSize, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             androidx.compose.runtime.key(storyRun) {
                 PlusStory(
                     modifier = (if (fits) Modifier.weight(1f) else Modifier.height(PLUS_STORY_HEIGHT)).moved(y = { lift }),

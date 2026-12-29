@@ -490,7 +490,7 @@ fun CurrenciesManager(onBack: () -> Unit) {
                     ) { nav.openRoute("currencyForm/${currency.code}") }
                 }
                 Box {
-                    ListRow(stringResource(R.string.currency_add), leading = { Icon(Glyphs.Plus, contentDescription = null, tint = HamyonTheme.colors.accent) }) { addMenu = true }
+                    ActionRow(stringResource(R.string.currency_add), Glyphs.Plus) { addMenu = true }
                     DropdownMenu(addMenu, { addMenu = false }) {
                         CurrencyCatalog.all.filter { e -> book.currencies.none { it.code == e.code } }.forEach { entry ->
                             DropdownMenuItem(text = { Text("${entry.code} · ${entry.name}") }, onClick = { addMenu = false; nav.openRoute("currencyForm/${entry.code}") })
@@ -500,9 +500,8 @@ fun CurrenciesManager(onBack: () -> Unit) {
             }
             FooterText(stringResource(R.string.currency_others_footer))
             FormSection {
-                TextButton(
-                    onClick = {
-                        if (book.currencies.none { it.code != book.baseCurrency }) { status = context.getString(R.string.rates_none); return@TextButton }
+                ActionRow(stringResource(R.string.rates_update_all), Glyphs.Refresh, enabled = !loading) {
+                        if (book.currencies.none { it.code != book.baseCurrency }) { status = context.getString(R.string.rates_none); return@ActionRow }
                         loading = true; status = context.getString(R.string.rates_updating)
                         scope.launch {
                             val rates = com.azizov.hamyon.system.RatesClient.fetch()
@@ -513,9 +512,7 @@ fun CurrenciesManager(onBack: () -> Unit) {
                                     (if (result.missing.isNotEmpty()) "\n" + context.getString(R.string.rates_missing, result.missing.joinToString(", ")) else "")
                             }
                         }
-                    },
-                    enabled = !loading, modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.rates_update_all)) }
+                }
                 status?.let { Text(it, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
             }
             FooterText(stringResource(R.string.rates_footer))
@@ -606,23 +603,24 @@ fun CategoriesManager(onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().verticalScrollCompat().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SegmentedChoice(
                 listOf(CategoryKind.Expense to stringResource(R.string.categories_expense), CategoryKind.Income to stringResource(R.string.categories_income)),
-                kind, { kind = it }, label = stringResource(R.string.categories_kind),
+                kind, { kind = it }, label = stringResource(R.string.categories_kind), modifier = Modifier.padding(top = 8.dp),
             )
             book.topCategories(kind).forEach { category ->
                 FormSection {
                     ListRow(
                         category.name,
                         leading = { IconBadge(category.icon, tagColor(category.color), 38.dp) },
-                        trailing = {
-                            if (category.hidden) Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(16.dp))
-                            TextButton(onClick = { nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=${category.id}") }) { Icon(Glyphs.Plus, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.category_add_sub), fontSize = HamyonType.Label) }
-                        },
+                        titleWeight = FontWeight.SemiBold,
+                        trailing = if (category.hidden) { { Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(16.dp)) } } else null,
                     ) { nav.openRoute("categoryForm?id=${category.id}&kind=&parent=") }
                     book.children(category.id).forEach { child ->
                         ListRow(
                             child.name, modifier = Modifier.padding(start = 24.dp), trailing = if (child.hidden) { { Icon(Glyphs.EyeSlash, contentDescription = null, modifier = Modifier.size(16.dp)) } } else null,
                             leading = { IconBadge(child.icon, tagColor(child.color), 30.dp) },
                         ) { nav.openRoute("categoryForm?id=${child.id}&kind=&parent=") }
+                    }
+                    ActionRow(stringResource(R.string.category_add_sub), Glyphs.Plus) {
+                        nav.openRoute("categoryForm?id=&kind=${if (kind == CategoryKind.Expense) "expense" else "income"}&parent=${category.id}")
                     }
                 }
             }
@@ -817,13 +815,13 @@ fun DataManager(onBack: () -> Unit) {
 
     FormScreen(stringResource(R.string.settings_data), onBack) {
         FormSection {
-            ListRow(stringResource(R.string.data_records_count), detail = book.records.size.toString())
-            ListRow(stringResource(R.string.data_accounts_count), detail = book.accounts.size.toString())
-            ListRow(stringResource(R.string.data_kept), detail = stringResource(if (syncing.isOn) R.string.about_data_value else R.string.data_kept_value))
+            ValueRow(stringResource(R.string.data_records_count), book.records.size.toString())
+            ValueRow(stringResource(R.string.data_accounts_count), book.accounts.size.toString())
+            ValueRow(stringResource(R.string.data_kept), stringResource(if (syncing.isOn) R.string.about_data_value else R.string.data_kept_value))
         }
         FormSection(title = stringResource(R.string.data_backup)) {
-            ListRow(stringResource(R.string.data_backup_save), leading = { Icon(Glyphs.Download, contentDescription = null) }) { saveBackup.launch("Finance $stamp.json") }
-            ListRow(stringResource(R.string.data_backup_load), leading = { Icon(Glyphs.Upload, contentDescription = null) }) { load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+            ActionRow(stringResource(R.string.data_backup_save), Glyphs.Download) { saveBackup.launch("Finance $stamp.json") }
+            ActionRow(stringResource(R.string.data_backup_load), Glyphs.Upload) { load.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
         }
         FooterText(stringResource(R.string.data_backup_footer))
         if (snapshots.isNotEmpty()) {
@@ -842,7 +840,7 @@ fun DataManager(onBack: () -> Unit) {
             FooterText(stringResource(R.string.data_snapshots_footer, Store.DAILY_SNAPSHOT_LIMIT, Store.SNAPSHOT_LIMIT))
         }
         FormSection {
-            ListRow(stringResource(R.string.data_csv), leading = { Icon(if (plus) Glyphs.Table else Glyphs.Lock, contentDescription = null) }) {
+            ActionRow(stringResource(R.string.data_csv), if (plus) Glyphs.Table else Glyphs.Lock) {
                 if (plus) saveCsv.launch("Finance records $stamp.csv") else nav.paywall("Csv")
             }
         }
@@ -854,7 +852,7 @@ fun DataManager(onBack: () -> Unit) {
             }
             FooterText(stringResource(R.string.data_photos_footer, Record.MAX_PHOTOS))
         }
-        FormSection { TextButton(onClick = { resetting = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.data_reset), color = HamyonTheme.colors.expense) } }
+        FormSection { ActionRow(stringResource(R.string.data_reset), Glyphs.Trash, HamyonTheme.colors.expense) { resetting = true } }
         FooterText(stringResource(R.string.data_reset_footer))
     }
 
@@ -902,4 +900,25 @@ private fun write(context: Context, uri: android.net.Uri, text: String): String?
     null
 } catch (e: Exception) {
     e.message ?: "?"
+}
+
+/** Строка «что — сколько»: подпись серая, значение тёмное и полужирнее. */
+@Composable
+private fun ValueRow(title: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, Modifier.weight(1f), color = HamyonTheme.colors.note)
+        Text(value, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Строка-действие: значок и текст цветом темы (или красным, когда стирает). */
+@Composable
+private fun ActionRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color = HamyonTheme.colors.accent, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(title, color = tint)
+    }
 }

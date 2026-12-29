@@ -284,6 +284,7 @@ fun ListRow(
     detail: String? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    titleWeight: androidx.compose.ui.text.font.FontWeight? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Row(
@@ -293,7 +294,7 @@ fun ListRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title)
+            Text(title, fontWeight = titleWeight)
             if (subtitle != null) Text(subtitle, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (detail != null) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)

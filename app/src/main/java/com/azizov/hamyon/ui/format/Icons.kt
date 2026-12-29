@@ -236,6 +236,7 @@ object IconCatalog {
         "folder.fill" -> Icons.Rounded.Folder
         "function" -> Icons.Rounded.Functions
         "flask.fill" -> Icons.Rounded.Science
+        "list.bullet.rectangle.fill" -> Icons.AutoMirrored.Rounded.ReceiptLong
         "globe" -> Icons.Rounded.Language
         "hand.tap.fill" -> Icons.Rounded.TouchApp
         "ellipsis.circle" -> Icons.Rounded.MoreHoriz
@@ -345,6 +346,7 @@ object IconCatalog {
 
 /** Значки интерфейса (кнопки, стрелки), как системные значки на iPhone. */
 object Glyphs {
+    val Refresh = Icons.Rounded.Refresh
     val Gear = Icons.Rounded.Settings
     val Bell = Icons.Rounded.Notifications
     val Eye = Icons.Rounded.Visibility

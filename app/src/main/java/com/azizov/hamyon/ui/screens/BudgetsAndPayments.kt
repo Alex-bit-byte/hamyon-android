@@ -1,5 +1,9 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.logic.GuidePlace
+import com.azizov.hamyon.logic.GuideTip
+import com.azizov.hamyon.ui.guide.GuideScreen
+import com.azizov.hamyon.ui.guide.GuideTipSlot
 import com.azizov.hamyon.system.rememberTurnOnReminders
 import com.azizov.hamyon.ui.components.changed
 import com.azizov.hamyon.logic.typicalSpending
@@ -154,6 +158,7 @@ fun BudgetsScreen(onBack: () -> Unit) {
             onConfirm = { container.store.deleteBudget(budget.id) }, onDismiss = { deleting = null },
         )
     }
+    GuideScreen(GuidePlace.Budgets)
     PlanList(stringResource(R.string.plans_budgets), onBack, add, stringResource(R.string.budget_new), spacing = 6) {
         // «Бюджет по моим тратам»: по подписке; без неё замок и экран подписки.
         item {
@@ -392,7 +397,10 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
                 val total = book.planned.filter { it.type == RecordType.Expense }.sumOf { p ->
                     book.occurrences(p, DateRange(Instant.now().startOfDay, end)).size.toLong() * book.toBase(p.amount, book.currencyOf(p.accountID))
                 }
-                Card(Modifier.fillMaxWidth()) { PlanAmountLine(stringResource(R.string.planned_month_total), total, c.expense) }
+                Column {
+                    Card(Modifier.fillMaxWidth()) { PlanAmountLine(stringResource(R.string.planned_month_total), total, c.expense) }
+                    GuideTipSlot(GuideTip.Planned) { tip -> Card(Modifier.fillMaxWidth().padding(top = 10.dp)) { tip() } }
+                }
             }
             item { PlanHeader(stringResource(R.string.planned_upcoming)) }
             item {

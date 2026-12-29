@@ -1,5 +1,18 @@
 package com.azizov.hamyon.ui.screens
 
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.core.animateFloatAsState
+import com.azizov.hamyon.logic.GuidePlace
+import com.azizov.hamyon.logic.GuideStep
+import com.azizov.hamyon.logic.GuideTip
+import com.azizov.hamyon.ui.guide.GuideScreen
+import com.azizov.hamyon.ui.guide.GuideTipSlot
+import com.azizov.hamyon.ui.guide.guideMark
+import com.azizov.hamyon.ui.guide.guideStep
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -206,11 +219,25 @@ fun RecordsScreen() {
     fun gone(): Float = if (listState.firstVisibleItemIndex > 0) 1f else (listState.firstVisibleItemScrollOffset / travel).coerceIn(0f, 1f)
     val statusBar = WindowInsets.statusBars.getTop(density)
 
+    GuideScreen(GuidePlace.Records)
+    // Гид показывает сам календарь, а не только его кнопку.
+    val step = guideStep()
+    LaunchedEffect(step) {
+        if (step != GuideStep.Days) return@LaunchedEffect
+        if (!vm.calendarShown) {
+            vm.calendarShown = true
+            vm.selectedDay = null
+            if (vm.period.mode != PeriodMode.Month) vm.period = Period(PeriodMode.Month, Instant.now())
+        }
+        delay(50)
+        listState.animateScrollToItem(1)
+    }
+
     Box(Modifier.fillMaxSize().onGloballyPositioned { rootAt = it.positionInRoot(); rootWidth = it.size.width }) {
         TabScreen(
             title = stringResource(R.string.tab_records),
             actions = {
-                ActionButton(onClick = {
+                ActionButton(modifier = Modifier.guideMark(GuideStep.Calendar), onClick = {
                     vm.calendarShown = !vm.calendarShown
                     vm.selectedDay = null
                     // Календарь показывает один месяц.
@@ -248,7 +275,7 @@ fun RecordsScreen() {
                 item(key = "summary") { SummaryCard(records, book, Modifier.padding(top = 16.dp)) }
                 if (vm.calendarShown) {
                     item(key = "calendar") {
-                        Card(Modifier.fillMaxWidth().padding(top = 18.dp), radius = 28.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+                        Card(Modifier.fillMaxWidth().padding(top = 18.dp).guideMark(GuideStep.Days), radius = 28.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
                             MonthCalendar(vm.period.anchor, records, book, vm.selectedDay) { vm.selectedDay = it }
                         }
                     }
@@ -268,11 +295,14 @@ fun RecordsScreen() {
                         }
                     }
                 }
+                item(key = "tip") {
+                    GuideTipSlot(GuideTip.Records, show = days.isNotEmpty()) { tip -> Card(Modifier.fillMaxWidth().padding(top = 18.dp), radius = 28.dp) { tip() } }
+                }
                 days.forEach { group ->
                     item(key = "h" + group.day.epochSecond) {
                         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 8.dp)) {
                             val muted = MaterialTheme.colorScheme.onSurfaceVariant
-                            Text(dayTitle(context, group.day), Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = muted)
+                            Text(dayTitle(context, group.day).replaceFirstChar { it.uppercase() }, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = muted)
                             val net = book.net(group.records)
                             if (net != 0L) Text(LocalMoneyFormat.current.money(net, book.baseCurrency, sign = true), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = muted)
                         }
@@ -286,14 +316,30 @@ fun RecordsScreen() {
                                     var menu by remember { mutableStateOf(false) }
                                     val delete = SwipeAction(stringResource(R.string.delete), Glyphs.Trash, HamyonTheme.colors.expense) { deleting = record }
                                     val copy = SwipeAction(stringResource(R.string.copy), Glyphs.Copy, HamyonTheme.colors.balance) { container.store.duplicate(record.id) }
-                                    Box {
+                                    // Пока открыто меню, запись приподнята, а меню стоит под ней по центру.
+                                    var rowWidth by remember { mutableIntStateOf(0) }
+                                    val lift by animateFloatAsState(if (menu) 1f else 0f, label = "lift")
+                                    val menuWidth = 250.dp
+                                    Box(
+                                        Modifier
+                                            .zIndex(if (menu) 1f else 0f)
+                                            .onSizeChanged { rowWidth = it.width }
+                                            .graphicsLayer {
+                                                scaleX = 1f + 0.02f * lift
+                                                scaleY = 1f + 0.02f * lift
+                                                shadowElevation = 12.dp.toPx() * lift
+                                                shape = HamyonShape.M
+                                                clip = lift > 0f
+                                            },
+                                    ) {
                                         // Полный свайп, как на iPhone, только задаёт вопрос: строка остаётся до ответа.
                                         SwipeActionRow(trailing = listOf(delete, copy)) {
                                             Box(Modifier.combinedClickable(onClick = { openRecord(nav, record, book) }, onLongClick = { menu = true }).padding(horizontal = 16.dp, vertical = 6.dp)) {
                                                 RecordRow(record, book)
                                             }
                                         }
-                                        DropdownMenu(menu, { menu = false }) {
+                                        val menuShift = with(LocalDensity.current) { ((rowWidth.toDp() - menuWidth) / 2).coerceAtLeast(0.dp) }
+                                        DropdownMenu(menu, { menu = false }, Modifier.width(menuWidth), offset = DpOffset(menuShift, 6.dp), shape = HamyonShape.M) {
                                             val accent = HamyonTheme.colors.accent
                                             val red = HamyonTheme.colors.expense
                                             DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, leadingIcon = { Icon(Glyphs.Pencil, null, tint = accent) }, onClick = { menu = false; nav.openRecord(record.id.toString(), null, null) })
@@ -312,7 +358,7 @@ fun RecordsScreen() {
         SearchGlass(
             Modifier.offset {
                 val half = GlassSize.toPx() / 2
-                val bar = Offset(rootWidth / 2f, statusBar + 32.dp.toPx())
+                val bar = Offset(rootWidth / 2f, statusBar + 26.dp.toPx())
                 val row = if (rowAt == Offset.Zero) bar else rowAt - rootAt
                 val g = if (rowAt == Offset.Zero) 1f else gone()
                 // Дугой: сначала в сторону, потом вверх, чтобы не пройти по заголовку.

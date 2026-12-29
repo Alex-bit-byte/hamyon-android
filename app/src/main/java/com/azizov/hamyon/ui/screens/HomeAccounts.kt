@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.logic.GuideStep
+import com.azizov.hamyon.ui.guide.guideMark
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -144,6 +146,7 @@ fun HomeAccounts(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit) {
                     val label = stringResource(R.string.add_account)
                     Row(
                         Modifier.fillMaxWidth()
+                            .guideMark(GuideStep.Account)
                             .unfolding(open, perPage)
                             .clip(RoundedCornerShape(14.dp))
                             .background(c.accent.copy(alpha = 0.12f))
@@ -253,7 +256,8 @@ private fun AccountPages(book: Book, accounts: List<Account>, size: Int, open: B
                 ids.forEachIndexed { column, id ->
                     val account = byId[id] ?: return@forEachIndexed
                     key(id) {
-                        Box(Modifier.weight(1f).unfolding(open, column)) {
+                        // Первая плитка — то, на что гид показывает, пока счёт один.
+                        Box(Modifier.weight(1f).then(if (page == 0 && column == 0) Modifier.guideMark(GuideStep.Cash) else Modifier).unfolding(open, column)) {
                             AccountTile(account, balances[id] ?: 0, reorder, open) { onOpen(id.toString()) }
                         }
                     }

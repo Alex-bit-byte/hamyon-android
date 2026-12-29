@@ -1,5 +1,8 @@
 package com.azizov.hamyon.ui
 
+import com.azizov.hamyon.ui.guide.GuideOverlay
+import com.azizov.hamyon.ui.guide.guideStep
+import com.azizov.hamyon.ui.guide.underGuide
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.EnterTransition
@@ -190,7 +193,8 @@ private fun MainNavigation() {
             openRecord = { id, type, account ->
                 nav.navigate("record?id=${id ?: ""}&type=${type ?: ""}&account=${account ?: ""}") { launchSingleTop = true }
             },
-            openRoute = { nav.navigate(it) { launchSingleTop = true } },
+            // Вкладка уже в стопке (гид из настроек зовёт на главную) — возвращаемся к ней, а не кладём копию сверху.
+            openRoute = { if (!(isTab(it) && nav.popBackStack(it, false))) nav.navigate(it) { launchSingleTop = true } },
             back = { nav.popBackStack() },
             paywall = { feature -> nav.navigate("paywall/${feature ?: "none"}") },
         )
@@ -220,9 +224,11 @@ private fun MainNavigation() {
         val foldAfter = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
         val collapse = remember { BarCollapse(foldAfter) }
         LaunchedEffect(route) { collapse.minimized = false }
+        // Под гидом панель не прячется: он показывает на её кнопки.
+        collapse.pinned = guideStep() != null
         // Содержимое и фон записываются в слой, а панель вкладок лежит поверх и рисует стекло из этого слоя.
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().nestedScroll(collapse).layerBackdrop(backdrop)) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().nestedScroll(collapse).layerBackdrop(backdrop).underGuide(route)) {
                 AppBackground {
                     androidx.compose.runtime.CompositionLocalProvider(
                         com.azizov.hamyon.ui.components.LocalBarInset provides if (isTab) barInset else 0.dp,
@@ -233,7 +239,7 @@ private fun MainNavigation() {
             }
             if (isTab) {
                 androidx.compose.runtime.CompositionLocalProvider(com.azizov.hamyon.ui.components.LocalBackdrop provides backdrop) {
-                    androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+                    androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).underGuide(route)) {
                         GlassTabBar(
                             selectedIndex = Destination.entries.indexOfFirst { it.route == route }.coerceAtLeast(0),
                             onSelect = { index ->
@@ -251,6 +257,14 @@ private fun MainNavigation() {
                     }
                 }
                 QuickMenuOverlay(quick, quickActions) { runQuickAction(it, container, navigator) }
+            }
+            // Вне условия: гид следит и за уходом с вкладки (форма после жеста, новый счёт).
+            GuideOverlay(route, quick) { tab ->
+                nav.navigate(tab.route) {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
             }
         }
     }

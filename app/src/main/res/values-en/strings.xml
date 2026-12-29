@@ -60,7 +60,7 @@
     <string name="add_account">Add account</string>
     <string name="account">Account</string>
     <string name="customize_home">Customize Home</string>
-    <string name="widget_balance_trend">Balance trend</string>
+    <string name="widget_balance_trend">Chart carousel</string>
     <string name="widget_last_records">Recent activity</string>
     <string name="widget_spending">Where money went</string>
     <string name="widget_cash_flow">Cash flow</string>

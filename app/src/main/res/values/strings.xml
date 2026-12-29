@@ -60,7 +60,7 @@
     <string name="add_account">Добавить счёт</string>
     <string name="account">Счёт</string>
     <string name="customize_home">Настроить главную</string>
-    <string name="widget_balance_trend">Динамика баланса</string>
+    <string name="widget_balance_trend">Карусель графиков</string>
     <string name="widget_last_records">Последние записи</string>
     <string name="widget_spending">Куда ушли деньги</string>
     <string name="widget_cash_flow">Приход и уход</string>

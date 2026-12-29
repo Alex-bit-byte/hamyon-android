@@ -45,9 +45,11 @@
     <string name="security_require">Требовать вход при запуске</string>
     <string name="security_footer">Приложение открывается по отпечатку, лицу или коду устройства, в том числе после возвращения из фона. Отдельный пароль не нужен.</string>
     <string name="security_no_lock">На устройстве не настроена блокировка экрана. Задайте её в настройках системы, чтобы защитить приложение.</string>
-    <string name="unlock_title">Приложение заблокировано</string>
+    <string name="unlock_title">Hamyon закрыт</string>
     <string name="unlock_button">Открыть</string>
     <string name="unlock_prompt">Откройте приложение</string>
+    <string name="unlock_no_passcode_title">Вход</string>
+    <string name="unlock_no_passcode">На устройстве нет код-пароля, поэтому Hamyon открылся без проверки. Когда код появится, вход снова будет защищён.</string>
 
     <string name="reminders_payments">Плановые платежи: накануне в 10:00 и в день в 9:00</string>
     <string name="reminders_debts">Сроки долгов: накануне и в день</string>
@@ -170,11 +172,12 @@
     <string name="data_photos_delete">Удалить все фото…</string>
     <string name="data_photos_footer">Фото не входят в резервную копию. К записи — до %1$d фото.</string>
     <string name="data_photos_delete_title">Удалить все фото?</string>
+    <string name="data_photos_delete_confirm">Удалить фото</string>
     <string name="data_photos_delete_message">Фото пропадут из всех записей. Это нельзя отменить.</string>
     <string name="data_reset">Сброс данных…</string>
     <string name="data_reset_footer">Можно стереть всё или только записи одного месяца. Сначала лучше сохранить резервную копию.</string>
     <string name="data_reset_title">Сброс данных</string>
-    <string name="data_reset_message">„Стереть всё“ удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить.</string>
+    <string name="data_reset_message">«Стереть всё» удалит счета, записи, бюджеты, цели и долги, и приложение начнётся с самого начала. Это нельзя отменить.</string>
     <string name="data_reset_month">Выбрать месяц…</string>
     <string name="data_reset_all">Стереть всё</string>
     <string name="data_reset_month_title">Стереть записи за %1$s?</string>
@@ -193,10 +196,12 @@
     <string name="data_pick_month">Какой месяц стереть</string>
     <string name="about_version">Версия</string>
     <string name="about_data">Данные</string>
-    <string name="about_data_value">только на этом устройстве и в вашем Google Диске</string>
+    <string name="about_data_value">на устройстве и на вашем Google Диске</string>
     <string name="about_ads">Аккаунт и реклама</string>
     <string name="about_ads_value">не нужны</string>
     <string name="about_footer">Finance ведёт учёт личных финансов без подключения к банкам. Резервную копию можно сохранить в Настройки → Данные.</string>
+    <string name="about_privacy">Политика конфиденциальности</string>
+    <string name="about_support">Поддержка</string>
     <string name="widgets_title">Главная</string>
     <string name="stats_rotate">Повернуть экран</string>
     <string name="rates_update_all">Обновить курсы из интернета</string>
@@ -226,6 +231,8 @@
     <string name="template_any_account">Любой</string>
     <string name="template_pick_category">Выберите категорию.</string>
     <string name="template_check">Проверьте шаблон</string>
+    <string name="frequent_name">Название</string>
+    <string name="frequent_check">Проверьте трату</string>
     <string name="rates_one">Курс на %1$s. Нажмите «Сохранить».</string>
     <string name="data_pick_month_header">Месяц и число записей в нём</string>
     <string name="notifications_today">Сегодня, %1$s</string>

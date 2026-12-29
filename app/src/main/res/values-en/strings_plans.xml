@@ -30,7 +30,7 @@
     <string name="budget_period">Period</string>
     <string name="budget_from">From</string>
     <string name="budget_to">To</string>
-    <string name="budget_alert">Warn at %1$d %%</string>
+    <string name="budget_alert">Warn from %1$d%%</string>
     <string name="budget_categories">Categories</string>
     <string name="budget_categories_footer">Nothing selected: all expenses go into the budget. You can pick several categories. A picked category counts with all its subcategories; to count only some, pick those.</string>
     <string name="budget_accounts_footer">Nothing selected: all accounts count.</string>

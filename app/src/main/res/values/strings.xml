@@ -94,6 +94,11 @@
     <string name="period_month">Месяц</string>
     <string name="period_year">Год</string>
     <string name="period_custom">Свой период…</string>
+    <string name="period_custom_title">Свой период</string>
+    <string name="period_from">С</string>
+    <string name="period_to">По</string>
+    <string name="row_has_photo">Есть фото</string>
+    <string name="amount_hidden">сумма скрыта</string>
     <string name="period_back_to_current">Вернуться к текущему</string>
     <string name="period_previous">Предыдущий период</string>
     <string name="period_next">Следующий период</string>

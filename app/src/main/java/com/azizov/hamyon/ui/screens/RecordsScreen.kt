@@ -6,6 +6,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.animateFloatAsState
+import com.azizov.hamyon.logic.GuidePlace
+import com.azizov.hamyon.logic.GuideStep
+import com.azizov.hamyon.logic.GuideTip
+import com.azizov.hamyon.ui.guide.GuideScreen
+import com.azizov.hamyon.ui.guide.GuideTipSlot
+import com.azizov.hamyon.ui.guide.guideMark
+import com.azizov.hamyon.ui.guide.guideStep
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -212,11 +219,25 @@ fun RecordsScreen() {
     fun gone(): Float = if (listState.firstVisibleItemIndex > 0) 1f else (listState.firstVisibleItemScrollOffset / travel).coerceIn(0f, 1f)
     val statusBar = WindowInsets.statusBars.getTop(density)
 
+    GuideScreen(GuidePlace.Records)
+    // Гид показывает сам календарь, а не только его кнопку.
+    val step = guideStep()
+    LaunchedEffect(step) {
+        if (step != GuideStep.Days) return@LaunchedEffect
+        if (!vm.calendarShown) {
+            vm.calendarShown = true
+            vm.selectedDay = null
+            if (vm.period.mode != PeriodMode.Month) vm.period = Period(PeriodMode.Month, Instant.now())
+        }
+        delay(50)
+        listState.animateScrollToItem(1)
+    }
+
     Box(Modifier.fillMaxSize().onGloballyPositioned { rootAt = it.positionInRoot(); rootWidth = it.size.width }) {
         TabScreen(
             title = stringResource(R.string.tab_records),
             actions = {
-                ActionButton(onClick = {
+                ActionButton(modifier = Modifier.guideMark(GuideStep.Calendar), onClick = {
                     vm.calendarShown = !vm.calendarShown
                     vm.selectedDay = null
                     // Календарь показывает один месяц.
@@ -254,7 +275,7 @@ fun RecordsScreen() {
                 item(key = "summary") { SummaryCard(records, book, Modifier.padding(top = 16.dp)) }
                 if (vm.calendarShown) {
                     item(key = "calendar") {
-                        Card(Modifier.fillMaxWidth().padding(top = 18.dp), radius = 28.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
+                        Card(Modifier.fillMaxWidth().padding(top = 18.dp).guideMark(GuideStep.Days), radius = 28.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
                             MonthCalendar(vm.period.anchor, records, book, vm.selectedDay) { vm.selectedDay = it }
                         }
                     }
@@ -273,6 +294,9 @@ fun RecordsScreen() {
                             )
                         }
                     }
+                }
+                item(key = "tip") {
+                    GuideTipSlot(GuideTip.Records, show = days.isNotEmpty()) { tip -> Card(Modifier.fillMaxWidth().padding(top = 18.dp), radius = 28.dp) { tip() } }
                 }
                 days.forEach { group ->
                     item(key = "h" + group.day.epochSecond) {

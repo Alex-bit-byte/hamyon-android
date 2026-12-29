@@ -1,5 +1,12 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.logic.GuidePlace
+import com.azizov.hamyon.logic.GuideStep
+import com.azizov.hamyon.ui.guide.GuideScreen
+import com.azizov.hamyon.ui.guide.guideMark
+import com.azizov.hamyon.ui.guide.guideStep
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.azizov.hamyon.ui.components.ActionButton
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
@@ -182,6 +189,12 @@ fun PlanningScreen() {
         }
     }
 
+    GuideScreen(GuidePlace.Plans)
+    // Плитки могли уехать прокруткой.
+    val step = guideStep()
+    val list = rememberLazyListState()
+    LaunchedEffect(step) { if (step == GuideStep.Sections || step == GuideStep.OpenBudgets) list.animateScrollToItem(0) }
+
     TabScreen(
         stringResource(R.string.tab_plans),
         actions = {
@@ -196,13 +209,14 @@ fun PlanningScreen() {
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxWidth(),
+            state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp + com.azizov.hamyon.ui.components.LocalBarInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
                 val reorder = rememberReorderState(sections) { order -> container.settings.update { it.copy(planningOrder = order.map { s -> s.key }) } }
                 @OptIn(ExperimentalLayoutApi::class)
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                BoxWithConstraints(Modifier.fillMaxWidth().guideMark(GuideStep.Sections)) {
                 // As on the iPhone: as many columns as fit with tiles at least 160 wide.
                 val perRow = if (settings.planningAsList) 1 else maxOf(1, ((maxWidth.value + 12f) / (160f + 12f)).toInt())
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -213,7 +227,9 @@ fun PlanningScreen() {
                             val (title, subtitle, iconTint) = info(section)
                             val hint = stringResource(R.string.plans_drag_hint)
                             Card(
-                                Modifier.weight(1f).fillMaxHeight().reorderable(reorder, section).semantics { stateDescription = hint },
+                                Modifier.weight(1f).fillMaxHeight()
+                                    .then(if (section == PlanSection.Budgets) Modifier.guideMark(GuideStep.OpenBudgets) else Modifier)
+                                    .reorderable(reorder, section).semantics { stateDescription = hint },
                                 onClick = { nav.openRoute("plans/${section.key}") },
                             ) {
                                 if (settings.planningAsList) {

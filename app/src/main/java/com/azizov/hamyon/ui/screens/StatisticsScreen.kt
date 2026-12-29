@@ -1,5 +1,11 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.logic.GuidePlace
+import com.azizov.hamyon.logic.GuideStep
+import com.azizov.hamyon.ui.guide.GuideScreen
+import com.azizov.hamyon.ui.guide.guideMark
+import com.azizov.hamyon.ui.guide.guideStep
+import com.azizov.hamyon.ui.guide.statsPage
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -156,6 +162,16 @@ fun StatisticsScreen() {
         return
     }
 
+    GuideScreen(GuidePlace.Statistics)
+    // Гид листает страницы и оставляет открытой обычную.
+    val step = guideStep()
+    var guided by remember { mutableStateOf(false) }
+    LaunchedEffect(step) {
+        val shown = step?.statsPage
+        if (shown != null) vm.page = shown else if (guided) vm.page = StatsPage.Spending
+        guided = shown != null
+    }
+
     TabScreen(
         title = stringResource(R.string.tab_statistics),
         actions = {
@@ -195,7 +211,9 @@ fun StatisticsScreen() {
             // Переключатель разделов всегда на виду: обзор открывается на нынешнем месяце и увёз бы его.
             SettledChoice(
                 StatsPage.entries.map { it to stringResource(it.title) }, vm.page, { vm.page = it },
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp), label = stringResource(R.string.stats_section),
+                Modifier.guideMark(GuideStep.BalancePage, GuideStep.SpendingPage, GuideStep.FlowPage, GuideStep.ReportPage)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                label = stringResource(R.string.stats_section),
             )
             // У каждой страницы своя прокрутка: она начинается сверху.
             key(vm.page) {
@@ -212,7 +230,7 @@ fun StatisticsScreen() {
                         // В таблице обзора шапка и строки идут без зазора.
                         verticalArrangement = Arrangement.spacedBy(if (vm.page == StatsPage.Flow && table && entitled) 0.dp else 16.dp),
                     ) {
-                        if (vm.page != StatsPage.Flow) item { PeriodBar(vm.period, { vm.period = it }) }
+                        if (vm.page != StatsPage.Flow) item { PeriodBar(vm.period, { vm.period = it }, Modifier.guideMark(GuideStep.Period)) }
                         when (vm.page) {
                             StatsPage.Balance -> item { BalancePage(book, vm.period, ids) }
                             StatsPage.Spending -> item { SpendingPage(book, vm, ids, settings.spendingAsGrid) }

@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.system.rememberTurnOnReminders
 import com.azizov.hamyon.ui.components.changed
 import com.azizov.hamyon.ui.components.PillSegments
 import com.azizov.hamyon.logic.typicalSpending
@@ -439,6 +440,7 @@ fun PlannedPaymentsScreen(onBack: () -> Unit) {
 @Composable
 fun PlannedForm(id: String, onBack: () -> Unit) {
     val container = LocalContainer.current
+    val turnOnReminders = rememberTurnOnReminders()
     val book by bookState()
     val existing = remember(id) { uuid(id)?.let { u -> container.store.current.planned.firstOrNull { it.id == u } } }
     // Новое создаётся по шагам, исправление — одной формой.
@@ -500,7 +502,7 @@ fun PlannedForm(id: String, onBack: () -> Unit) {
                 if (hasEnd) DateRow(stringResource(R.string.planned_last_not_later), draft.endDate ?: Instant.now()) { draft = draft.copy(endDate = it) }
             }
             ToggleRow(stringResource(R.string.planned_auto_toggle), draft.autoConfirm, { draft = draft.copy(autoConfirm = it) })
-            ToggleRow(stringResource(R.string.planned_remind), draft.remind, { draft = draft.copy(remind = it) })
+            ToggleRow(stringResource(R.string.planned_remind), draft.remind, { draft = draft.copy(remind = it); if (it) turnOnReminders { s -> s.copy(remindPayments = true) } })
             if (draft.remind) {
                 ToggleRow(stringResource(R.string.planned_remind_before), draft.remindsDayBefore, { draft = draft.copy(remindDayBefore = it) })
                 ToggleRow(stringResource(R.string.planned_remind_day), draft.remindsOnDay, { draft = draft.copy(remindOnDay = it) })

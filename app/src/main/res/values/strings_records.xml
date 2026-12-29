@@ -15,7 +15,6 @@
     <string name="filter">Фильтр</string>
     <string name="show_whole_month">Показать весь месяц</string>
     <string name="delete_record_title">Удалить запись?</string>
-    <string name="delete_record_message">Баланс счёта пересчитается.</string>
     <string name="make_copy">Создать копию</string>
     <string name="filter_types">Тип</string>
     <string name="filter_accounts">Счета</string>

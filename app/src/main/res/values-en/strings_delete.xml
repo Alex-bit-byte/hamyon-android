@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="del_record_message">The account balance will be recalculated.</string>
+    <string name="del_goal">Savings in goal “%1$s” will be recalculated.</string>
+    <string name="del_debt">Debt “%1$s” will reopen.</string>
+    <string name="del_loan">Loan “%1$s” will be recalculated.</string>
+    <string name="del_loan_auto">It will no longer be charged automatically.</string>
+    <string name="del_budgets">Budgets that only counted this will also be deleted: %1$s.</string>
+    <string name="del_category_top">Subcategories will be deleted too. Transactions will be left without a category.</string>
+    <string name="del_category_child">Transactions will move to the parent category.</string>
+    <string name="del_label_title">Delete tag “%1$s”?</string>
+    <string name="del_label_message">It will be removed from all transactions.</string>
+    <string name="del_account_records">Its transactions will be deleted with the account: %1$d.</string>
+    <string name="del_account_also">Also deleted: %1$s.</string>
+    <string name="del_planned">scheduled payments (%1$d)</string>
+    <string name="del_debts">debts (%1$d)</string>
+    <string name="del_loans">loans (%1$d)</string>
+    <string name="del_account_transfers">Transfers to and from other accounts (%1$d) will remain there as income or expenses; those balances won’t change.</string>
+    <string name="del_account_none">This account has no transactions.</string>
+    <string name="del_backup">A backup will be saved before deleting: Settings → Data.</string>
+</resources>

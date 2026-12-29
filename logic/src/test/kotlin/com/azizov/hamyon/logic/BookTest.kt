@@ -309,4 +309,44 @@ class BookTest {
         val reached = goal.copy(saved = 1200_00)
         assertNull(monthlyNeeded(reached, date("2026-11-08")))
     }
+
+    @Test
+    fun moneyByCurrencyAddsUpToTheTotal() {
+        val s = sample()
+        var book = s.book
+        val sums = book.balancesByCurrency()
+        kotlin.test.assertEquals(listOf("TJS", "USD"), sums.map { it.currency })
+        kotlin.test.assertEquals(book.totalBalance(), sums.sumOf { book.toBase(it.amount, it.currency) })
+        // Счёт вне статистики не в итоге, значит и не здесь.
+        book = book.copy(accounts = book.accounts.map { if (it.id == s.card) it.copy(excludedFromStats = true) else it })
+        kotlin.test.assertEquals(listOf("TJS"), book.balancesByCurrency().map { it.currency })
+    }
+
+    @Test
+    fun aRecordDatedAheadWaitsForItsDay() {
+        val s = sample()
+        val before = s.book.totalBalance()
+        val tomorrow = java.time.Instant.now().endOfDay
+        val book = s.book.copy(records = listOf(
+            Record(type = RecordType.Expense, amount = 5_00, accountID = s.cash, categoryID = s.food, date = tomorrow.minusSeconds(1)),
+            Record(type = RecordType.Expense, amount = 20_00, accountID = s.cash, categoryID = s.food, date = tomorrow),
+        ))
+        // Поздний вечер — ещё сегодня; завтра ждёт.
+        kotlin.test.assertEquals(95_00L, book.balance(s.cash))
+        kotlin.test.assertEquals(before - 5_00, book.totalBalance())
+        kotlin.test.assertEquals(-20_00L, book.expected(s.cash))
+        kotlin.test.assertNull(book.expected(s.card))
+        kotlin.test.assertEquals(75_00L, book.balance(s.cash, at = tomorrow.endOfDay))
+        kotlin.test.assertEquals(book.totalBalance(), book.balanceTrend(Period(PeriodMode.Month, java.time.Instant.now())).last().balance)
+    }
+
+    @Test
+    fun categoryChartIsFreeForThisMonthOnly() {
+        val free = Entitlements(isPlus = false)
+        val month = Period(PeriodMode.Month, java.time.Instant.now())
+        kotlin.test.assertTrue(free.allowsCategoryChart(month))
+        kotlin.test.assertFalse(free.allowsCategoryChart(month.shifted(-1)))
+        kotlin.test.assertFalse(free.allowsCategoryChart(Period(PeriodMode.Year, java.time.Instant.now())))
+        kotlin.test.assertTrue(Entitlements(isPlus = true).allowsCategoryChart(month.shifted(-1)))
+    }
 }

@@ -105,7 +105,7 @@ fun OnboardingScreen() {
                 }
             }
             Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                com.azizov.hamyon.ui.components.PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base) }
+                com.azizov.hamyon.ui.components.PrimaryButton(stringResource(R.string.onb_start)) { container.store.setUp(base); container.guide.begin() }
                 TextButton(onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.onb_restore), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
                 }

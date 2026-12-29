@@ -90,15 +90,22 @@ internal val MC = MathContext(38)
 // MARK: - Основная валюта
 
 /**
- * Делает другую валюту основной. Курсы пересчитываются к ней, суммы в основной валюте (бюджеты, цели)
+ * Делает другую валюту основной. Курсы пересчитываются к ней, суммы в основной валюте (бюджеты, цели, цены покупок)
  * переводятся; записи и счета сохраняют свои валюты. Нужен курс новой основной. Null, если его нет.
  */
 fun Book.changeBaseCurrency(code: String): Book? {
     if (code == baseCurrency) return null
     val newRate = currencies.firstOrNull { it.code == code }?.rate ?: return null
     if (newRate.signum() <= 0) return null
+    return restate(code, newRate)
+}
+
+/** Переводит всю книгу в валюту `code`, единица которой стоит `newRate` нынешней основной. */
+fun Book.restate(code: String, newRate: BigDecimal): Book {
+    if (code == baseCurrency || newRate.signum() <= 0) return this
     fun restate(amount: Minor): Minor = Money.minor(Money.decimal(amount).divide(newRate, MC))
-    val newCurrencies = currencies.map {
+    val all = if (currencies.any { it.code == code }) currencies else currencies + Currency(code, newRate)
+    val newCurrencies = all.map {
         it.copy(rate = if (it.code == code) BigDecimal.ONE else it.rate.divide(newRate, MC))
     }
     val newBudgets = budgets.map { it.copy(amount = restate(it.amount)) }
@@ -110,6 +117,13 @@ fun Book.changeBaseCurrency(code: String): Book? {
             g = g.copy(deposits = restated, saved = restated.sumOf { it.amount })
         }
         g
+    }
+    val newShopping = shopping?.map { list ->
+        list.copy(
+            items = list.items.map { it.copy(price = it.price?.let(::restate)) },
+            staples = list.staples.map { it.copy(price = it.price?.let(::restate)) },
+            prices = list.prices.mapValues { restate(it.value) },
+        )
     }
     // Записи сохраняют свою ценность: их курсы пересчитываются к новой основной.
     val oldBase = baseCurrency
@@ -125,7 +139,7 @@ fun Book.changeBaseCurrency(code: String): Book? {
     }
     return copy(
         currencies = newCurrencies, budgets = newBudgets, goals = newGoals,
-        records = newRecords, baseCurrency = code,
+        records = newRecords, baseCurrency = code, shopping = newShopping,
     )
 }
 
@@ -143,15 +157,25 @@ fun Book.effect(record: Record, accountID: Id): Minor = when (record.type) {
     }
 }
 
-/** Начальный остаток плюс все записи до `date` (все записи, если null). */
-fun Book.balance(accountID: Id, at: Instant? = null): Minor {
+/**
+ * Начальный остаток плюс все записи до `date`. Если null — по конец сегодняшнего дня: запись с будущей датой
+ * меняет остаток только в свой день.
+ */
+fun Book.balance(accountID: Id, at: Instant? = null, now: Instant = Instant.now()): Minor {
     val account = account(accountID) ?: return 0
+    val limit = at ?: now.endOfDay
     var sum = account.initialBalance
     for (record in records) {
-        if (at != null && record.date >= at) continue
-        sum += effect(record, accountID)
+        if (record.date < limit) sum += effect(record, accountID)
     }
     return sum
+}
+
+/** Что изменят на счёте записи с датой позже сегодняшней; null, если их нет. */
+fun Book.expected(accountID: Id, now: Instant = Instant.now()): Minor? {
+    val end = now.endOfDay
+    val ahead = records.filter { it.date >= end && (it.accountID == accountID || it.toAccountID == accountID) }
+    return if (ahead.isEmpty()) null else ahead.sumOf { effect(it, accountID) }
 }
 
 /** Остаток счёта сразу после каждой его записи, от старых к новым, как в банковской выписке. */
@@ -173,10 +197,28 @@ fun Book.runningBalances(accountID: Id): Map<Id, Minor> {
 val Book.statsAccountIDs: Set<Id>
     get() = accounts.filter { !it.archived && !it.excludedFromStats }.map { it.id }.toSet()
 
-/** Сумма учитываемых счетов в основной валюте до `date` (сейчас, если null). */
-fun Book.totalBalance(at: Instant? = null, ids: Set<Id>? = null): Minor {
+/** Сумма учитываемых счетов в основной валюте до `date` (по конец сегодняшнего дня, если null). */
+fun Book.totalBalance(at: Instant? = null, ids: Set<Id>? = null, now: Instant = Instant.now()): Minor {
     val counted = ids ?: statsAccountIDs
-    return accounts.filter { it.id in counted }.sumOf { toBase(balance(it.id, at), it.currency) }
+    return accounts.filter { it.id in counted }.sumOf { toBase(balance(it.id, at, now), it.currency) }
+}
+
+class CurrencyAmount(val currency: String, val amount: Minor)
+
+/**
+ * Те же деньги, что в [totalBalance], без пересчёта: сумма по каждой валюте, основная первой, дальше крупные.
+ * Валюты, где пусто, пропускаются.
+ */
+fun Book.balancesByCurrency(now: Instant = Instant.now()): List<CurrencyAmount> {
+    val ids = statsAccountIDs
+    val sums = LinkedHashMap<String, Minor>()
+    for (account in accounts) if (account.id in ids) sums[account.currency] = (sums[account.currency] ?: 0) + balance(account.id, now = now)
+    return sums.filter { it.value != 0L }.map { CurrencyAmount(it.key, it.value) }
+        .sortedWith(
+            compareByDescending<CurrencyAmount> { it.currency == baseCurrency }
+                .thenByDescending { abs(toBase(it.amount, it.currency)) }
+                .thenBy { it.currency },
+        )
 }
 
 // MARK: - Фильтры
@@ -266,17 +308,18 @@ fun Book.structure(type: RecordType, range: DateRange, accounts: Set<Id>? = null
         .sortedByDescending { it.amount }
 }
 
-/** Приход и уход по отрезкам (день для недели и месяца, месяц для года и всего времени). */
+/** Приход и уход по отрезкам (день, а для длинного периода — месяц). */
 fun Book.cashFlow(period: Period, accounts: Set<Id>? = null, now: Instant = Instant.now()): List<FlowPoint> {
     val calendar = AppCalendar.current
     var range = period.range(calendar)
     if (period.mode == PeriodMode.All) {
         val first = records.minOfOrNull { it.date } ?: return emptyList()
-        range = DateRange(calendar.monthRange(first).start, now)
+        range = DateRange(first, now)
     }
-    val unit = if (period.mode == PeriodMode.Year || period.mode == PeriodMode.All) ChronoUnit.MONTHS else ChronoUnit.DAYS
+    val unit = if (period.flowsByMonth) ChronoUnit.MONTHS else ChronoUnit.DAYS
     val points = mutableListOf<FlowPoint>()
-    var cursor = range.start
+    // Целые календарные месяцы, даже если период начинается с середины.
+    var cursor = if (unit == ChronoUnit.MONTHS) calendar.monthRange(range.start).start else range.start
     val counted = statRecords(range, accounts)
     while (cursor < range.end && points.size < 400) {
         val next = calendar.plus(cursor, 1, unit)
@@ -298,9 +341,9 @@ fun Book.balanceTrend(period: Period, accounts: Set<Id>? = null, now: Instant = 
     var range = period.range(calendar)
     if (period.mode == PeriodMode.All) {
         val first = records.minOfOrNull { it.date } ?: return emptyList()
-        range = DateRange(first.startOfDay, now)
+        range = DateRange(first.startOfDay, now.endOfDay)
     }
-    val last = minOf(range.end, calendar.plus(now.startOfDay, 1, ChronoUnit.DAYS))
+    val last = minOf(range.end, now.endOfDay)
     val unit = if (range.days(calendar) > 120) ChronoUnit.WEEKS else ChronoUnit.DAYS
     val points = mutableListOf<BalancePoint>()
     var cursor = range.start
@@ -327,6 +370,8 @@ class BalanceForecast(
     val loans: Minor,
     /** Все плановые платежи до конца периода, доходы минус расходы. */
     val planned: Minor,
+    /** Уже внесённые записи с будущей датой, до конца периода, доходы минус расходы. */
+    val scheduled: Minor,
     /** Часть плановых расходов, лежащая внутри идущего бюджета (положительная сумма): бюджет её уже покрывает. */
     val plannedInBudgets: Minor,
     /** Долги, которые должен пользователь и срок которых до конца периода: ноль или меньше. */
@@ -342,9 +387,9 @@ class BalanceForecast(
     /** Плановые платежи, которые не лежат ни в одном бюджете (со знаком: расходы отрицательные). */
     val plannedOutside: Minor get() = planned + plannedInBudgets
     /** Куда идёт остаток, если обычные траты продолжатся в обычном темпе. */
-    val end: Minor get() = now + loans + planned + debts + usual
+    val end: Minor get() = now + loans + planned + scheduled + debts + usual
     /** Что остаётся на счетах, когда отложены все платежи, долги, бюджеты и траты вне бюджетов. */
-    val remainder: Minor get() = now + loans + debts + budgets + plannedOutside + uncovered
+    val remainder: Minor get() = now + loans + scheduled + debts + budgets + plannedOutside + uncovered
     /** Сколько из остатка предлагается отложить на цели. */
     val savings: Minor get() = if (remainder > 0) Math.floor(remainder.toDouble() * SAVINGS_SHARE).toLong() else 0
 
@@ -368,7 +413,8 @@ fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = In
     val ids = accounts ?: statsAccountIDs
     val calendar = AppCalendar.current
     val today = now.startOfDay
-    val rest = DateRange(maxOf(today, range.start), range.end)
+    // От сегодня, даже если период начинается позже: по пути к нему деньги тоже тратятся.
+    val rest = DateRange(today, range.end)
     // Всё, что ещё не записано и не пропущено до конца периода, просроченные платежи тоже: эти деньги ещё сдвинутся.
     val due = DateRange(Instant.MIN, range.end)
     val running = budgets.filter { now in budgetRange(it, now) }
@@ -384,6 +430,16 @@ fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = In
         ) inBudgets += value
     }
 
+    // Плановый перевод между учитываемым счётом и счётом вне статистики тоже меняет остаток.
+    for (payment in planned) {
+        if (payment.type != RecordType.Transfer) continue
+        val leaves = payment.accountID in ids
+        val arrives = payment.toAccountID?.let { it in ids } ?: false
+        if (leaves == arrives) continue
+        val value = toBase(payment.amount, currencyOf(payment.accountID)) * occurrences(payment, due).size.toLong()
+        plannedSum += if (arrives) value else -value
+    }
+
     val loansSum = -loanPayments(due, ids)
 
     // Долги, которые должен пользователь и вернуть до конца периода (просроченные тоже).
@@ -396,7 +452,7 @@ fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = In
     }
 
     val days = rest.days(calendar)
-    val budgetsLeft = budgetReserve(days, now)
+    val budgetsLeft = budgetReserve(range.end, now)
 
     val lookBack = DateRange(calendar.plus(today, -30, ChronoUnit.DAYS), today)
     val spending = statRecords(lookBack, ids).filter {
@@ -416,19 +472,22 @@ fun Book.forecast(range: DateRange, accounts: Set<Id>? = null, now: Instant = In
         usual = -(total.toDouble() / span * days.toDouble()).roundHalfAway()
         uncovered = -(outsideTotal.toDouble() / span * days.toDouble()).roundHalfAway()
     }
+    val balance = totalBalance(now.endOfDay, ids)
     return BalanceForecast(
-        now = totalBalance(now, ids), loans = loansSum, planned = plannedSum, plannedInBudgets = inBudgets,
+        now = balance, loans = loansSum, planned = plannedSum, scheduled = totalBalance(range.end, ids) - balance,
+        plannedInBudgets = inBudgets,
         debts = debtsSum, usual = usual, budgets = -(budgetsLeft + inBudgets), uncovered = uncovered, daysLeft = days,
     )
 }
 
 /**
- * Сколько ещё позволяют потратить за `daysLeft` дней бюджеты, которые идут сейчас, не считая плановых платежей
+ * Сколько ещё позволяют потратить до `end` бюджеты, которые идут сейчас, не считая плановых платежей
  * внутри них (их берут отдельно). Не меньше нуля. Бюджет целиком внутри более широкого с тем же периодом
  * пропускается: его траты уже ограничены там.
  */
-private fun Book.budgetReserve(daysLeft: Int, now: Instant): Minor {
+private fun Book.budgetReserve(end: Instant, now: Instant): Minor {
     val calendar = AppCalendar.current
+    val daysLeft = DateRange(now.startOfDay, end).days(calendar)
     val running = budgets.filter { now in budgetRange(it, now) }
     var total = 0L
     for ((index, budget) in running.withIndex()) {
@@ -441,12 +500,34 @@ private fun Book.budgetReserve(daysLeft: Int, now: Instant): Minor {
         val free = maxOf(0L, status.limit - status.spent - status.planned)
         val left = maxOf(1, DateRange(now.startOfDay, status.range.end).days(calendar))
         total += when (budget.period) {
-            BudgetPeriod.Month -> free
-            // Остаток этой недели и тот же недельный лимит на следующие недели.
-            BudgetPeriod.Week -> free + (budget.amount.toDouble() * maxOf(0, daysLeft - left).toDouble() / 7.0).roundHalfAway()
+            // Остаток этой недели или месяца и тот же лимит на следующие.
+            BudgetPeriod.Week, BudgetPeriod.Month -> free + laterReserve(budget, status.range.end, end)
             // Равномерно на то, что осталось от бюджета.
             BudgetPeriod.Year, BudgetPeriod.Once -> (free.toDouble() * minOf(1.0, daysLeft.toDouble() / left.toDouble())).roundHalfAway()
         }
+    }
+    return total
+}
+
+/** Лимиты следующих периодов повторяющегося бюджета, последний по доле дней, каждый без плановых платежей внутри. */
+private fun Book.laterReserve(budget: Budget, start: Instant, end: Instant): Minor {
+    if (start >= end) return 0
+    val rest = DateRange(start, end)
+    val due = planned
+        .filter { matches(budget, it.type, it.accountID, it.categoryID, it.labelIDs) }
+        .flatMap { payment ->
+            val value = toBase(payment.amount, currencyOf(payment.accountID))
+            occurrences(payment, rest).map { it to value }
+        }
+    var total = 0L
+    var cursor = start
+    while (cursor < end) {
+        val whole = budgetRange(budget, cursor)
+        if (whole.end <= cursor) break
+        val part = DateRange(cursor, minOf(whole.end, end))
+        val limit = (budget.amount.toDouble() * part.days() / maxOf(1, whole.days())).roundHalfAway()
+        total += maxOf(0L, limit - due.sumOf { if (it.first in part) it.second else 0L })
+        cursor = whole.end
     }
     return total
 }
@@ -716,7 +797,7 @@ fun Book.recordGoalMoney(moved: Minor, goal: Goal, accountID: Id?, now: Instant)
     val record = Record(
         type = if (moved > 0) RecordType.Expense else RecordType.Income, amount = amount, accountID = accountID,
         categoryID = categoryID, date = now,
-        note = (if (moved > 0) "В цель: " else "Из цели: ") + goal.name, goalID = goal.id,
+        note = Language.tr(if (moved > 0) "В цель: %s" else "Из цели: %s").format(goal.name), goalID = goal.id,
     )
     return book.copy(records = book.records + record)
 }
@@ -745,10 +826,15 @@ fun repaymentType(direction: DebtDirection): RecordType =
 fun Book.repayments(debt: Debt): List<Record> =
     records.filter { it.debtID == debt.id && it.type == repaymentType(debt.direction) }.sortedByDescending { it.date }
 
-/** Сколько вернулось, в валюте долга: возврат через счёт в другой валюте пересчитывается. */
+/**
+ * Сколько вернулось, в валюте долга: возврат через счёт в другой валюте пересчитывается по курсу, сохранённому
+ * в записи, чтобы новый курс не менял долг в основной валюте.
+ */
 fun Book.repaid(debt: Debt): Minor {
     val target = currencyOf(debt.accountID)
-    return repayments(debt).sumOf { convert(it.amount, currencyOf(it.accountID), target) }
+    return repayments(debt).sumOf {
+        if (currencyOf(it.accountID) == target) it.amount else convert(inBase(it), baseCurrency, target)
+    }
 }
 
 fun Book.remaining(debt: Debt): Minor = maxOf(0L, debt.amount - repaid(debt))

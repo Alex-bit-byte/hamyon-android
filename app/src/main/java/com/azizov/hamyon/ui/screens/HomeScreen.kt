@@ -1,117 +1,113 @@
 package com.azizov.hamyon.ui.screens
 
-import com.azizov.hamyon.ui.components.percentText
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.asPaddingValues
-import com.azizov.hamyon.ui.components.reorderable
-import com.azizov.hamyon.ui.components.rememberReorderState
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.azizov.hamyon.ui.components.ActionButton
-import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material.icons.Icons
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import com.azizov.hamyon.ui.format.Glyphs
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.azizov.hamyon.ui.components.PullToAdd
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azizov.hamyon.R
-import com.azizov.hamyon.logic.AppCalendar
 import com.azizov.hamyon.logic.Book
 import com.azizov.hamyon.logic.DashboardWidget
+import com.azizov.hamyon.logic.GoalState
 import com.azizov.hamyon.logic.Period
 import com.azizov.hamyon.logic.PeriodMode
-import com.azizov.hamyon.logic.PlusFeature
 import com.azizov.hamyon.logic.RecordType
-import com.azizov.hamyon.logic.balance
-import com.azizov.hamyon.logic.balanceTrend
-import com.azizov.hamyon.logic.budgetCategories
-import com.azizov.hamyon.logic.forecast
+import com.azizov.hamyon.logic.home
 import com.azizov.hamyon.logic.nextDate
-import com.azizov.hamyon.logic.sortedAccounts
 import com.azizov.hamyon.logic.status
 import com.azizov.hamyon.logic.structure
 import com.azizov.hamyon.logic.total
 import com.azizov.hamyon.logic.totalBalance
-import com.azizov.hamyon.logic.GoalState
+import com.azizov.hamyon.logic.AppCalendar
 import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
 import com.azizov.hamyon.ui.bookState
-import com.azizov.hamyon.ui.components.AccountTile
-import com.azizov.hamyon.ui.components.BalanceChart
+import com.azizov.hamyon.ui.components.ActionButton
 import com.azizov.hamyon.ui.components.BudgetSummary
 import com.azizov.hamyon.ui.components.Card
-import com.azizov.hamyon.ui.components.ChangeBadge
 import com.azizov.hamyon.ui.components.EmptyHint
 import com.azizov.hamyon.ui.components.GoalSummary
-import com.azizov.hamyon.ui.components.HeroAmount
 import com.azizov.hamyon.ui.components.IconBadge
+import com.azizov.hamyon.ui.components.LocalBarInset
 import com.azizov.hamyon.ui.components.MoneyText
 import com.azizov.hamyon.ui.components.PlannedRow
 import com.azizov.hamyon.ui.components.ProgressBar
+import com.azizov.hamyon.ui.components.PullToAdd
 import com.azizov.hamyon.ui.components.RecordRow
 import com.azizov.hamyon.ui.components.SpendingRing
-import com.azizov.hamyon.ui.components.TabScreen
+import com.azizov.hamyon.ui.components.SplitAmount
+import com.azizov.hamyon.ui.components.percentText
+import com.azizov.hamyon.ui.format.Glyphs
+import com.azizov.hamyon.ui.format.IconCatalog
 import com.azizov.hamyon.ui.format.LocalMoneyFormat
+import com.azizov.hamyon.ui.format.todayCaption
 import com.azizov.hamyon.ui.settingsState
 import com.azizov.hamyon.ui.theme.HamyonTheme
-import com.azizov.hamyon.ui.theme.tagColor
-import kotlin.math.roundToInt
 import com.azizov.hamyon.ui.theme.HamyonType
-import com.azizov.hamyon.ui.theme.HamyonShape
+import com.azizov.hamyon.ui.theme.tagColor
 
 @Composable
 fun widgetTitle(widget: DashboardWidget): String = stringResource(
@@ -132,157 +128,299 @@ fun widgetIcon(widget: DashboardWidget): String = when (widget) {
     DashboardWidget.LastRecords -> "list.bullet"
     DashboardWidget.Spending -> "chart.pie"
     DashboardWidget.CashFlow -> "chart.bar"
-    DashboardWidget.Planned -> "calendar"
+    DashboardWidget.Planned -> "calendar.badge.clock"
     DashboardWidget.Budgets -> "gauge"
     DashboardWidget.Goals -> "flag"
     DashboardWidget.Frequent -> "bolt.fill"
 }
 
-/** Главная: общий итог, счета плитками, затем выбранные карточки. */
+/** Высота строки с датой и кнопками. */
+private val HeaderHeight = 64.dp
+/** Сколько прокрутить, чтобы цветная плашка растаяла. */
+private val PanelFade = 90.dp
+
+/** Меньше, когда не помещается по ширине (`minimumScaleFactor` на iPhone). */
+internal fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    val scale = if (constraints.hasBoundedWidth && placeable.width > constraints.maxWidth) constraints.maxWidth.toFloat() / placeable.width else 1f
+    val width = (placeable.width * scale).toInt().coerceAtLeast(constraints.minWidth)
+    layout(width, (placeable.height * scale).toInt()) {
+        placeable.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
+    }
+}
+
+/** Где что стоит в покое: по этому «летящая» сумма находит дорогу в верхнюю строку. */
+private class HeroGeometry {
+    var amount by mutableStateOf(Rect.Zero)
+    var date by mutableStateOf(Rect.Zero)
+    var buttons by mutableIntStateOf(0)
+    var height by mutableIntStateOf(0)
+}
+
+/** Прокручено в пикселях. Читать только при отрисовке: иначе главная пересчитывается на каждом кадре. */
+private fun LazyListState.heroScroll(): Float {
+    val items = layoutInfo.visibleItemsInfo
+    val hero = items.firstOrNull { it.key == "hero" }
+    return when {
+        hero != null -> (-hero.offset).toFloat().coerceAtLeast(0f)
+        items.isEmpty() -> 0f
+        else -> 10_000f
+    }
+}
+
+/** Главная: общий итог, карусель графиков, счета, затем выбранные блоки. */
 @Composable
 fun HomeScreen(onOpenAccount: (String) -> Unit, onAddAccount: () -> Unit, onCustomize: () -> Unit, onTab: (String) -> Unit) {
     val book by bookState()
     val settings by settingsState()
     val nav = LocalNavigator.current
     val container = LocalContainer.current
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    val statusBar = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    // Зелёный фон — один слой за шапкой и балансом: уезжает вместе с балансом и тает, как пейзаж в 3.0.
-    val header = statusBar + com.azizov.hamyon.ui.components.HeroHeaderHeight
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val fade = with(density) { 90.dp.toPx() }
-    var heroHeight by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    // Сдвиг баланса от прокрутки: 0 или меньше.
-    fun shift(): Float {
-        val items = list.layoutInfo.visibleItemsInfo
-        val hero = items.firstOrNull { it.key == "hero" }
-        return when {
-            hero != null -> hero.offset.toFloat().coerceAtMost(0f)
-            items.isEmpty() -> 0f
-            else -> -10_000f
-        }
+    val density = LocalDensity.current
+    val list = rememberLazyListState()
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val header = statusBar + HeaderHeight
+    val headerPx = with(density) { header.toPx() }
+    val fade = with(density) { PanelFade.toPx() }
+    val geometry = remember { HeroGeometry() }
+    /** Насколько экран оттянут вниз. */
+    val pull = remember { mutableFloatStateOf(0f) }
+    val visibility = remember(list, fade) { { (1f - list.heroScroll() / fade).coerceIn(0f, 1f) } }
+    val underPanel by remember(list, fade) { derivedStateOf { visibility() > 0.5f } }
+    LightStatusBarIcons(underPanel)
+
+    // Окна «Частых трат» живут здесь, как на iPhone.
+    var choosing by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val total = book.totalBalance()
+    val amountText = LocalMoneyFormat.current.money(total, book.baseCurrency)
+    val bottomInset = LocalBarInset.current
+    val widgets = remember(book.widgets, settings.frequentPlace) {
+        DashboardWidget.home(book.widgets, settings.frequentPlace).filter { it != DashboardWidget.BalanceTrend }
     }
-    fun visibility(): Float = (1f + shift() / fade).coerceIn(0f, 1f)
-    val faded by remember(list, fade) { androidx.compose.runtime.derivedStateOf { 1f - visibility() } }
-    LightStatusBarIcons(faded < 0.5f)
+
     Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxWidth().height(header + with(density) { heroHeight.toDp() })
-                .graphicsLayer { translationY = shift(); alpha = visibility() }
-                .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                .background(com.azizov.hamyon.ui.components.heroBrush()),
-        )
-        // Список начинается под шапкой и обрезается по её нижнему краю.
-        PullToAdd(Modifier.fillMaxSize().padding(top = header), onAdd = { nav.openRecord(null, "expense", null) }) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp + com.azizov.hamyon.ui.components.LocalBarInset.current),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item(key = "hero") {
-                // Шире списка на его боковые отступы: до краёв экрана.
-                com.azizov.hamyon.ui.components.HeroCard(
-                    stringResource(R.string.total_balance), book.totalBalance(), book.baseCurrency, flush = true,
-                    modifier = Modifier.layout { measurable, constraints ->
-                        val side = 16.dp.roundToPx()
-                        val width = constraints.maxWidth + side * 2
-                        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                        layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+        HeroPanel(headerPx, geometry, { list.heroScroll() }, { pull.floatValue }, visibility)
+        // Список начинается под строкой с датой и обрезается по её нижнему краю.
+        PullToAdd(Modifier.fillMaxSize().padding(top = header), pullState = pull, onAdd = { nav.openRecord(null, "expense", null) }) {
+            LazyColumn(
+                Modifier.fillMaxSize().graphicsLayer { translationY = pull.floatValue },
+                state = list,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 70.dp + bottomInset),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item(key = "hero", contentType = "hero") {
+                    Hero(amountText, geometry, headerPx, visibility)
+                }
+                item(key = "top", contentType = "top") {
+                    // Одним пунктом: пустой баннер и убранная карусель не добавляют отступов.
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        BankProblemBanner(onFix = { nav.openRoute("settings/bank") })
+                        if (DashboardWidget.BalanceTrend in book.widgets) HomeCarousel(book, onTab)
+                        HomeAccounts(book, onOpenAccount, onAddAccount)
                     }
-                        .onSizeChanged { heroHeight = it.height }
-                        // Белый текст гаснет вместе с фоном.
-                        .graphicsLayer { alpha = visibility() },
+                }
+                items(widgets, key = { it.name }, contentType = { it.name }) { widget ->
+                    WidgetCard(widget, book, onTab, onChoose = { choosing = it })
+                }
+                item(key = "customize", contentType = "customize") { CustomizeButton(onCustomize) }
+            }
+        }
+        // Край под строкой даты: список уходит под него мягко, когда плашка уже растаяла.
+        Box(
+            Modifier.padding(top = header).fillMaxWidth().height(10.dp)
+                .graphicsLayer { alpha = 1f - visibility() }
+                .background(Brush.verticalGradient(listOf(HamyonTheme.colors.top, HamyonTheme.colors.top.copy(alpha = 0f)))),
+        )
+        HomeHeader(geometry, underPanel, visibility)
+        FlyingAmount(amountText, geometry, { list.heroScroll() }, { pull.floatValue }, visibility)
+        FrequentUndoBar(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 10.dp))
+    }
+    FrequentAmountSheet(book, choosing, onDismiss = { choosing = null })
+}
+
+/** Цветная плашка за строкой даты и суммой: растягивается, когда экран тянут вниз, и тает при прокрутке. */
+@Composable
+private fun HeroPanel(headerPx: Float, geometry: HeroGeometry, scrolled: () -> Float, pull: () -> Float, visibility: () -> Float) {
+    val c = HamyonTheme.colors
+    Box(
+        Modifier.fillMaxSize().graphicsLayer { alpha = visibility() }.drawBehind {
+            val height = headerPx + geometry.height + pull()
+            val top = -scrolled().coerceAtMost(height)
+            val radius = CornerRadius(30.dp.toPx())
+            fun plate(grow: Float, down: Float) = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        Rect(-grow, top - grow, size.width + grow, top + height + grow + down),
+                        bottomLeft = radius, bottomRight = radius,
+                    ),
                 )
             }
-            item {
-                // Баннер и счета одним пунктом: пустой баннер не добавляет отступа.
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    BankProblemBanner(onFix = { nav.openRoute("settings/bank") })
-                    if (DashboardWidget.BalanceTrend in book.widgets) {
-                        MonthTrend(book) { StatsNav.requested = StatsPage.Balance; onTab("statistics") }
-                    }
-                    ForecastStrip(book)
-                    AccountsGrid(book, onOpenAccount, onAddAccount)
-                }
-            }
-            // График динамики уже наверху, второй карточкой его не повторяем.
-            items(book.widgets.filter { it != DashboardWidget.BalanceTrend }) { widget -> WidgetCard(widget, book, onTab) }
-            item {
-                Card(Modifier.fillMaxWidth(), onClick = onCustomize, padding = PaddingValues(14.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Glyphs.Slider, contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(20.dp))
-                        Text(
-                            "  " + stringResource(R.string.customize_home),
-                            color = HamyonTheme.colors.accent, fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-        }
-        }
-        com.azizov.hamyon.ui.components.HeroHeader(com.azizov.hamyon.ui.format.todayCaption(), faded) {
-            ActionButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
-                Icon(if (settings.hideAmounts) Glyphs.EyeSlash else Glyphs.Eye, contentDescription = stringResource(if (settings.hideAmounts) R.string.show_amounts else R.string.hide_amounts))
-            }
-            ActionButton(onClick = { nav.openRoute("notifications") }) { Icon(Glyphs.Bell, contentDescription = stringResource(R.string.notifications)) }
-            ActionButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
-        }
-    }
+            // Белая плашка почти цвета экрана: край ей даёт мягкая тень.
+            if (!c.heroColored && !c.dark) for (step in 1..4) drawPath(plate(step.dp.toPx(), 3.dp.toPx()), Color.Black.copy(alpha = 0.012f))
+            drawPath(plate(0f, 0f), Brush.horizontalGradient(0f to c.hero[0], 0.55f to c.hero[1], 1f to c.hero[2]))
+        },
+    )
 }
 
-/** Изменение с начала месяца и линия месяца с прогнозом. Касание открывает статистику. */
+/** «Общий баланс» и место крупной суммы; саму сумму рисует [FlyingAmount], чтобы она могла уехать в верхнюю строку. */
 @Composable
-private fun MonthTrend(book: Book, onOpen: () -> Unit) {
+private fun Hero(amount: String, geometry: HeroGeometry, headerPx: Float, visibility: () -> Float) {
     val c = HamyonTheme.colors
-    val calendar = AppCalendar.current
-    val month = remember { Period(PeriodMode.Month, java.time.Instant.now()) }
-    val range = month.range(calendar)
-    val points = remember(book) { book.balanceTrend(month) }
-    val forecast = remember(book) { book.forecast(range) }
-    val change = com.azizov.hamyon.logic.changeAgainst(book.totalBalance(), book.totalBalance(range.start))?.takeIf { !it.isNaN() && !it.isInfinite() }
-    Column(Modifier.clickable(onClickLabel = stringResource(R.string.widget_balance_trend), onClick = onOpen)) {
-        if (change != null) {
-            val up = change >= 0
-            val value = String.format(com.azizov.hamyon.system.AppLocale.locale, "%.1f", kotlin.math.abs(change)).replace(",0", "")
-            val tint = if (up) c.income else c.expense
-            Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Icon(if (up) Glyphs.ArrowUp else Glyphs.ArrowDown, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-                Text(stringResource(R.string.change_since_month_start, value), color = tint, fontSize = HamyonType.Label, fontWeight = FontWeight.Bold)
-            }
-        }
-        com.azizov.hamyon.ui.components.Trajectory(points, range, forecast?.end, stringResource(R.string.balance_chart), Modifier.padding(top = 8.dp))
+    val side = with(LocalDensity.current) { 22.dp.toPx() }
+    var whole by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    Column(
+        Modifier.fillMaxWidth()
+            .onSizeChanged { geometry.height = it.height }
+            .onGloballyPositioned { whole = it }
+            .graphicsLayer { alpha = visibility() }
+            .padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 24.dp),
+    ) {
+        Text(stringResource(R.string.total_balance), fontSize = HamyonType.Label, color = c.heroInk.copy(alpha = 0.82f))
+        Box(
+            Modifier
+                .onGloballyPositioned { coordinates ->
+                    val base = whole?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+                    // Положение внутри плашки от прокрутки не зависит.
+                    val local = coordinates.positionInRoot() - base.positionInRoot()
+                    geometry.amount = Rect(
+                        Offset(side + local.x, headerPx + local.y),
+                        Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()),
+                    )
+                }
+                .shrinkToFit()
+                .alpha(0f),
+        ) { SplitAmount(amount, 52.sp, c.heroInk, c.heroInk) }
     }
 }
 
-/** Прогноз под балансом: остаток к концу месяца и сколько можно отложить. Без прогноза полосы нет. */
+/** Сумма по дороге наверх: едет со списком, уменьшаясь, и остаётся между датой и кнопками. */
 @Composable
-private fun ForecastStrip(book: Book) {
+private fun FlyingAmount(amount: String, geometry: HeroGeometry, scrolled: () -> Float, pull: () -> Float, visibility: () -> Float) {
     val c = HamyonTheme.colors
-    val calendar = AppCalendar.current
-    val hidden = LocalMoneyFormat.current.hidden
-    val range = remember { Period(PeriodMode.Month, java.time.Instant.now()).range(calendar) }
-    val forecast = remember(book) { book.forecast(range) } ?: return
-    // Без копеек: это оценка.
-    val whole = remember(hidden) { com.azizov.hamyon.ui.format.MoneyFormat(showDecimals = false, hidden = hidden) }
-    Column {
-        androidx.compose.material3.HorizontalDivider(color = c.stroke)
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            ForecastCell(stringResource(R.string.hero_end_of_month), "≈ " + whole.plain(forecast.end), if (forecast.end < 0) c.expense else MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
-            if (forecast.daysLeft > 0 && forecast.savings > 0) {
-                androidx.compose.material3.VerticalDivider(color = c.stroke)
-                ForecastCell(stringResource(R.string.hero_can_save), "≈ " + whole.plain(forecast.savings), c.accent, Modifier.weight(1f).padding(start = 18.dp))
+    val ink = MaterialTheme.colorScheme.onSurface
+    val density = LocalDensity.current
+    var width by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize().onSizeChanged { width = it.width }.clearAndSetSemantics {}) {
+        val rest = geometry.amount
+        if (rest.width <= 0f || geometry.date.width <= 0f) return@Box
+        Box(
+            Modifier
+                .layout { measurable, _ ->
+                    val placeable = measurable.measure(Constraints())
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }
+                .graphicsLayer {
+                    val date = geometry.date
+                    // Свободное место между датой и кнопками.
+                    val gap = with(density) { 8.dp.toPx() }
+                    val left = date.right + gap
+                    val right = width - geometry.buttons - with(density) { 16.dp.toPx() } - gap
+                    val scroll = scrolled()
+                    val way = (rest.center.y - date.center.y).coerceAtLeast(1f)
+                    val part = (scroll / way).coerceIn(0f, 1f)
+                    val scale = 1f + (minOf(0.4f, (right - left).coerceAtLeast(0f) / rest.width) - 1f) * part
+                    val x = rest.center.x + ((left + right) / 2 - rest.center.x) * part
+                    val y = maxOf(date.center.y, rest.center.y - scroll + pull())
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = x - size.width / 2
+                    translationY = y - size.height / 2
+                },
+        ) {
+            // Цвет плашки, а когда она растаяла — обычный: две копии перетекают друг в друга без перерисовки.
+            val box = with(density) { Modifier.width(rest.width.toDp()) }
+            Box(box.graphicsLayer { alpha = 1f - visibility() }) {
+                Box(Modifier.shrinkToFit()) { SplitAmount(amount, 52.sp, ink, ink.copy(alpha = 0.75f)) }
+            }
+            Box(box.graphicsLayer { alpha = visibility() }) {
+                Box(Modifier.shrinkToFit()) { SplitAmount(amount, 52.sp, c.heroInk, c.heroInk.copy(alpha = 0.75f)) }
             }
         }
-        androidx.compose.material3.HorizontalDivider(color = c.stroke)
+    }
+}
+
+/** Дата и капсула с тремя кнопками. Над плашкой — её цвета, дальше обычные. */
+@Composable
+private fun HomeHeader(geometry: HeroGeometry, underPanel: Boolean, visibility: () -> Float) {
+    val book by bookState()
+    val settings by settingsState()
+    val nav = LocalNavigator.current
+    val container = LocalContainer.current
+    val c = HamyonTheme.colors
+    val ink = MaterialTheme.colorScheme.onSurface
+    val buttonInk = if (underPanel) c.heroInk else ink
+    val today = remember { todayCaption() }
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // Что пришло и ещё не убрано — точка на колокольчике.
+    var soon by remember { mutableStateOf(false) }
+    LaunchedEffect(book, settings.remindPayments, settings.remindDebts, settings.remindLoans) {
+        container.inbox.sync(book, java.time.Instant.now(), settings.remindPayments, settings.remindDebts, settings.remindLoans)
+        soon = container.inbox.list.isNotEmpty() || container.suggestions.list.isNotEmpty()
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(top = statusBar).height(HeaderHeight).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.onGloballyPositioned {
+                geometry.date = Rect(it.positionInRoot(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
+            },
+        ) {
+            Text(today, Modifier.graphicsLayer { alpha = 1f - visibility() }, fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1)
+            Text(
+                today, Modifier.graphicsLayer { alpha = visibility() }.clearAndSetSemantics {},
+                fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold, color = c.heroInk, maxLines = 1,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Row(
+            Modifier
+                .onSizeChanged { geometry.buttons = it.width }
+                .drawBehind {
+                    val v = visibility()
+                    val radius = CornerRadius(size.height / 2)
+                    drawRoundRect(lerp(c.card, c.heroInk.copy(alpha = 0.16f), v), cornerRadius = radius)
+                    drawRoundRect(lerp(c.stroke, c.heroInk.copy(alpha = 0.22f), v), cornerRadius = radius, style = Stroke(1.dp.toPx()))
+                }
+                .padding(horizontal = 4.dp),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides buttonInk) {
+                ActionButton(onClick = { container.settings.update { it.copy(hideAmounts = !it.hideAmounts) } }) {
+                    Icon(
+                        if (settings.hideAmounts) Glyphs.EyeSlash else Glyphs.Eye,
+                        contentDescription = stringResource(if (settings.hideAmounts) R.string.show_amounts else R.string.hide_amounts),
+                    )
+                }
+                ActionButton(onClick = { nav.openRoute("notifications") }) {
+                    Box {
+                        Icon(Glyphs.Bell, contentDescription = stringResource(R.string.notifications))
+                        if (soon) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(Color.Red, androidx.compose.foundation.shape.CircleShape))
+                    }
+                }
+                ActionButton(onClick = { nav.openRoute("settings") }) { Icon(Glyphs.Gear, contentDescription = stringResource(R.string.settings)) }
+            }
+        }
     }
 }
 
 @Composable
-private fun ForecastCell(title: String, value: String, tint: androidx.compose.ui.graphics.Color, modifier: Modifier) {
-    Column(modifier.padding(vertical = 12.dp, horizontal = 4.dp)) {
-        Text(title, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.mute)
-        Text(value, fontSize = HamyonType.Title, fontWeight = FontWeight.ExtraBold, color = tint, maxLines = 1)
+private fun CustomizeButton(onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Row(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                drawRoundRect(c.card, cornerRadius = CornerRadius(16.dp.toPx()))
+                drawRoundRect(c.stroke, cornerRadius = CornerRadius(16.dp.toPx()), style = Stroke(1.dp.toPx()))
+            }
+            .clip(shape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Tune, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.customize_home), Modifier.padding(start = 6.dp), color = c.accent)
     }
 }
 
@@ -298,210 +436,134 @@ private fun LightStatusBarIcons(light: Boolean) {
     }
 }
 
-@Composable
-private fun AccountsGrid(book: Book, onOpen: (String) -> Unit, onAdd: () -> Unit) {
-    val c = HamyonTheme.colors
-    val accounts = book.sortedAccounts()
-    val byId = accounts.associateBy { it.id }
-    // Удержать плитку и перетащить — поменять счета местами; порядок тот же, что в «Настройки → Счета».
-    val container = LocalContainer.current
-    val reorder = rememberReorderState(accounts.map { it.id }) { container.store.moveAccounts(it) }
-    val haptic = LocalHapticFeedback.current
-    LaunchedEffect(reorder.dragged) { if (reorder.dragged != null) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-    // Столько колонок, сколько влезает плиток шириной от 150; на широких экранах (от 600 dp) от 190, чтобы имя
-    // счёта не обрезалось рядом со свободным местом (как `tileMinimum` на iPhone).
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val minimum = if (maxWidth.value > 600f) 190f else 150f
-    val columns = maxOf(1, ((maxWidth.value + 12f) / (minimum + 12f)).toInt())
-    Layout(
-        content = {
-            reorder.items.forEach { id ->
-                val account = byId[id] ?: return@forEach
-                key(id) {
-                    AccountTile(account, book.balance(id), Modifier.reorderable(reorder, id)) {
-                        // Отпускание после перетаскивания не должно открывать счёт.
-                        if (reorder.dragged == null) onOpen(id.toString())
-                    }
-                }
-            }
-            // Последней идёт «+ Счёт».
-            // Высоту берёт у невидимой копии обычной плитки, чтобы «+ Счёт» был вровень с остальными.
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(HamyonShape.M)
-                    // Пунктир, а не яркая рамка: это кнопка добавления, а не выбранный счёт.
-                    .drawBehind {
-                        val line = 1.5.dp.toPx()
-                        drawRoundRect(
-                            c.mute.copy(alpha = 0.55f), topLeft = Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
-                            cornerRadius = CornerRadius(20.dp.toPx() - line / 2),
-                            style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))),
-                        )
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (accounts.isNotEmpty()) {
-                    Box(Modifier.alpha(0f).clearAndSetSemantics {}) { AccountTile(accounts.first(), 0L, Modifier.fillMaxWidth()) {} }
-                } else {
-                    Spacer(Modifier.heightIn(min = 90.dp))
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(22.dp))
-                    Text(stringResource(R.string.account), color = c.accent, fontWeight = FontWeight.SemiBold)
-                }
-                // Нажатие ловит слой сверху: иначе его забирает невидимая копия плитки.
-                val addLabel = stringResource(R.string.add_account)
-                Box(Modifier.matchParentSize().clickable(onClick = onAdd).semantics { contentDescription = addLabel })
-            }
-        },
-    ) { measurables, constraints ->
-        val gap = 10.dp.roundToPx()
-        val cell = (constraints.maxWidth - gap * (columns - 1)) / columns
-        val rows = measurables.map { it.measure(Constraints.fixedWidth(cell)) }.chunked(columns)
-        val heights = rows.map { row -> row.maxOf { it.height } }
-        layout(constraints.maxWidth, heights.sum() + gap * (rows.size - 1)) {
-            var y = 0
-            rows.forEachIndexed { index, row ->
-                row.forEachIndexed { column, tile -> tile.placeRelative(column * (cell + gap), y) }
-                y += heights[index] + gap
-            }
-        }
-    }
-    }
-}
+// MARK: Блоки главной
 
-/** Одна карточка главной. */
+/** Один блок главной. */
 @Composable
-private fun WidgetCard(widget: DashboardWidget, book: Book, onTab: (String) -> Unit) {
+private fun WidgetCard(widget: DashboardWidget, book: Book, onTab: (String) -> Unit, onChoose: (String) -> Unit) {
     val nav = LocalNavigator.current
+    val c = HamyonTheme.colors
     val month = remember { Period(PeriodMode.Month, java.time.Instant.now()) }
-    val target = when (widget) {
-        DashboardWidget.LastRecords -> "records"
-        DashboardWidget.BalanceTrend, DashboardWidget.Spending, DashboardWidget.CashFlow -> "statistics"
-        else -> "plans"
+    val open: (() -> Unit)? = when (widget) {
+        DashboardWidget.LastRecords -> ({ onTab("records") })
+        DashboardWidget.BalanceTrend -> ({ StatsNav.requested = StatsPage.Balance; onTab("statistics") })
+        DashboardWidget.Spending -> ({ StatsNav.requested = StatsPage.Spending; onTab("statistics") })
+        DashboardWidget.CashFlow -> ({ onTab("statistics") })
+        DashboardWidget.Planned -> ({ nav.openRoute("plans/planned") })
+        DashboardWidget.Budgets -> ({ nav.openRoute("plans/budgets") })
+        DashboardWidget.Goals -> ({ nav.openRoute("plans/goals") })
+        DashboardWidget.Frequent -> null
     }
     Card(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(widgetTitle(widget), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = {
-                when (widget) {
-                    DashboardWidget.Planned -> nav.openRoute("plans/planned")
-                    DashboardWidget.Budgets -> nav.openRoute("plans/budgets")
-                    DashboardWidget.Goals -> nav.openRoute("plans/goals")
-                    DashboardWidget.BalanceTrend -> { StatsNav.requested = StatsPage.Balance; onTab(target) }
-                    DashboardWidget.Spending -> { StatsNav.requested = StatsPage.Spending; onTab(target) }
-                    else -> onTab(target)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(IconCatalog.vector(widgetIcon(widget)), contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(widgetTitle(widget), Modifier.weight(1f), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold)
+                if (open != null) {
+                    Text(
+                        stringResource(R.string.all), Modifier.clickable(onClick = open),
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = c.accent,
+                    )
                 }
-            }) { Text(stringResource(R.string.all)) }
-        }
-        when (widget) {
-            DashboardWidget.BalanceTrend -> BalanceTrendWidget(book, month)
-            DashboardWidget.LastRecords -> LastRecordsWidget(book)
-            DashboardWidget.Spending -> SpendingWidget(book, month)
-            DashboardWidget.CashFlow -> CashFlowWidget(book, month)
-            DashboardWidget.Planned -> PlannedWidget(book)
-            DashboardWidget.Budgets -> BudgetsWidget(book)
-            DashboardWidget.Goals -> GoalsWidget(book)
-            // Плитки добавляются вместе с блоком «Частые траты».
-            DashboardWidget.Frequent -> Unit
-        }
-    }
-}
-
-@Composable
-private fun BalanceTrendWidget(book: Book, month: Period) {
-    val calendar = AppCalendar.current
-    val range = month.range(calendar)
-    val points = remember(book) { book.balanceTrend(month) }
-    val previous = book.totalBalance(range.start)
-    val now = book.totalBalance()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
-                com.azizov.hamyon.ui.components.SplitAmount(
-                    com.azizov.hamyon.ui.format.LocalMoneyFormat.current.money(now, book.baseCurrency), 30.sp,
-                    if (now < 0) HamyonTheme.colors.expense else MaterialTheme.colorScheme.onSurface,
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-            ChangeBadge(now, previous)
+            when (widget) {
+                // Динамика баланса — карусель вверху, отдельного блока у неё нет.
+                DashboardWidget.BalanceTrend -> Unit
+                DashboardWidget.LastRecords -> LastRecordsWidget(book)
+                DashboardWidget.Spending -> SpendingWidget(book, month)
+                DashboardWidget.CashFlow -> CashFlowWidget(book, month)
+                DashboardWidget.Planned -> PlannedWidget(book)
+                DashboardWidget.Budgets -> BudgetsWidget(book)
+                DashboardWidget.Goals -> GoalsWidget(book)
+                DashboardWidget.Frequent -> FrequentTiles(book, onChoose)
+            }
         }
-        Text(stringResource(R.string.since_month_start), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BalanceChart(points, stringResource(R.string.balance_chart))
     }
 }
 
 @Composable
 private fun LastRecordsWidget(book: Book) {
     val nav = LocalNavigator.current
-    val records = book.records.sortedByDescending { it.date }.take(5)
+    val records = remember(book) { book.records.sortedByDescending { it.date }.take(5) }
     if (records.isEmpty()) {
         EmptyHint(stringResource(R.string.empty_records_title), stringResource(R.string.empty_records_message), "square.and.pencil")
     } else {
-        Column {
-            records.forEach { record -> RecordRow(record, book) { nav.openRecord(record.id.toString(), null, null) } }
-        }
+        Column { records.forEach { record -> RecordRow(record, book) { nav.openRecord(record.id.toString(), null, null) } } }
     }
 }
 
+/** Кольцо с крупнейшими категориями: рядом, когда широко, иначе под кольцом (`SpendingDonut`). */
 @Composable
-fun SpendingWidget(book: Book, period: Period, limit: Int = 5) {
-    val calendar = AppCalendar.current
-    val shares = remember(book, period) { book.structure(RecordType.Expense, period.range(calendar)) }
-    val fmt = LocalMoneyFormat.current
+private fun SpendingWidget(book: Book, period: Period, limit: Int = 5) {
+    val shares = remember(book, period) { book.structure(RecordType.Expense, period.range(AppCalendar.current)) }
     if (shares.isEmpty()) {
         EmptyHint(stringResource(R.string.empty_spending_title), stringResource(R.string.empty_spending_message), "chart.pie")
         return
     }
+    val fmt = LocalMoneyFormat.current
     val total = shares.sumOf { it.amount }
-    val shown = shares.take(limit)
     val rest = shares.drop(limit).sumOf { it.amount }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        SpendingRing(shares, total, book.baseCurrency, stringResource(R.string.total_word), stringResource(R.string.spending_structure), size = 150.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            shown.forEach { share ->
+    val legend: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            shares.take(limit).forEach { share ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconBadge(share.category?.icon ?: "questionmark", share.category?.let { tagColor(it.color) } ?: androidx.compose.ui.graphics.Color.Gray, 24.dp)
-                    Text(share.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), maxLines = 1, fontSize = HamyonType.Label, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text(percentText(share.share), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconBadge(share.category?.icon ?: "questionmark", share.category?.let { tagColor(it.color) } ?: Color.Gray, 26.dp)
+                    Text(
+                        share.category?.name ?: stringResource(R.string.no_category), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    Text(percentText(share.share), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = HamyonTheme.colors.note)
+                    Text(fmt.money(share.amount, book.baseCurrency), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
             if (rest > 0) {
                 Row {
-                    Text(stringResource(R.string.rest_word), Modifier.weight(1f), fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(fmt.money(rest, book.baseCurrency), fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.rest_word), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = HamyonTheme.colors.note)
+                    Text(fmt.money(rest, book.baseCurrency), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
     }
+    val ring: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->
+        SpendingRing(shares, total, book.baseCurrency, stringResource(R.string.total_word), stringResource(R.string.spending_structure), size = size)
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 420.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                ring(170.dp)
+                legend(Modifier.weight(1f))
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                ring(190.dp)
+                legend(Modifier.fillMaxWidth())
+            }
+        }
+    }
 }
-
-@Composable
-private fun SpendingWidget(book: Book, month: Period) = SpendingWidget(book, month, 5)
 
 @Composable
 private fun CashFlowWidget(book: Book, month: Period) {
     val c = HamyonTheme.colors
     val range = month.range(AppCalendar.current)
-    val income = book.total(RecordType.Income, range)
-    val expense = book.total(RecordType.Expense, range)
+    val income = remember(book) { book.total(RecordType.Income, range) }
+    val expense = remember(book) { book.total(RecordType.Expense, range) }
     val top = maxOf(income, expense)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FlowLine(stringResource(R.string.income_in), income, top, c.income, book.baseCurrency)
         FlowLine(stringResource(R.string.expense_out), expense, top, c.expense, book.baseCurrency)
         Row {
-            Text(stringResource(R.string.difference), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.difference), Modifier.weight(1f), color = c.note)
             MoneyText(income - expense, book.baseCurrency, color = if (income - expense < 0) c.expense else MaterialTheme.colorScheme.onSurface)
         }
     }
 }
 
 @Composable
-fun FlowLine(title: String, amount: Long, total: Long, tint: androidx.compose.ui.graphics.Color, currency: String) {
+private fun FlowLine(title: String, amount: Long, total: Long, tint: Color, currency: String) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
-            Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, Modifier.weight(1f), color = HamyonTheme.colors.note)
             MoneyText(amount, currency)
         }
         ProgressBar(if (total > 0) amount.toDouble() / total else 0.0, tint)
@@ -510,11 +572,11 @@ fun FlowLine(title: String, amount: Long, total: Long, tint: androidx.compose.ui
 
 @Composable
 private fun PlannedWidget(book: Book) {
-    val upcoming = book.planned.mapNotNull { p -> book.nextDate(p)?.let { p to it } }.sortedBy { it.second }.take(4)
+    val upcoming = remember(book) { book.planned.mapNotNull { p -> book.nextDate(p)?.let { p to it } }.sortedBy { it.second }.take(4) }
     if (upcoming.isEmpty()) {
         EmptyHint(stringResource(R.string.empty_planned_title), stringResource(R.string.empty_planned_message), "calendar")
     } else {
-        Column { upcoming.forEach { (payment, date) -> PlannedRow(payment, date, book) } }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { upcoming.forEach { (payment, date) -> PlannedRow(payment, date, book) } }
     }
 }
 
@@ -535,8 +597,6 @@ private fun GoalsWidget(book: Book) {
     if (goals.isEmpty()) {
         EmptyHint(stringResource(R.string.empty_goals_title), stringResource(R.string.empty_goals_message), "flag")
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            goals.take(3).forEach { GoalSummary(it, book.baseCurrency) }
-        }
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { goals.take(3).forEach { GoalSummary(it, book.baseCurrency) } }
     }
 }

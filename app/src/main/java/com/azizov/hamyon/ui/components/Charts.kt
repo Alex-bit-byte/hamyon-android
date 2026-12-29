@@ -236,7 +236,7 @@ fun Trajectory(points: List<BalancePoint>, range: com.azizov.hamyon.logic.DateRa
     val length = java.time.Duration.between(range.start, range.end).toMillis().coerceAtLeast(1L).toFloat()
     fun part(date: java.time.Instant) = (java.time.Duration.between(range.start, date).toMillis() / length).coerceIn(0f, 1f)
     val today = part(points.last().date)
-    val label = c.mute
+    val label = c.note
     Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description }) {
         Canvas(Modifier.fillMaxWidth().height(96.dp)) {
             val top = 12.dp.toPx()
@@ -257,26 +257,26 @@ fun Trajectory(points: List<BalancePoint>, range: com.azizov.hamyon.logic.DateRa
                 lineTo(part(points.first().date) * size.width, size.height)
                 close()
             }
-            drawPath(area, Brush.verticalGradient(listOf(c.accent.copy(alpha = 0.28f), c.accent.copy(alpha = 0f))))
-            drawPath(line, c.accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(area, Brush.verticalGradient(listOf(c.trend.copy(alpha = 0.28f), c.trend.copy(alpha = 0f))))
+            drawPath(line, c.trend, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
             if (forecastEnd != null) {
                 val end = Offset(size.width, y(forecastEnd))
                 val mid = (prev.x + end.x) / 2f
                 val future = Path().apply { moveTo(prev.x, prev.y); cubicTo(mid, prev.y, mid, end.y, end.x, end.y) }
                 drawPath(
-                    future, c.accent.copy(alpha = 0.75f),
+                    future, c.trend.copy(alpha = 0.75f),
                     style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 6.dp.toPx()))),
                 )
             }
             val dot = Offset(prev.x.coerceIn(9.dp.toPx(), size.width - 9.dp.toPx()), prev.y)
-            drawCircle(c.accent.copy(alpha = 0.18f), 9.dp.toPx(), dot)
-            drawCircle(c.accent, 4.dp.toPx(), dot)
+            drawCircle(c.trend.copy(alpha = 0.18f), 9.dp.toPx(), dot)
+            drawCircle(c.trend, 4.dp.toPx(), dot)
         }
         // Подписи: начало, сегодня под точкой, конец.
         androidx.compose.ui.layout.Layout(
             content = {
                 Text(com.azizov.hamyon.ui.format.shortDayMonth(range.start), color = label, fontSize = HamyonType.Caption)
-                Text(androidx.compose.ui.res.stringResource(com.azizov.hamyon.R.string.axis_today), color = c.accent, fontSize = HamyonType.Caption)
+                Text(androidx.compose.ui.res.stringResource(com.azizov.hamyon.R.string.axis_today), color = c.trend, fontSize = HamyonType.Caption)
                 Text(com.azizov.hamyon.ui.format.shortDayMonth(range.end.minusSeconds(1)), color = label, fontSize = HamyonType.Caption)
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),

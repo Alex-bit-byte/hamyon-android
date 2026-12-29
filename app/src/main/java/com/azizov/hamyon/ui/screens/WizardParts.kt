@@ -104,6 +104,8 @@ fun WizardScreen(
     problem: (Int) -> Int?,
     problemTitle: String,
     onSave: () -> Unit,
+    /** Подпись кнопки на последнем шаге, если это не «Сохранить». */
+    saveTitle: String? = null,
     content: @Composable ColumnScope.(Int) -> Unit,
 ) {
     var index by remember { mutableIntStateOf(0) }
@@ -130,7 +132,7 @@ fun WizardScreen(
                 onBack = back,
                 sheet = index == 0,
                 bottomBar = {
-                    if (pad.active == null) BigButton(stringResource(if (index == count - 1) R.string.save else R.string.keypad_next), ::next)
+                    if (pad.active == null) BigButton(if (index == count - 1) saveTitle ?: stringResource(R.string.save) else stringResource(R.string.keypad_next), ::next)
                 },
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
@@ -267,7 +269,7 @@ internal fun BigKeypad(text: String, onChange: (String) -> Unit) {
 /** Варианты в один ряд с переносом: срок, ставка, частота. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Chips(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+fun Chips(titles: List<String>, selected: Int, trailing: @Composable () -> Unit = {}, onSelect: (Int) -> Unit) {
     val c = HamyonTheme.colors
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         titles.forEachIndexed { index, title ->
@@ -280,6 +282,7 @@ fun Chips(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) { Text(title, fontSize = HamyonType.Label, fontWeight = FontWeight.SemiBold, color = if (on) c.accent else MaterialTheme.colorScheme.onSurface) }
         }
+        trailing()
     }
 }
 

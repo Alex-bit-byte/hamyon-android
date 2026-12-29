@@ -179,8 +179,11 @@ fun NavGraphBuilder.SettingsRoutes(nav: NavHostController) {
         CategoryForm(it.arguments?.getString("id").orEmpty(), it.arguments?.getString("kind").orEmpty(), it.arguments?.getString("parent").orEmpty(), back)
     }
     composable("labelForm/{id}", listOf(navArgument("id") { type = NavType.StringType })) { LabelForm(it.arguments?.getString("id").orEmpty(), back) }
-    composable("templateForm?id={id}", listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" })) {
-        TemplateForm(it.arguments?.getString("id").orEmpty(), back)
+    composable(
+        "templateForm?id={id}&expense={expense}",
+        listOf(navArgument("id") { type = NavType.StringType; defaultValue = "" }, navArgument("expense") { type = NavType.StringType; defaultValue = "" }),
+    ) {
+        TemplateForm(it.arguments?.getString("id").orEmpty(), back, expenseOnly = !it.arguments?.getString("expense").isNullOrEmpty())
     }
 }
 
@@ -372,110 +375,7 @@ fun AboutScreen(onBack: () -> Unit) {
     }
 }
 
-// MARK: Главная: виджеты
-
-@Composable
-fun WidgetSettingsScreen(onBack: () -> Unit) {
-    val container = LocalContainer.current
-    val book by bookState()
-    var widgets by remember { mutableStateOf(book.widgets) }
-    FormScreen(stringResource(R.string.widgets_title), onBack, dirty = changed(widgets), onSave = { container.store.setWidgets(widgets); onBack() }, saveLabel = stringResource(R.string.done)) {
-        val reorder = rememberReorderState(widgets) { widgets = it }
-        FormSection(title = stringResource(R.string.widgets_on_home)) {
-            reorder.items.forEach { widget ->
-                androidx.compose.runtime.key(widget) {
-                    ListRow(
-                        widgetTitle(widget),
-                        modifier = Modifier.reorderable(reorder, widget).background(HamyonTheme.colors.card),
-                        leading = { Icon(com.azizov.hamyon.ui.format.IconCatalog.vector(widgetIcon(widget)), contentDescription = null) },
-                        trailing = { TextButton(onClick = { widgets = widgets - widget }) { Icon(Glyphs.Minus, contentDescription = stringResource(R.string.remove), tint = HamyonTheme.colors.expense) } },
-                    )
-                }
-            }
-        }
-        // «Частые траты» в книгу не пишутся: их место задаётся вместе с самим блоком на главной.
-        val hidden = DashboardWidget.entries.filter { it !in widgets && it != DashboardWidget.Frequent }
-        if (hidden.isNotEmpty()) {
-            FormSection(title = stringResource(R.string.widgets_can_add)) {
-                hidden.forEach { widget ->
-                    ListRow(
-                        widgetTitle(widget), leading = { Icon(com.azizov.hamyon.ui.format.IconCatalog.vector(widgetIcon(widget)), contentDescription = null) },
-                        trailing = { Icon(Glyphs.Plus, contentDescription = null, tint = HamyonTheme.colors.income) },
-                    ) { widgets = widgets + widget }
-                }
-            }
-        }
-    }
-}
-
 // MARK: Счета
-
-@Composable
-fun AccountDetailScreen(id: String, onBack: () -> Unit) {
-    val book by bookState()
-    val nav = LocalNavigator.current
-    val context = LocalContext.current
-    val accountId = remember(id) { runCatching { UUID.fromString(id) }.getOrNull() }
-    val account = book.account(accountId)
-    var period by remember { mutableStateOf(Period(PeriodMode.Month, Instant.now())) }
-    if (account == null || accountId == null) {
-        SubScreen(stringResource(R.string.settings_accounts), onBack) { Box(Modifier.fillMaxSize().padding(it)) { EmptyHint(stringResource(R.string.account_deleted_title), stringResource(R.string.account_deleted_message), "questionmark") } }
-        return
-    }
-    val records = remember(book, period, accountId) { book.records(RecordFilter(range = period.range(), accountIDs = setOf(accountId))) }
-    val days = book.groupedByDay(records)
-    val balances = remember(book, accountId) { book.runningBalances(accountId) }
-    SubScreen(
-        account.name, onBack,
-        actions = { ActionButton(onClick = { nav.openRoute("accountForm?id=$id") }) { Icon(Glyphs.Pencil, contentDescription = stringResource(R.string.edit)) } },
-        floatingActionButton = {
-            Box(Modifier.size(62.dp).fabSurface().clickable { nav.openRecord(null, "expense", id) }, contentAlignment = Alignment.Center) {
-                Icon(Glyphs.Plus, contentDescription = stringResource(R.string.add), tint = Color.White, modifier = Modifier.size(30.dp))
-            }
-        },
-    ) { padding ->
-        androidx.compose.foundation.lazy.LazyColumn(
-            Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item {
-                com.azizov.hamyon.ui.components.HeroCard(
-                    stringResource(R.string.balance), book.balance(accountId), account.currency,
-                    Modifier.clickable { nav.openRoute("accountForm?id=$id") },
-                    header = {
-                        Row(Modifier.padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(HamyonTheme.colors.heroInk.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                                Icon(com.azizov.hamyon.ui.format.IconCatalog.accountKind(account.kind), contentDescription = null, tint = HamyonTheme.colors.heroInk, modifier = Modifier.size(22.dp))
-                            }
-                            Text(accountKindTitle(account.kind), color = HamyonTheme.colors.heroInk, fontWeight = FontWeight.SemiBold)
-                        }
-                    },
-                ) {
-                    val note = listOfNotNull(
-                        if (account.currency != book.baseCurrency) "≈ " + LocalMoneyFormat.current.money(book.toBase(book.balance(accountId), account.currency), book.baseCurrency) else null,
-                        if (account.excludedFromStats) stringResource(R.string.not_in_stats) else null,
-                    ).joinToString(" · ")
-                    if (note.isNotEmpty()) Text(note, fontSize = HamyonType.Label, color = HamyonTheme.colors.heroInk.copy(alpha = 0.82f))
-                    book.expected(accountId)?.let { expected ->
-                        val amount = (if (expected < 0) "−" else "+") + LocalMoneyFormat.current.money(abs(expected), account.currency)
-                        Text(stringResource(R.string.balance_expected, amount), fontSize = HamyonType.Label, color = HamyonTheme.colors.heroInk.copy(alpha = 0.82f))
-                    }
-                }
-            }
-            item { PeriodBar(period, { period = it }) }
-            if (days.isEmpty()) item { Card(Modifier.fillMaxWidth()) { EmptyHint(stringResource(R.string.no_records_title), stringResource(R.string.no_records_account), "tray") } }
-            days.forEach { group ->
-                item { Text(dayTitle(context, group.day), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                item {
-                    Card(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-                        group.records.forEach { record -> RecordRow(record, book, accountID = accountId, balanceAfter = balances[record.id]) { nav.openRecord(record.id.toString(), null, null) } }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun AccountsManager(onBack: () -> Unit) {
@@ -517,77 +417,6 @@ fun AccountsManager(onBack: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun AccountForm(id: String, onBack: () -> Unit) {
-    val container = LocalContainer.current
-    val book by bookState()
-    val existing = remember(id) { id.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }?.let { container.store.current.account(it) } }
-    var draft by remember { mutableStateOf(existing ?: Account(name = "", currency = book.baseCurrency, color = book.accounts.size)) }
-    val currentBalance = existing?.let { book.balance(it.id) } ?: 0L
-    var balanceText by remember { mutableStateOf(Money.editable(kotlin.math.abs(currentBalance))) }
-    var negative by remember { mutableStateOf(currentBalance < 0) }
-    var problem by remember { mutableStateOf<Int?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    val usedCurrency = existing != null && book.records.any { it.accountID == draft.id || it.toAccountID == draft.id }
-
-    fun save() {
-        val name = draft.name.trim()
-        if (name.isEmpty()) { problem = R.string.err_account_name; return }
-        val amount = if (balanceText.isBlank()) 0L else Money.parse(balanceText) ?: run { problem = R.string.err_account_balance; return }
-        val entered = if (negative) -amount else amount
-        val account = draft.copy(
-            name = name,
-            // Введённое — остаток сейчас: разница с текущим уходит в начальный баланс.
-            initialBalance = if (existing != null) existing.initialBalance + (entered - book.balance(existing.id)) else entered,
-        )
-        container.store.save(account)
-        onBack()
-    }
-
-    FormScreen(stringResource(if (existing == null) R.string.account_new else R.string.settings_accounts), onBack, dirty = changed(draft, balanceText, negative), onSave = ::save) {
-        FormSection {
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null, placeholder = stringResource(R.string.account_name_hint))
-            DropdownRow(stringResource(R.string.account_type), accountKindTitle(draft.kind), AccountKind.entries.map { it to accountKindTitle(it) }, { draft = draft.copy(kind = it) })
-            if (!usedCurrency) {
-                DropdownRow(stringResource(R.string.account_currency), "${draft.currency} · ${CurrencyCatalog.name(draft.currency)}", book.currencies.map { it.code to "${it.code} · ${CurrencyCatalog.name(it.code)}" }, { draft = draft.copy(currency = it) })
-            } else {
-                ListRow(stringResource(R.string.account_currency), detail = draft.currency)
-            }
-        }
-        if (existing == null && book.currencies.size == 1) FooterText(stringResource(R.string.account_currency_footer))
-        FormSection(title = stringResource(if (existing == null) R.string.account_balance_header_new else R.string.account_balance_header_edit)) {
-            OutlinedAmountField(
-                balanceText, { balanceText = Money.sanitize(it) }, if (negative) HamyonTheme.colors.expense else HamyonTheme.colors.income,
-                stringResource(if (existing == null) R.string.account_initial_balance else R.string.account_current_balance), Modifier.padding(vertical = 6.dp),
-            )
-            ToggleRow(stringResource(R.string.account_balance_negative), negative, { negative = it })
-        }
-        if (existing != null) FooterText(stringResource(R.string.account_balance_footer_edit))
-        FormSection(title = stringResource(R.string.account_color)) { ColorChoice(draft.color) { draft = draft.copy(color = it) } }
-        FormSection {
-            ToggleRow(stringResource(R.string.account_exclude), draft.excludedFromStats, { draft = draft.copy(excludedFromStats = it) })
-            if (existing != null) ToggleRow(stringResource(R.string.account_archive), draft.archived, { draft = draft.copy(archived = it) })
-        }
-        FooterText(stringResource(R.string.account_flags_footer))
-        if (existing != null) {
-            FormSection {
-                TextButton(onClick = { confirmDelete = true }, enabled = book.accounts.size > 1, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.account_delete), color = HamyonTheme.colors.expense)
-                }
-            }
-            if (book.accounts.size <= 1) FooterText(stringResource(R.string.account_delete_last))
-        }
-    }
-    problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_account)) }
-    if (confirmDelete && existing != null) {
-        val message = accountDeletionMessage(LocalContext.current, book, existing.id)
-        ConfirmDialog(
-            stringResource(R.string.account_delete_title, existing.name), message, stringResource(R.string.account_delete_confirm),
-            onConfirm = { container.store.deleteAccount(existing.id); onBack(); onBack() }, onDismiss = { confirmDelete = false },
-        )
     }
 }
 
@@ -827,7 +656,7 @@ fun TemplatesManager(onBack: () -> Unit) {
 }
 
 @Composable
-fun TemplateForm(id: String, onBack: () -> Unit) {
+fun TemplateForm(id: String, onBack: () -> Unit, expenseOnly: Boolean = false) {
     val container = LocalContainer.current
     val book by bookState()
     val existing = remember(id) { id.takeIf { it.isNotEmpty() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }?.let { u -> container.store.current.templates.firstOrNull { it.id == u } } }
@@ -842,7 +671,8 @@ fun TemplateForm(id: String, onBack: () -> Unit) {
     }) {
         FormSection {
             TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = existing == null)
-            PillSegments(RecordType.entries.map { com.azizov.hamyon.ui.components.recordTypeTitle(it) }, draft.type.ordinal, Modifier.padding(vertical = 6.dp)) { i ->
+            // Из плитки «Частых трат» правят только расход.
+            if (!expenseOnly) PillSegments(RecordType.entries.map { com.azizov.hamyon.ui.components.recordTypeTitle(it) }, draft.type.ordinal, Modifier.padding(vertical = 6.dp)) { i ->
                 val t = RecordType.entries[i]
                 draft = draft.copy(type = t, categoryID = if (t == RecordType.Transfer) null else draft.categoryID)
             }

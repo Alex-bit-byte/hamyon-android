@@ -198,7 +198,7 @@ fun SpendingRing(
         androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(totalLabel, fontSize = HamyonType.Label, color = MaterialTheme.colorScheme.onSurfaceVariant)
             androidx.compose.foundation.text.BasicText(
-                fmt.money(total, currency), Modifier.padding(horizontal = 30.dp),
+                fmt.money(total, currency), Modifier.padding(horizontal = size * 0.23f),
                 style = androidx.compose.material3.LocalTextStyle.current.merge(color = MaterialTheme.colorScheme.onSurface, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
                 maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = HamyonType.Body),
             )

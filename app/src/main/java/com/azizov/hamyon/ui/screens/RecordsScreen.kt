@@ -467,7 +467,7 @@ private fun Total(text: String, color: Color, size: TextUnit = HamyonType.Body) 
 }
 
 @Composable
-private fun RowScope.TotalColumn(title: String, text: String, color: Color, modifier: Modifier = Modifier, alignment: Alignment.Horizontal = Alignment.Start) {
+private fun TotalColumn(title: String, text: String, color: Color, modifier: Modifier = Modifier, alignment: Alignment.Horizontal = Alignment.Start) {
     Column(modifier, horizontalAlignment = alignment, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(title, fontSize = HamyonType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         Total(text, color)
@@ -482,12 +482,18 @@ private fun SummaryCard(records: List<Record>, book: Book, modifier: Modifier) {
     val fmt = LocalMoneyFormat.current
     val net = income - expense
     Card(modifier.fillMaxWidth(), radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TotalColumn(stringResource(R.string.incomes), "+" + fmt.money(income, book.baseCurrency), c.income)
-            TotalColumn(stringResource(R.string.expenses), "−" + fmt.money(expense, book.baseCurrency), c.expense)
+        val got = "+" + fmt.money(income, book.baseCurrency)
+        val spent = "−" + fmt.money(expense, book.baseCurrency)
+        val left = fmt.money(net, book.baseCurrency)
+        // Место делится по длине сумм: при крупном шрифте все три сжимаются поровну, а не пропадает последняя.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.weight((got.length + spent.length).toFloat(), fill = false), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TotalColumn(stringResource(R.string.incomes), got, c.income, Modifier.weight(got.length.toFloat(), fill = false))
+                TotalColumn(stringResource(R.string.expenses), spent, c.expense, Modifier.weight(spent.length.toFloat(), fill = false))
+            }
             TotalColumn(
-                stringResource(R.string.total_net), fmt.money(net, book.baseCurrency), if (net < 0) c.expense else MaterialTheme.colorScheme.onSurface,
-                Modifier.weight(1f), Alignment.End,
+                stringResource(R.string.total_net), left, if (net < 0) c.expense else MaterialTheme.colorScheme.onSurface,
+                Modifier.weight(left.length.toFloat(), fill = false).padding(start = 16.dp), Alignment.End,
             )
         }
     }

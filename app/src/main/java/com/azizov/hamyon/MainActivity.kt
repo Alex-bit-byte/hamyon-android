@@ -164,8 +164,7 @@ open class MainActivity : FragmentActivity() {
         fun on(name: String) = value(name) in setOf("1", "true")
         value("lang")?.let { code ->
             AppLanguage.entries.firstOrNull { it.code == code }?.let { language ->
-                Language.current = language
-                container.settings.update { it.copy(language = code) }
+                container.speak(language)
             }
         }
         if (on("demo")) {

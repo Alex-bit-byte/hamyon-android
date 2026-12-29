@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_kind">Вид</string>
+    <string name="category_suggested">Подходят по названию</string>
+    <string name="category_delete_top">Подкатегории удалятся тоже. Записи останутся без категории.</string>
+    <string name="category_delete_sub">Записи перейдут в родительскую категорию.</string>
+</resources>

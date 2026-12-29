@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_kind">Type</string>
+    <string name="category_suggested">Matching names</string>
+    <string name="category_delete_top">Subcategories will be deleted too. Transactions will be left without a category.</string>
+    <string name="category_delete_sub">Transactions will move to the parent category.</string>
+</resources>

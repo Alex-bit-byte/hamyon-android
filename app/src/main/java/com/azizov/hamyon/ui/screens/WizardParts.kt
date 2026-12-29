@@ -32,14 +32,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -77,14 +72,11 @@ import com.azizov.hamyon.ui.LocalContainer
 import com.azizov.hamyon.ui.LocalNavigator
 import com.azizov.hamyon.ui.components.AccountBadge
 import com.azizov.hamyon.ui.components.AmountPadState
-import com.azizov.hamyon.ui.components.ColorChoice
 import com.azizov.hamyon.ui.components.IconBadge
-import com.azizov.hamyon.ui.components.IconChoice
 import com.azizov.hamyon.ui.components.KeyboardHost
 import com.azizov.hamyon.ui.components.LocalAmountPad
 import com.azizov.hamyon.ui.components.MessageDialog
 import com.azizov.hamyon.ui.components.SubScreen
-import com.azizov.hamyon.ui.components.TextFieldRow
 import com.azizov.hamyon.ui.components.dismissInputOnTap
 import com.azizov.hamyon.ui.components.guardBack
 import com.azizov.hamyon.ui.components.pressKey
@@ -412,48 +404,12 @@ fun CategoryTiles(
             }
         }
     }
-    if (creating) QuickCategorySheet(kind, null, book.categories.size, { creating = false }) { creating = false; onCreated(it) }
+    if (creating) CategoryFormCover(kind, null, { creating = false }, onCreated)
     creatingUnder?.let { parent ->
         // Создавать подкатегории можно всегда, а выбирать в записях — только по подписке.
-        QuickCategorySheet(kind, parent, parent.color, { creatingUnder = null }) { creatingUnder = null; if (!lockSubcategories || container.entitlements.isPlus) onCreated(it) }
+        CategoryFormCover(kind, parent, { creatingUnder = null }) { if (!lockSubcategories || container.entitlements.isPlus) onCreated(it) }
     }
 }
-
-/** Новая категория в листе снизу: название, значок, цвет. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickCategorySheet(kind: CategoryKind, parent: Category?, color: Int, onDismiss: () -> Unit, onCreated: (Id) -> Unit) {
-    val container = LocalContainer.current
-    var draft by remember { mutableStateOf(Category(name = "", kind = kind, parentID = parent?.id, icon = parent?.icon ?: "star.fill", color = color)) }
-    var problem by remember { mutableStateOf(false) }
-    val named by rememberUpdatedState(draft.name.isNotBlank())
-    // С введённым названием лист не закрывается случайным смахиванием — только «Отмена».
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !named })
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = HamyonTheme.colors.top) {
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                Spacer8()
-                Text(stringResource(if (parent == null) R.string.category_new else R.string.subcategory_new), fontSize = HamyonType.Heading, fontWeight = FontWeight.Bold)
-            }
-            TextFieldRow(draft.name, { draft = draft.copy(name = it) }, stringResource(R.string.account_name), autoFocus = true)
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                IconChoice(draft.icon, tagColor(draft.color)) { draft = draft.copy(icon = it) }
-                ColorChoice(draft.color) { draft = draft.copy(color = it) }
-            }
-            BigButton(stringResource(R.string.create)) {
-                if (draft.name.isBlank()) problem = true else {
-                    container.store.save(draft.copy(name = draft.name.trim()))
-                    onCreated(draft.id)
-                }
-            }
-        }
-    }
-    if (problem) MessageDialog(stringResource(R.string.err_category_name), { problem = false })
-}
-
-@Composable
-private fun Spacer8() = androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
 
 /** Счета плитками, как на главной, только меньше. `blocked` — счёт, который выбрать нельзя (откуда переводим). */
 @Composable

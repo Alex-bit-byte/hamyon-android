@@ -110,11 +110,11 @@ fun SubScreen(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            TopAppBar(
-                title = { Text(title, maxLines = 1, fontSize = HamyonType.Title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+            androidx.compose.material3.CenterAlignedTopAppBar(
+                title = { Text(title, maxLines = 1, fontSize = HamyonType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (sheet) {
-                        androidx.compose.material3.TextButton(onClick = onBack) { Text(closeTitle ?: stringResource(R.string.cancel)) }
+                        HeaderCapsule(closeTitle ?: stringResource(R.string.cancel), onBack, Modifier.padding(start = 12.dp))
                     } else {
                         IconButton(
                             onClick = onBack,

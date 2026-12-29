@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -47,7 +50,7 @@ import java.time.ZoneOffset
 @Composable
 fun PickerRow(title: String, value: String, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, expanded: Boolean? = null, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -73,11 +76,23 @@ fun <T> DropdownRow(
     icon: (@Composable () -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
-    Column(modifier) {
-        PickerRow(title, value, icon = icon, onClick = { open = true })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { (key, label) ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onSelect(key) })
+    Row(
+        modifier.fillMaxWidth().clickable { open = true }.heightIn(min = 48.dp).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        icon?.invoke()
+        Text(title, Modifier.weight(1f))
+        // Меню открывается у значения, справа.
+        androidx.compose.foundation.layout.Box {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(value, Modifier.widthIn(max = 180.dp), color = HamyonTheme.colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Rounded.UnfoldMore, contentDescription = null, tint = HamyonTheme.colors.accent, modifier = Modifier.size(18.dp))
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                options.forEach { (key, label) ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onSelect(key) })
+                }
             }
         }
     }
@@ -158,7 +173,7 @@ private fun DateRowImpl(title: String, value: Instant, onChange: (Instant) -> Un
 fun FormSection(modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (title != null) SectionHeader(title)
-        Card(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)) { content() }
+        Card(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 2.dp)) { DividedColumn(content) }
     }
 }
 

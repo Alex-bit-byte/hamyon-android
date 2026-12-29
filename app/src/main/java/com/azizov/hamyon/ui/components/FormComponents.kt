@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -32,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -84,7 +84,7 @@ fun FormScreen(
         KeyboardHost(pad) {
             SubScreen(
                 title, back,
-                actions = { if (onSave != null) TextButton(onClick = onSave, enabled = canSave) { Text(saveLabel, fontWeight = FontWeight.Bold) } },
+                actions = { if (onSave != null) HeaderCapsule(saveLabel, onSave, enabled = canSave) },
                 sheet = onSave != null,
             ) { padding ->
                 Column(
@@ -100,12 +100,12 @@ fun FormScreen(
 @Composable
 fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Row(
-        modifier.fillMaxWidth().clickable(enabled = enabled) { onChange(!checked) }.padding(vertical = 8.dp),
+        modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).heightIn(min = 48.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(title, Modifier.weight(1f))
-        Switch(checked, onChange, enabled = enabled)
+        AppSwitch(checked, null, enabled = enabled)
     }
 }
 

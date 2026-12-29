@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,7 +87,7 @@ fun FittedSheet(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                 }
             } else {
-                TextButton(onClick = { close {} }, modifier = Modifier.align(Alignment.CenterStart)) { Text(stringResource(R.string.cancel)) }
+                HeaderCapsule(stringResource(R.string.cancel), { close {} }, Modifier.align(Alignment.CenterStart))
             }
             Text(
                 title, Modifier.align(Alignment.Center).padding(horizontal = 92.dp), fontSize = HamyonType.Body, fontWeight = FontWeight.SemiBold,

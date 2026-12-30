@@ -5,4 +5,17 @@
     <string name="loan_paid_wizard_footer">В записи они не попадут.</string>
     <string name="widget_frequent">Частые траты</string>
     <string name="color_white">Белый</string>
+    <string name="money_source_title">Откуда эти деньги?</string>
+    <string name="money_source_message">Если они были у вас раньше, в доходы они не попадут.</string>
+    <string name="money_existing">Уже были</string>
+    <string name="money_record_income">Записать доходом</string>
+    <string name="money_record_expense">Записать расходом</string>
+    <string name="money_transfer">Перевод с другого счёта</string>
+    <string name="money_from_account">С какого счёта?</string>
+    <string name="money_other_currency">Со счёта в другой валюте спишется по текущему курсу.</string>
+    <string name="balance_more">На %1$s больше</string>
+    <string name="balance_less">На %1$s меньше</string>
+    <string name="balance_more_message">Если деньги пришли, запишите доход. Если раньше была введена неверная сумма, исправьте остаток: в доходы он не попадёт.</string>
+    <string name="balance_less_message">Если деньги потрачены, запишите расход. Если раньше была введена неверная сумма, исправьте остаток: в расходы он не попадёт.</string>
+    <string name="balance_correct">Просто исправить остаток</string>
 </resources>

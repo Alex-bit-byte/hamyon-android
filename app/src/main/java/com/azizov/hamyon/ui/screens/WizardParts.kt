@@ -64,6 +64,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
 import com.azizov.hamyon.R
 import com.azizov.hamyon.logic.Account
@@ -330,60 +336,122 @@ private fun NewCategoryTile(modifier: Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlusCircle(label: String) {
+private fun PlusCircle(label: String?) {
     val c = HamyonTheme.colors
     Box(Modifier.size(46.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
         Icon(Glyphs.Plus, contentDescription = label, tint = c.accent, modifier = Modifier.size(22.dp))
     }
 }
 
-/** Подкатегории выбранной категории: значки с названиями, ни одна не отмечена заранее. */
+/**
+ * Подкатегории выбранной плитки, не шире, чем нужно, со стрелкой на плитку в столбце [column]. Когда в ряду выбрано
+ * несколько плиток (бюджеты), стрелка неоднозначна: чьи это подкатегории, говорит название ([named]).
+ */
 @Composable
-private fun Subcategories(children: List<Category>, selected: List<Id>, locked: (Category) -> Boolean, onPick: (Category) -> Unit, onAdd: () -> Unit) {
+private fun Subcategories(
+    parent: Category, children: List<Category>, column: Int, named: Boolean, selected: List<Id>,
+    locked: (Category) -> Boolean, onPick: (Category) -> Unit, onAdd: () -> Unit,
+) {
     val c = HamyonTheme.colors
-    Column(
-        Modifier.fillMaxWidth().clip(HamyonShape.M).background(c.card).padding(horizontal = 6.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        // Последняя ячейка (null) — плюс: новая подкатегория.
-        (children + null).chunked(4).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                row.forEach { item ->
-                    if (item == null) {
-                        Box(Modifier.weight(1f).clip(HamyonShape.M).clickable(onClick = onAdd).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-                            PlusCircle(stringResource(R.string.subcategory_new))
-                        }
-                        return@forEach
+    val columns = minOf(4, children.size + 1)
+    Box(Modifier.fillMaxWidth(), contentAlignment = when (column) { 0 -> Alignment.TopStart; 1 -> Alignment.TopCenter; else -> Alignment.TopEnd }) {
+        Column(
+            Modifier.widthIn(max = if (columns < 4) 92.dp * columns else Dp.Unspecified).fillMaxWidth()
+                .clip(HamyonShape.M).background(c.card).padding(horizontal = 6.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (named) Text(
+                parent.name, Modifier.padding(horizontal = 8.dp), fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            // Последняя ячейка (null) — плюс: новая подкатегория.
+            (children + null).chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { item ->
+                        if (item == null) AddSubcategory(parent, Modifier.weight(1f), onAdd)
+                        else SubcategoryCell(item, item.id in selected, locked(item), Modifier.weight(1f)) { onPick(item) }
                     }
-                    val on = item.id in selected
-                    val tint = tagColor(item.color)
-                    Column(
-                        Modifier.weight(1f).clip(HamyonShape.M).selectable(on) { onPick(item) }.padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box {
-                            Box(
-                                Modifier.size(46.dp).clip(CircleShape).background(if (on) tint else tint.copy(alpha = 0.18f))
-                                    .then(if (on) Modifier.border(2.dp, c.accent, CircleShape) else Modifier),
-                                contentAlignment = Alignment.Center,
-                            ) { Icon(IconCatalog.vector(item.icon), contentDescription = null, tint = if (on) Color.White else tint, modifier = Modifier.size(22.dp)) }
-                            if (locked(item)) Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.align(Alignment.BottomEnd).size(16.dp))
-                        }
-                        Text(
-                            item.name, fontSize = HamyonType.Caption, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center,
-                            overflow = TextOverflow.Ellipsis, color = if (on) c.accent else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
-                        )
-                    }
+                    repeat(columns - row.size) { Box(Modifier.weight(1f)) }
                 }
-                repeat(4 - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
+        if (!named) Row(Modifier.fillMaxWidth().offset(y = (-7).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(3) { index ->
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    if (index == column) Box(Modifier.size(18.dp, 8.dp).clip(TilePointer).background(c.card))
+                }
             }
         }
     }
 }
 
+/** Стрелка вверх, на плитку. */
+private val TilePointer = GenericShape { size, _ ->
+    moveTo(size.width / 2, 0f)
+    lineTo(size.width, size.height)
+    lineTo(0f, size.height)
+    close()
+}
+
+@Composable
+private fun SubcategoryCell(item: Category, on: Boolean, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    val tint = tagColor(item.color)
+    Column(modifier.clip(HamyonShape.M).selectable(on, onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            Box(
+                Modifier.size(46.dp).clip(CircleShape).background(if (on) tint else tint.copy(alpha = 0.18f))
+                    .then(if (on) Modifier.border(2.dp, c.accent, CircleShape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) { Icon(IconCatalog.vector(item.icon), contentDescription = null, tint = if (on) Color.White else tint, modifier = Modifier.size(22.dp)) }
+            if (locked) Icon(Glyphs.Lock, contentDescription = null, modifier = Modifier.align(Alignment.BottomEnd).size(16.dp))
+        }
+        SubcategoryName(item.name, if (on) c.accent else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+private fun AddSubcategory(parent: Category, modifier: Modifier, onClick: () -> Unit) {
+    val label = stringResource(R.string.subcategory_new_in, parent.name)
+    Column(
+        modifier.clip(HamyonShape.M).clickable(role = Role.Button, onClick = onClick).clearAndSetSemantics { contentDescription = label }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PlusCircle(null)
+        SubcategoryName(stringResource(R.string.add), HamyonTheme.colors.accent)
+    }
+}
+
+@Composable
+private fun SubcategoryName(text: String, color: Color) {
+    Text(
+        text, fontSize = HamyonType.Caption, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center,
+        overflow = TextOverflow.Ellipsis, color = color, modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
+    )
+}
+
+/** Подкатегорий ещё нет: только маленькая кнопка прямо под плиткой, к которой она относится. */
+@Composable
+private fun FirstSubcategory(parent: Category, modifier: Modifier, onClick: () -> Unit) {
+    val c = HamyonTheme.colors
+    val label = stringResource(R.string.subcategory_new_in, parent.name)
+    Row(
+        modifier.clip(CircleShape).background(c.accent.copy(alpha = 0.16f)).clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = label }.heightIn(min = 40.dp).padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+    ) {
+        Icon(Glyphs.Plus, contentDescription = null, tint = c.accent, modifier = Modifier.size(15.dp))
+        BasicText(
+            stringResource(R.string.subcategory), Modifier.weight(1f, fill = false),
+            style = LocalTextStyle.current.merge(fontSize = HamyonType.Caption, fontWeight = FontWeight.SemiBold, color = c.accent),
+            maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = HamyonType.Caption),
+        )
+    }
+}
+
 /**
- * Категории сеткой по три, в конце плюс. Под рядом выбранной — её подкатегории и плюс для новой.
+ * Категории сеткой по три, в конце плюс. Под рядом выбранной — её подкатегории и плюс для новой, а пока их нет —
+ * маленькая кнопка под самой плиткой.
  * `locked` отмечает подкатегории, доступные только с подпиской.
  */
 @Composable
@@ -412,9 +480,18 @@ fun CategoryTiles(
                 }
                 repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
-            row.filterNotNull().filter { it.id in chosenParents }.forEach { parent ->
+            val chosen = row.filterNotNull().filter { it.id in chosenParents }.map { it to book.children(it.id).filter { child -> !child.hidden } }
+            val childless = chosen.filter { it.second.isEmpty() }.map { it.first }
+            if (childless.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(3) { column ->
+                    val category = row.getOrNull(column)
+                    if (category != null && category in childless) FirstSubcategory(category, Modifier.weight(1f)) { creatingUnder = category }
+                    else Box(Modifier.weight(1f))
+                }
+            }
+            chosen.filter { it.second.isNotEmpty() }.forEach { (parent, children) ->
                 Subcategories(
-                    book.children(parent.id).filter { !it.hidden }, selected, ::locked,
+                    parent, children, row.indexOf(parent), named = chosen.size > 1, selected, ::locked,
                     onPick = { item -> if (locked(item)) nav.paywall("Subcategories") else onPick(item.id) },
                     onAdd = { creatingUnder = parent },
                 )

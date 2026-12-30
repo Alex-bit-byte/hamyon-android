@@ -46,6 +46,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.azizov.hamyon.R
+import com.azizov.hamyon.ui.format.IconCatalog
+import com.azizov.hamyon.ui.components.DialogChoice
+import com.azizov.hamyon.ui.components.AppDialogSheet
 import com.azizov.hamyon.logic.Account
 import com.azizov.hamyon.logic.AccountKind
 import com.azizov.hamyon.logic.Book
@@ -294,13 +297,19 @@ private fun AccountEdit(id: String, onBack: () -> Unit) {
         book.planned.any { it.accountID == draft.id || it.toAccountID == draft.id } ||
         book.allLoans.any { it.accountID == draft.id } || book.debts.any { it.accountID == draft.id }
 
+    /** Счёт и введённый остаток ждут ответа, откуда разница. */
+    var correction by remember { mutableStateOf<Pair<Account, Long>?>(null) }
+
     fun save() {
         val name = draft.name.trim()
         if (name.isEmpty()) { problem = R.string.err_account_name; return }
         val amount = if (balanceText.isBlank()) 0L else Money.parse(balanceText) ?: run { problem = R.string.err_account_balance; return }
         val entered = if (negative) -amount else amount
-        // Введённое — остаток сейчас: разница с текущим уходит в начальный баланс.
-        container.store.save(draft.copy(name = name, initialBalance = existing.initialBalance + (entered - book.balance(existing.id))))
+        val account = draft.copy(name = name)
+        // Введённое — остаток сейчас. Откуда разница, знает только пользователь.
+        val difference = entered - book.balance(existing.id)
+        if (difference != 0L && account.currency == existing.currency) { correction = account to entered; return }
+        container.store.save(account.copy(initialBalance = existing.initialBalance + difference))
         onBack()
     }
 
@@ -336,6 +345,19 @@ private fun AccountEdit(id: String, onBack: () -> Unit) {
         if (book.accounts.size <= 1) FooterText(stringResource(R.string.account_delete_last))
     }
     problem?.let { MessageDialog(stringResource(it), { problem = null }, title = stringResource(R.string.check_account)) }
+    correction?.let { (account, entered) ->
+        val difference = entered - book.balance(account.id)
+        val more = difference > 0
+        fun finish(recorded: Boolean) { container.store.save(account, entered, recorded); onBack() }
+        AppDialogSheet(
+            stringResource(if (more) R.string.balance_more else R.string.balance_less, LocalMoneyFormat.current.money(abs(difference), account.currency)),
+            stringResource(if (more) R.string.balance_more_message else R.string.balance_less_message),
+            listOf(
+                DialogChoice(stringResource(if (more) R.string.money_record_income else R.string.money_record_expense), IconCatalog.vector("square.and.pencil"), destructive = false) { finish(true) },
+                DialogChoice(stringResource(R.string.balance_correct), Glyphs.Check, destructive = false) { finish(false) },
+            ),
+        ) { correction = null }
+    }
     if (confirmDelete) {
         ConfirmDialog(
             stringResource(R.string.account_delete_title, existing.name), accountDeletionMessage(LocalContext.current, book, existing.id),

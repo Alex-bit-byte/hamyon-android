@@ -79,7 +79,7 @@
     <string name="home_wizard_color">Color</string>
     <string name="home_wizard_owe">How much do you owe?</string>
     <string name="home_wizard_how_much">How much is in it?</string>
-    <string name="home_wizard_balance_hint">Balance before the first transaction. Zero is fine.</string>
+    <string name="home_wizard_balance_hint">Zero is fine.</string>
     <string name="home_wizard_negative">Negative balance</string>
     <string name="home_wizard_create">Create account</string>
     <string name="home_wizard_bad_balance">Balance is invalid.</string>

@@ -203,6 +203,84 @@ fun Book.totalBalance(at: Instant? = null, ids: Set<Id>? = null, now: Instant = 
     return accounts.filter { it.id in counted }.sumOf { toBase(balance(it.id, at, now), it.currency) }
 }
 
+// MARK: - Сумма, введённая вручную
+
+/** Откуда деньги на новом счёте. */
+sealed interface OpeningMoney {
+    /** Были до начала учёта: это начальный остаток. */
+    data object Existing : OpeningMoney
+    /** Доход сегодняшним числом, в «Другой доход». */
+    data object Income : OpeningMoney
+    /** Перевод сегодняшним числом с другого счёта. */
+    data class Transfer(val from: Id) : OpeningMoney
+}
+
+/** Добавляет счёт, на котором сейчас `amount`. Долг (сумма меньше нуля) всегда остаётся начальным остатком. */
+fun Book.open(account: Account, amount: Minor, money: OpeningMoney, now: Instant = Instant.now()): Book {
+    val new = account.copy(order = (accounts.maxOfOrNull { it.order } ?: -1) + 1, initialBalance = 0)
+    val opened = copy(accounts = accounts + new)
+    if (amount > 0 && money is OpeningMoney.Income) {
+        val (book, category) = opened.otherCategory(CategoryKind.Income)
+        return book.copy(records = book.records + Record(type = RecordType.Income, amount = amount, accountID = new.id, categoryID = category, date = now))
+    }
+    if (amount > 0 && money is OpeningMoney.Transfer && account(money.from) != null) {
+        val currency = currencyOf(money.from)
+        val taken = convert(amount, new.currency, currency)
+        return opened.copy(records = opened.records + Record(
+            type = RecordType.Transfer, amount = taken, accountID = money.from, toAccountID = new.id,
+            toAmount = if (currency == new.currency) null else amount, date = now,
+        ))
+    }
+    return copy(accounts = accounts + new.copy(initialBalance = amount))
+}
+
+/**
+ * На счёте сегодня должно быть `amount`. С `recorded` разница пишется сегодняшним доходом или расходом, иначе
+ * сдвигается начальный остаток, а с ним остаток каждого прошлого дня.
+ */
+fun Book.setBalance(accountID: Id, amount: Minor, recorded: Boolean, now: Instant = Instant.now()): Book {
+    if (account(accountID) == null) return this
+    val difference = amount - balance(accountID, now = now)
+    if (difference == 0L) return this
+    if (!recorded) return copy(accounts = accounts.map { if (it.id == accountID) it.copy(initialBalance = it.initialBalance + difference) else it })
+    val more = difference > 0
+    val (book, category) = otherCategory(if (more) CategoryKind.Income else CategoryKind.Expense)
+    return book.copy(records = book.records + Record(
+        type = if (more) RecordType.Income else RecordType.Expense, amount = abs(difference), accountID = accountID,
+        categoryID = category, date = now, note = Language.tr("Изменение суммы на счёте"),
+    ))
+}
+
+// MARK: - Итог периода
+
+/** Что было на счетах, что изменил период и что осталось: `start + income − expense + other = end`. */
+data class PeriodResult(
+    val start: Minor,
+    val income: Minor,
+    val expense: Minor,
+    val end: Minor,
+    /** В периоде есть записи с датой позже сегодняшней: `end` ещё впереди. */
+    val isAhead: Boolean,
+) {
+    /**
+     * Что не объясняют доходы и расходы: записи на счетах вне статистики, переводы на них и с них, и валюта,
+     * которую остаток считает по сегодняшнему курсу, а запись по своему.
+     */
+    val other: Minor get() = end - start - income + expense
+}
+
+/** Суммы периода между остатком до него и остатком после; записи с будущей датой входят, как и в доходы и расходы. */
+fun Book.result(range: DateRange, now: Instant = Instant.now()): PeriodResult {
+    val inside = records.filter { it.date in range }
+    return PeriodResult(
+        start = totalBalance(at = range.start),
+        income = inside.filter { it.type == RecordType.Income }.sumOf { inBase(it) },
+        expense = inside.filter { it.type == RecordType.Expense }.sumOf { inBase(it) },
+        end = totalBalance(at = range.end),
+        isAhead = inside.any { it.date >= now.endOfDay },
+    )
+}
+
 class CurrencyAmount(val currency: String, val amount: Minor)
 
 /**

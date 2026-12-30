@@ -38,6 +38,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.azizov.hamyon.R
+import com.azizov.hamyon.ui.theme.HamyonType
+import com.azizov.hamyon.ui.format.IconCatalog
+import com.azizov.hamyon.ui.components.FittedSheet
+import com.azizov.hamyon.ui.components.DialogChoice
+import com.azizov.hamyon.ui.components.AppDialogSheet
+import com.azizov.hamyon.logic.sortedAccounts
+import com.azizov.hamyon.logic.OpeningMoney
+import androidx.compose.foundation.layout.Column
 import com.azizov.hamyon.logic.Account
 import com.azizov.hamyon.logic.AccountKind
 import com.azizov.hamyon.logic.Money
@@ -95,10 +103,19 @@ fun AccountWizard(onClose: () -> Unit) {
         known = codes
     }
 
-    fun save() {
-        val amount = Money.parse(balanceText) ?: 0L
-        container.store.save(draft.copy(name = draft.name.trim(), initialBalance = if (negative) -amount else amount))
+    var askingSource by remember { mutableStateOf(false) }
+    var pickingAccount by remember { mutableStateOf(false) }
+    // Функция, а не значение: `::save` в мастере запоминается, и захваченная сумма осталась бы нулём.
+    fun balance(): Long = (Money.parse(balanceText) ?: 0L).let { if (negative) -it else it }
+
+    fun finish(money: OpeningMoney) {
+        container.store.open(draft.copy(name = draft.name.trim()), balance(), money)
         onClose()
+    }
+
+    // Пустой счёт, долг и первые счета новой книги ни о чём не спрашивают: их сумма — то, что было до учёта.
+    fun save() {
+        if (balance() > 0 && !draft.kind.isDebt && container.store.current.records.isNotEmpty()) askingSource = true else finish(OpeningMoney.Existing)
     }
 
     val icons = listOf(kindIcon(draft.kind) to draft.color)
@@ -167,6 +184,26 @@ fun AccountWizard(onClose: () -> Unit) {
                     if (!draft.kind.isDebt) Chips(listOf(stringResource(R.string.home_wizard_negative)), if (negative) 0 else -1) { negative = !negative }
                 }
             }
+        }
+    }
+
+    if (askingSource) {
+        val sources = buildList {
+            add(DialogChoice(stringResource(R.string.money_existing), Glyphs.Check, destructive = false) { finish(OpeningMoney.Existing) })
+            add(DialogChoice(stringResource(R.string.money_record_income), IconCatalog.vector("square.and.pencil"), destructive = false) { finish(OpeningMoney.Income) })
+            if (book.sortedAccounts().isNotEmpty()) {
+                add(DialogChoice(stringResource(R.string.money_transfer), IconCatalog.vector("arrow.left.arrow.right"), destructive = false) { pickingAccount = true })
+            }
+        }
+        AppDialogSheet(stringResource(R.string.money_source_title), stringResource(R.string.money_source_message), sources) { askingSource = false }
+    }
+    if (pickingAccount) FittedSheet(stringResource(R.string.money_from_account), { pickingAccount = false }) { close ->
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (book.sortedAccounts().any { it.currency != draft.currency }) {
+                Text(stringResource(R.string.money_other_currency), Modifier.padding(horizontal = 4.dp), fontSize = HamyonType.Label, color = c.note)
+            }
+            // Нажатие на счёт и есть ответ.
+            AccountTiles(book, selection = null) { id -> close { finish(OpeningMoney.Transfer(id)) } }
         }
     }
 

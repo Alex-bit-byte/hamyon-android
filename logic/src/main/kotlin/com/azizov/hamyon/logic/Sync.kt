@@ -137,6 +137,24 @@ fun Book.goalsCategory(kind: CategoryKind): Pair<Book, Id> {
     return copy(categories = categories + added) to stable
 }
 
+/**
+ * Категория для денег неизвестно откуда: «Прочее» или «Другой доход», названная так же пользователем или
+ * созданная заново, если её удалили. Одна и та же на всех устройствах.
+ */
+fun Book.otherCategory(kind: CategoryKind): Pair<Book, Id> {
+    val income = kind == CategoryKind.Income
+    val name = if (income) DefaultData.OTHER_INCOME_NAME else DefaultData.OTHER_EXPENSE_NAME
+    val stable = DefaultData.categoryID(name, kind)
+    if (categories.any { it.id == stable }) return this to stable
+    val names = Language.spellings(name)
+    categories.firstOrNull { it.name in names && it.parentID == null && it.kind == kind }?.let { return this to it.id }
+    val added = Category(
+        id = stable, name = Language.tr(name), kind = kind,
+        icon = if (income) "plus.circle.fill" else "square.grid.2x2.fill", color = if (income) 2 else 6,
+    )
+    return copy(categories = categories + added) to stable
+}
+
 /** Запись планового платежа за дату `date` получает этот идентификатор на каждом устройстве. */
 fun Book.plannedRecordID(payment: PlannedPayment, date: Instant): UUID =
     derivedId(payment.id, "planned.${date.epochSecond}")

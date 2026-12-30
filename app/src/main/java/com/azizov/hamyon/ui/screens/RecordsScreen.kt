@@ -100,6 +100,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.azizov.hamyon.R
+import com.azizov.hamyon.logic.result
+import com.azizov.hamyon.logic.PeriodResult
 import com.azizov.hamyon.logic.AppCalendar
 import com.azizov.hamyon.logic.Book
 import com.azizov.hamyon.logic.CategoryKind
@@ -272,7 +274,11 @@ fun RecordsScreen() {
                         PeriodBar(vm.period, { vm.period = it; vm.selectedDay = null }, latest = latest)
                     }
                 }
-                item(key = "summary") { SummaryCard(records, book, Modifier.padding(top = 16.dp)) }
+                item(key = "summary") {
+                    // Поиск и фильтр показывают часть записей: с остатком на счетах она не сходится.
+                    if (vm.filter.isNarrowed || vm.search.isNotBlank()) SummaryCard(records, book, Modifier.padding(top = 16.dp))
+                    else PeriodResultCard(remember(book, vm.period) { book.result(vm.period.range(calendar)) }, book.baseCurrency, Modifier.padding(top = 16.dp))
+                }
                 if (vm.calendarShown) {
                     item(key = "calendar") {
                         Card(Modifier.fillMaxWidth().padding(top = 18.dp).guideMark(GuideStep.Days), radius = 28.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)) {
@@ -496,6 +502,35 @@ private fun SummaryCard(records: List<Record>, book: Book, modifier: Modifier) {
                 Modifier.weight(left.length.toFloat(), fill = false).padding(start = 16.dp), Alignment.End,
             )
         }
+    }
+}
+
+/**
+ * Период как сумма: было, пришло, ушло, осталось. Без первой строки траты больше дохода выглядят ошибкой,
+ * хотя деньги уже лежали на счетах.
+ */
+@Composable
+private fun PeriodResultCard(result: PeriodResult, currency: String, modifier: Modifier) {
+    val c = HamyonTheme.colors
+    val fmt = LocalMoneyFormat.current
+    val plain = MaterialTheme.colorScheme.onSurface
+    Card(modifier.fillMaxWidth(), radius = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ResultLine(stringResource(R.string.result_start), fmt.money(result.start, currency), plain)
+            ResultLine(stringResource(R.string.result_in), "+" + fmt.money(result.income, currency), c.income)
+            ResultLine(stringResource(R.string.result_out), "−" + fmt.money(result.expense, currency), c.expense)
+            if (result.other != 0L) ResultLine(stringResource(R.string.result_other), (if (result.other > 0) "+" else "−") + fmt.money(kotlin.math.abs(result.other), currency), plain)
+            HorizontalDivider(color = c.stroke)
+            ResultLine(stringResource(if (result.isAhead) R.string.result_end_ahead else R.string.result_end), fmt.money(result.end, currency), if (result.end < 0) c.expense else plain)
+        }
+    }
+}
+
+@Composable
+private fun ResultLine(title: String, text: String, color: Color) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, Modifier.weight(1f), fontSize = HamyonType.Subhead, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Total(text, color)
     }
 }
 

@@ -97,7 +97,7 @@
     <string name="account_balance_negative">Баланс отрицательный (долг по карте)</string>
     <string name="account_balance_header_new">Сколько было на счёте до первой записи</string>
     <string name="account_balance_header_edit">Сколько на счёте сейчас</string>
-    <string name="account_balance_footer_edit">Здесь остаток со всеми записями. Если поменять, разница уйдёт в начальный баланс, новая запись не создаётся.</string>
+    <string name="account_balance_footer_edit">Здесь остаток со всеми записями. Если поменять, приложение спросит, записать ли разницу доходом или расходом.</string>
     <string name="account_color">Цвет</string>
     <string name="account_exclude">Не учитывать в статистике</string>
     <string name="account_archive">В архиве</string>

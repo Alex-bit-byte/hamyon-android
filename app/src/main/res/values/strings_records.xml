@@ -97,4 +97,10 @@
     <string name="debited_from_in">Списано со счёта, %1$s</string>
     <string name="currency_amount">Валюта суммы: %1$s</string>
     <string name="account_word">счёт</string>
+    <string name="result_start">Было</string>
+    <string name="result_in">Пришло</string>
+    <string name="result_out">Ушло</string>
+    <string name="result_other">Счета вне статистики и курс валют</string>
+    <string name="result_end">Осталось</string>
+    <string name="result_end_ahead">Останется</string>
 </resources>

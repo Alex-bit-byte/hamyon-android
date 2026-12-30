@@ -97,4 +97,10 @@
     <string name="debited_from_in">Debited from account, %1$s</string>
     <string name="currency_amount">Amount currency: %1$s</string>
     <string name="account_word">account</string>
+    <string name="result_start">Before</string>
+    <string name="result_in">Money in</string>
+    <string name="result_out">Money out</string>
+    <string name="result_other">Accounts outside statistics and exchange rates</string>
+    <string name="result_end">Left</string>
+    <string name="result_end_ahead">Left over</string>
 </resources>

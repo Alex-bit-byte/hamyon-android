@@ -269,6 +269,16 @@ class Store(
         }
     }
 
+    /** Сохраняет счёт вместе с остатком, который пользователь на нём насчитал, см. [setBalance]. */
+    fun save(account: Account, balance: Minor, recorded: Boolean) = update { book ->
+        if (book.account(account.id) == null) return@update book
+        book.copy(accounts = book.accounts.map { if (it.id == account.id) account else it })
+            .setBalance(account.id, balance, recorded, clock())
+    }
+
+    /** Новый счёт, на котором сейчас `amount`, см. [Book.open]. */
+    fun open(account: Account, amount: Minor, money: OpeningMoney) = update { it.open(account, amount, money, clock()) }
+
     /** Убирает счёт и всё, что имеет смысл только с ним. Последний счёт остаётся. */
     fun deleteAccount(id: Id) {
         if (current.accounts.size <= 1) return

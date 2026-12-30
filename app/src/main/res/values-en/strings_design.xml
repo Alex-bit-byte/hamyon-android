@@ -8,4 +8,13 @@
     <string name="row_planned">scheduled</string>
     <string name="language_title">Language</string>
     <string name="language_footer">Names you typed aren\'t translated. System windows switch language at next launch.</string>
+    <string name="news_title">What’s new in Hamyon</string>
+    <string name="news_english_title">English language</string>
+    <string name="news_english_text">Switches at once: Settings → Language.</string>
+    <string name="news_frequent_title">Frequent expenses</string>
+    <string name="news_frequent_text">Hold a tile to record another amount.</string>
+    <string name="news_charts_title">Charts on Home</string>
+    <string name="news_charts_text">Swipe through them: balance, forecast, spending by day.</string>
+    <string name="news_guard_title">Nothing gets lost</string>
+    <string name="news_guard_text">The app asks before it closes a form you have started.</string>
 </resources>

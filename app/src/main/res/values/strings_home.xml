@@ -79,7 +79,7 @@
     <string name="home_wizard_color">Цвет</string>
     <string name="home_wizard_owe">Сколько вы должны?</string>
     <string name="home_wizard_how_much">Сколько на счёте?</string>
-    <string name="home_wizard_balance_hint">Остаток до первой записи. Можно оставить ноль.</string>
+    <string name="home_wizard_balance_hint">Можно оставить ноль.</string>
     <string name="home_wizard_negative">Баланс отрицательный</string>
     <string name="home_wizard_create">Создать счёт</string>
     <string name="home_wizard_bad_balance">Баланс введён неверно.</string>

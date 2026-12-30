@@ -92,4 +92,6 @@
     <string name="wz_autopay">Списывать самому</string>
     <string name="wz_month_term">в месяц · %1$d мес.</string>
     <string name="wz_every_n">Каждые %1$d</string>
+    <string name="subcategory">Подкатегория</string>
+    <string name="subcategory_new_in">Новая подкатегория: %1$s</string>
 </resources>

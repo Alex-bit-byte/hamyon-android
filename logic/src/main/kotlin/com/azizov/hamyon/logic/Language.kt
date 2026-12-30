@@ -51,6 +51,7 @@ internal val ENGLISH_WORDS: Map<String, String> = mapOf(
     "Проценты и кешбэк" to "Interest and cashback",
     "Возвраты" to "Refunds",
     "Другой доход" to "Other income",
+    "Изменение суммы на счёте" to "Balance change",
     "Магазин у дома" to "Corner store",
     "Рынок" to "Market",
     "Кофе" to "Coffee",

@@ -148,6 +148,7 @@ fun AppRoot() {
                 var replayingIntro by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
                 var introPage by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
                 LaunchedEffect(book.isSetUp) { if (book.isSetUp) replayingIntro = false }
+                if (blocked == null && !book.isSetUp) com.azizov.hamyon.ui.screens.StartNewsFromHere()
                 when {
                     blocked != null -> DataBlockedScreen(blocked)
                     // Первый запуск: вступление, выбор валюты, предложение напоминаний (и после копии или входа).
@@ -161,8 +162,8 @@ fun AppRoot() {
                     !book.isSetUp -> OnboardingScreen(onBack = { replayingIntro = true })
                     settings.remindersOffered == false -> com.azizov.hamyon.ui.screens.ReminderOfferScreen()
                     else -> Box(Modifier.fillMaxSize()) {
-                        MainNavigation()
                         val locked by container.locked.collectAsStateWithLifecycle()
+                        MainNavigation(covered = splash || (locked && settings.requireUnlock))
                         if (locked && settings.requireUnlock) LockScreen(
                             onNothingToCheck = {
                                 container.locked.value = false
@@ -184,7 +185,7 @@ fun AppRoot() {
 }
 
 @Composable
-private fun MainNavigation() {
+private fun MainNavigation(covered: Boolean) {
     val container = LocalContainer.current
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
@@ -267,6 +268,8 @@ private fun MainNavigation() {
                 }
                 QuickMenuOverlay(quick, quickActions) { runQuickAction(it, container, navigator) }
             }
+            // Поверх вкладки и только когда её ничто не закрывает: ни заставка, ни вход, ни гид.
+            if (isTab && !covered && guideStep() == null) com.azizov.hamyon.ui.screens.WhatsNew()
             // Вне условия: гид следит и за уходом с вкладки (форма после жеста, новый счёт).
             GuideOverlay(route, quick) { tab ->
                 nav.navigate(tab.route) {

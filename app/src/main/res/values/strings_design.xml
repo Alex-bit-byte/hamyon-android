@@ -8,4 +8,13 @@
     <string name="row_planned">запланировано</string>
     <string name="language_title">Язык</string>
     <string name="language_footer">Названия, которые вы ввели сами, не переводятся. Системные окна сменят язык при следующем запуске.</string>
+    <string name="news_title">Что нового в Hamyon</string>
+    <string name="news_english_title">Английский язык</string>
+    <string name="news_english_text">Меняется сразу: «Настройки → Язык».</string>
+    <string name="news_frequent_title">Частые траты</string>
+    <string name="news_frequent_text">Удержите плитку, чтобы записать другую сумму.</string>
+    <string name="news_charts_title">Графики на главной</string>
+    <string name="news_charts_text">Листаются вбок: баланс, прогноз, траты по дням.</string>
+    <string name="news_guard_title">Ничего не потеряется</string>
+    <string name="news_guard_text">Приложение спросит, прежде чем закрыть форму с введённым.</string>
 </resources>

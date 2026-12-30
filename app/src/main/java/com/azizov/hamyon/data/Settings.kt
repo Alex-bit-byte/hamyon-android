@@ -91,6 +91,8 @@ data class Settings(
     /** Части гида и разовые подсказки, которые ещё предстоит показать (имена `GuideTour`, `GuideTip`). */
     val guideTours: List<String> = emptyList(),
     val guideTips: List<String> = emptyList(),
+    /** Версия, о которой пользователь уже знает (окно «Что нового»); пусто — окна ещё не было. */
+    val lastVersion: String = "",
 ) {
     /**
      * Первый запуск сборки с предложением уведомлений. Раньше платежи и кредиты напоминали сразу: у кого книга уже есть,
@@ -137,6 +139,7 @@ private object Keys {
     val remindLoans = booleanPreferencesKey("remindLoans")
     val plus = booleanPreferencesKey("debugPlus")
     val introSeen = booleanPreferencesKey("introSeen")
+    val lastVersion = stringPreferencesKey("lastVersion")
     val bankRead = booleanPreferencesKey("bankReadEnabled")
     val bankSources = stringPreferencesKey("bankSources")
     val bankReadAll = booleanPreferencesKey("bankReadAll")
@@ -192,6 +195,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 remindLoans = p[Keys.remindLoans] ?: (p[Keys.offered] == null),
                 debugPlus = p[Keys.plus] ?: d.debugPlus,
                 introSeen = p[Keys.introSeen] ?: d.introSeen,
+                lastVersion = p[Keys.lastVersion] ?: d.lastVersion,
                 bankReadEnabled = p[Keys.bankRead] ?: d.bankReadEnabled,
                 bankSources = p[Keys.bankSources] ?: d.bankSources,
                 bankReadAll = p[Keys.bankReadAll] ?: d.bankReadAll,
@@ -266,6 +270,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.remindLoans] = next.remindLoans
                 p[Keys.plus] = next.debugPlus
                 p[Keys.introSeen] = next.introSeen
+                p[Keys.lastVersion] = next.lastVersion
                 p[Keys.bankRead] = next.bankReadEnabled
                 p[Keys.bankSources] = next.bankSources
                 p[Keys.bankReadAll] = next.bankReadAll

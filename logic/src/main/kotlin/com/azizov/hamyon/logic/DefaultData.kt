@@ -41,6 +41,8 @@ object DefaultData {
 
     const val DEBTS_CATEGORY_NAME = "Долги и займы"
     const val GOALS_CATEGORY_NAME = "Цели и накопления"
+    const val OTHER_EXPENSE_NAME = "Прочее"
+    const val OTHER_INCOME_NAME = "Другой доход"
 
     class StableCategory(val name: String, val kind: CategoryKind, val parent: String?)
 

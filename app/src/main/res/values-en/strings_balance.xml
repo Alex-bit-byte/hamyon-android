@@ -5,4 +5,17 @@
     <string name="loan_paid_wizard_footer">They won\'t go into transactions.</string>
     <string name="widget_frequent">Frequent expenses</string>
     <string name="color_white">White</string>
+    <string name="money_source_title">Where is this money from?</string>
+    <string name="money_source_message">If you had it before, it will not count as income.</string>
+    <string name="money_existing">Had it already</string>
+    <string name="money_record_income">Record as income</string>
+    <string name="money_record_expense">Record as expense</string>
+    <string name="money_transfer">Transfer from another account</string>
+    <string name="money_from_account">From which account?</string>
+    <string name="money_other_currency">An account in another currency is charged at the current rate.</string>
+    <string name="balance_more">%1$s more</string>
+    <string name="balance_less">%1$s less</string>
+    <string name="balance_more_message">If money came in, record income. If the amount was wrong before, correct the balance: it will not count as income.</string>
+    <string name="balance_less_message">If the money was spent, record an expense. If the amount was wrong before, correct the balance: it will not count as spending.</string>
+    <string name="balance_correct">Just correct the balance</string>
 </resources>

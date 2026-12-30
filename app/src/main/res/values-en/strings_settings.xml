@@ -97,7 +97,7 @@
     <string name="account_balance_negative">Negative balance (card debt)</string>
     <string name="account_balance_header_new">Balance before the first transaction</string>
     <string name="account_balance_header_edit">Current account balance</string>
-    <string name="account_balance_footer_edit">This is the balance including all transactions. If you change it, the difference goes into the starting balance; no transaction is created.</string>
+    <string name="account_balance_footer_edit">This is the balance including all transactions. If you change it, the app asks whether to record the difference as income or an expense.</string>
     <string name="account_color">Color</string>
     <string name="account_exclude">Exclude from statistics</string>
     <string name="account_archive">Archived</string>

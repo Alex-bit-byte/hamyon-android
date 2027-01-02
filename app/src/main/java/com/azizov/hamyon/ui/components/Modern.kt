@@ -1,5 +1,6 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -110,7 +111,7 @@ fun Modifier.fabSurface(): Modifier {
 
 /** Главная кнопка экрана: цвет темы мягким переходом (`PrimaryLabel` на iPhone). */
 @Composable
-fun PrimaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+fun PrimaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean = true, note: String? = null, onClick: () -> Unit) {
     val c = HamyonTheme.colors
     Box(
         modifier.fillMaxWidth()
@@ -120,5 +121,10 @@ fun PrimaryButton(title: String, modifier: Modifier = Modifier, enabled: Boolean
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(title, color = Color.White, fontSize = HamyonType.Body, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = Color.White, fontSize = HamyonType.Body, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            if (note != null) Text(note, color = Color.White, fontSize = HamyonType.Label, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        }
+    }
 }

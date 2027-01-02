@@ -79,4 +79,6 @@
     <string name="feature_amount_search_message">Поиск по тексту бесплатный, поиск по сумме — по подписке.</string>
     <string name="feature_photos_message">Без подписки на фото отведено 20 МБ, с подпиской — 300 МБ.</string>
     <string name="feature_csv_message">Выгрузка записей в таблицу CSV доступна по подписке.</string>
+    <string name="plus_free_month">Первый месяц бесплатно</string>
+    <string name="plus_free_month_terms">Первый месяц бесплатно и со всеми возможностями, потом %1$s %2$s, пока вы не отмените подписку. Если отменить её в Google Play до конца этого месяца, ничего не спишется, а Плюс доработает его.</string>
 </resources>

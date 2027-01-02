@@ -113,6 +113,9 @@ class AppContainer(context: Context) {
     /** Что попросил виджет на рабочем столе, пока экран это не открыл. */
     val pendingWidget = kotlinx.coroutines.flow.MutableStateFlow<com.azizov.hamyon.system.WidgetRequest?>(null)
 
+    /** После новой записи пора попросить оценку; ждёт, пока на экране ничего не мешает. */
+    val reviewWanted = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     /** Заблокировано ли приложение (вход по отпечатку, лицу или коду устройства). */
     val locked = kotlinx.coroutines.flow.MutableStateFlow(false)
     /** Вход открылся без проверки (на телефоне нет кода): null — ещё не случалось, true — сообщение на экране, false — уже показано. */

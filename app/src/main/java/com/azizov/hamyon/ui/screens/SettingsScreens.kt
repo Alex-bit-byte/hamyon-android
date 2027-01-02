@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.screens
 
+import com.azizov.hamyon.ui.format.IconCatalog
+import androidx.compose.material.icons.rounded.ContactSupport
 import com.azizov.hamyon.ui.format.accountDeletionMessage
 import com.azizov.hamyon.ui.format.budgetsNote
 import com.azizov.hamyon.ui.format.categoryDeletionMessage
@@ -139,6 +141,7 @@ import com.azizov.hamyon.ui.theme.HamyonTheme
 import com.azizov.hamyon.ui.components.SectionHeader
 import com.azizov.hamyon.ui.components.SegmentedChoice
 import com.azizov.hamyon.ui.components.ThemeGrid
+import com.azizov.hamyon.ui.theme.PlateColor
 import com.azizov.hamyon.ui.theme.tagColor
 import java.io.File
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -239,6 +242,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val book by bookState()
     val settings by settingsState()
     val c = HamyonTheme.colors
+    val context = LocalContext.current
     val remindersOn = listOf(settings.remindPayments, settings.remindDebts, settings.remindBudgets, settings.remindLoans).count { it }
 
     @Composable
@@ -256,34 +260,42 @@ fun SettingsScreen(onBack: () -> Unit) {
                 ProfileRow { nav.openRoute("settings/sync") }
             }
             FormSection {
-                Item(stringResource(R.string.settings_subscription), "star.fill", tagColor(8), if (container.entitlements.isPlus) stringResource(R.string.settings_plus_on) else null, "paywall/none")
+                Item(stringResource(R.string.settings_subscription), "star.fill", PlateColor.Yellow, if (container.entitlements.isPlus) stringResource(R.string.settings_plus_on) else null, "paywall/none")
             }
             FormSection {
-                Item(stringResource(R.string.settings_general), "slider.horizontal.3", tagColor(1), route = "settings/general")
-                Item(stringResource(R.string.settings_home), "square.grid.2x2.fill", tagColor(2), stringResource(R.string.settings_widgets), "widgets")
-                Item(stringResource(R.string.language_title), "globe", tagColor(4), settings.let { Spoken.current }.title, "settings/language")
-                Item(stringResource(R.string.settings_theme), "paintpalette.fill", c.accent, colorTitle(settings.themeColor), "settings/theme")
-                Item(stringResource(R.string.quick_access), "bolt.fill", tagColor(4), route = "settings/quick")
+                Item(stringResource(R.string.settings_general), "slider.horizontal.3", PlateColor.Grey, route = "settings/general")
+                Item(stringResource(R.string.settings_home), "square.grid.2x2.fill", PlateColor.Blue, stringResource(R.string.settings_widgets), "widgets")
+                Item(stringResource(R.string.language_title), "globe", PlateColor.Sky, settings.let { Spoken.current }.title, "settings/language")
+                Item(stringResource(R.string.settings_theme), "paintpalette.fill", PlateColor.Purple, colorTitle(settings.themeColor), "settings/theme")
+                Item(stringResource(R.string.quick_access), "bolt.fill", PlateColor.Amber, route = "settings/quick")
             }
             FormSection {
-                Item(stringResource(R.string.settings_accounts), "wallet.bifold.fill", tagColor(0), book.accounts.size.toString(), "settings/accounts")
-                Item(stringResource(R.string.settings_currencies), "banknote.fill", tagColor(4), book.baseCurrency, "settings/currencies")
-                Item(stringResource(R.string.settings_categories), "square.grid.2x2.fill", tagColor(1), book.categories.count { it.parentID == null }.toString(), "settings/categories")
-                Item(stringResource(R.string.settings_labels), "tag.fill", tagColor(3), book.labels.size.takeIf { it > 0 }?.toString(), "settings/labels")
-                Item(stringResource(R.string.settings_templates), "doc.on.doc.fill", tagColor(6), book.templates.size.takeIf { it > 0 }?.toString(), "settings/templates")
+                Item(stringResource(R.string.settings_accounts), "wallet.bifold.fill", PlateColor.Green, book.accounts.size.toString(), "settings/accounts")
+                Item(stringResource(R.string.settings_currencies), "banknote.fill", PlateColor.Teal, book.baseCurrency, "settings/currencies")
+                Item(stringResource(R.string.settings_categories), "square.grid.2x2.fill", PlateColor.Orange, book.categories.count { it.parentID == null }.toString(), "settings/categories")
+                Item(stringResource(R.string.settings_labels), "tag.fill", PlateColor.Violet, book.labels.size.takeIf { it > 0 }?.toString(), "settings/labels")
+                Item(stringResource(R.string.settings_templates), "doc.on.doc.fill", PlateColor.Blue, book.templates.size.takeIf { it > 0 }?.toString(), "settings/templates")
             }
             FormSection {
-                Item(stringResource(R.string.settings_reminders), "bell.fill", tagColor(5), if (remindersOn == 0) stringResource(R.string.reminders_off) else stringResource(R.string.reminders_count, remindersOn), "settings/reminders")
+                Item(stringResource(R.string.settings_reminders), "bell.fill", PlateColor.Red, if (remindersOn == 0) stringResource(R.string.reminders_off) else stringResource(R.string.reminders_count, remindersOn), "settings/reminders")
                 // Только на Android: записи из сообщений банка.
-                Item(stringResource(R.string.settings_bank), "creditcard.fill", tagColor(0), if (settings.bankReadEnabled) on else off, "settings/bank")
-                Item(stringResource(R.string.settings_security), "lock.fill", tagColor(7), if (settings.requireUnlock) on else off, "settings/security")
-                Item(stringResource(R.string.settings_data), "externaldrive.fill", tagColor(9), route = "settings/data")
-                Item(stringResource(R.string.settings_about), "info.circle.fill", tagColor(4), route = "settings/about")
+                Item(stringResource(R.string.settings_bank), "creditcard.fill", PlateColor.Teal, if (settings.bankReadEnabled) on else off, "settings/bank")
+                Item(stringResource(R.string.settings_security), "lock.fill", PlateColor.Green, if (settings.requireUnlock) on else off, "settings/security")
+                Item(stringResource(R.string.settings_data), "externaldrive.fill", PlateColor.Grey, route = "settings/data")
+                Item(stringResource(R.string.settings_about), "info.circle.fill", PlateColor.Blue, route = "settings/about")
+            }
+            FormSection {
+                LinkItem(stringResource(R.string.about_support), Icons.Rounded.ContactSupport, PlateColor.Indigo, LegalLinks.support)
+                LinkItem(stringResource(R.string.settings_telegram), IconCatalog.vector("paperplane.fill"), PlateColor.Telegram, LegalLinks.telegram)
+                ListRow(stringResource(R.string.settings_rate), leading = { SettingIcon("heart.fill", PlateColor.Pink) }) {
+                    container.reviewAsked()
+                    openStorePage(context)
+                }
             }
             if (com.azizov.hamyon.BuildConfig.DEBUG) {
                 FormSection(title = stringResource(R.string.settings_dev)) {
                     ListRow(
-                        stringResource(R.string.settings_dev_plus), leading = { SettingIcon("hammer.fill", tagColor(8)) },
+                        stringResource(R.string.settings_dev_plus), leading = { SettingIcon("hammer.fill", PlateColor.Grey) },
                         trailing = { AppSwitch(settings.debugPlus, { on -> container.settings.update { it.copy(debugPlus = on) } }) },
                     )
                 }
@@ -295,6 +307,17 @@ fun SettingsScreen(onBack: () -> Unit) {
 
 @Composable
 private fun Modifier.verticalScrollCompat(): Modifier = this.verticalScroll(rememberScrollState())
+
+/** Страница вне приложения. Без адреса пользователь строки не видит, а проверочная сборка показывает, что она ждёт. */
+@Composable
+private fun LinkItem(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, url: String?) {
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    when {
+        // Без браузера и Telegram открыть нечем: `openUri` тогда бросает ошибку.
+        url != null -> ListRow(title, leading = { SettingIcon(icon, tint) }) { runCatching { links.openUri(url) } }
+        com.azizov.hamyon.BuildConfig.DEBUG -> ListRow(title, detail = stringResource(R.string.settings_link_waiting), leading = { SettingIcon(icon, tint) })
+    }
+}
 
 // MARK: Общие, тема, безопасность, уведомления
 
@@ -404,16 +427,14 @@ fun AboutScreen(onBack: () -> Unit) {
         FooterText(stringResource(R.string.about_footer))
         FormSection {
             ListRow(
-                stringResource(R.string.about_guide), leading = { SettingIcon("graduationcap.fill", HamyonTheme.colors.accent) },
+                stringResource(R.string.about_guide), leading = { SettingIcon("graduationcap.fill", PlateColor.Indigo) },
             ) { nav.openRoute("home"); container.guide.begin(hurried = true) }
         }
         val privacy = LegalLinks.privacy
-        val support = LegalLinks.support
-        if (privacy != null && support != null) {
+        if (privacy != null) {
             val links = androidx.compose.ui.platform.LocalUriHandler.current
             FormSection {
-                ListRow(stringResource(R.string.about_privacy), leading = { SettingIcon("hand.raised.fill", HamyonTheme.colors.accent) }) { links.openUri(privacy) }
-                ListRow(stringResource(R.string.about_support), leading = { SettingIcon("envelope.fill", HamyonTheme.colors.accent) }) { links.openUri(support) }
+                ListRow(stringResource(R.string.about_privacy), leading = { SettingIcon("hand.raised.fill", PlateColor.Blue) }) { links.openUri(privacy) }
             }
         }
     }

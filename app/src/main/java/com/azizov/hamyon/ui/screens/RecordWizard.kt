@@ -161,6 +161,7 @@ fun RecordWizard(vm: RecordFormViewModel, book: Book, onClose: () -> Unit, pickT
             acceptSuggestion(container, vm)
             // Купленное записано расходом: из списка уходит, чтобы не посчитать второй раз.
             vm.shoppingId?.let { id -> container.store.update { it.updatingShopping(id) { list -> list.recorded() } } }
+            container.recordedByHand()
             onSaved()
         }
     }

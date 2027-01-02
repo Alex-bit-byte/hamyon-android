@@ -269,7 +269,10 @@ private fun MainNavigation(covered: Boolean) {
                 QuickMenuOverlay(quick, quickActions) { runQuickAction(it, container, navigator) }
             }
             // Поверх вкладки и только когда её ничто не закрывает: ни заставка, ни вход, ни гид.
-            if (isTab && !covered && guideStep() == null) com.azizov.hamyon.ui.screens.WhatsNew()
+            if (isTab && !covered && guideStep() == null) {
+                com.azizov.hamyon.ui.screens.WhatsNew()
+                if (settings.lastVersion == com.azizov.hamyon.BuildConfig.VERSION_NAME) com.azizov.hamyon.ui.screens.ReviewPrompt()
+            }
             // Вне условия: гид следит и за уходом с вкладки (форма после жеста, новый счёт).
             GuideOverlay(route, quick) { tab ->
                 nav.navigate(tab.route) {

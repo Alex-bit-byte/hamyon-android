@@ -237,4 +237,7 @@
     <string name="data_pick_month_header">Month and its number of transactions</string>
     <string name="notifications_today">Today, %1$s</string>
     <string name="notifications_tomorrow">Tomorrow, %1$s</string>
+    <string name="settings_telegram">We\'re on Telegram</string>
+    <string name="settings_rate">Rate us</string>
+    <string name="settings_link_waiting">waiting for the address</string>
 </resources>

@@ -13,12 +13,18 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.azizov.hamyon.logic.PlayOffers
+import com.azizov.hamyon.logic.PricePhase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Один вариант подписки с ценой из Google Play. */
-class Offer(val productId: String, val title: String, val price: String, val details: ProductDetails, val token: String)
+class Offer(
+    val productId: String, val title: String, val price: String, val details: ProductDetails, val token: String,
+    /** Первый месяц бесплатный. Play присылает такое предложение, только пока аккаунт им не пользовался. */
+    val freeMonth: Boolean,
+)
 
 /**
  * Подписка «Плюс» через Google Play Billing. Цены и сроки берутся из Play Console (товар `hamyon_plus`
@@ -54,9 +60,10 @@ class BillingManager(context: Context, private val onPurchasedChanged: (Boolean)
         client.queryProductDetailsAsync(params) { result, details ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
                 offersState.value = details.productDetailsList.flatMap { product ->
-                    product.subscriptionOfferDetails.orEmpty().mapNotNull { offer ->
+                    product.subscriptionOfferDetails.orEmpty().groupBy { it.basePlanId }.values.mapNotNull { same ->
+                        val offer = PlayOffers.choose(same, ::phases) ?: return@mapNotNull null
                         val phase = offer.pricingPhases.pricingPhaseList.lastOrNull() ?: return@mapNotNull null
-                        Offer(product.productId, offer.basePlanId, phase.formattedPrice, product, offer.offerToken)
+                        Offer(product.productId, offer.basePlanId, phase.formattedPrice, product, offer.offerToken, PlayOffers.isFreeMonth(phases(offer)))
                     }
                 }
             }
@@ -65,6 +72,9 @@ class BillingManager(context: Context, private val onPurchasedChanged: (Boolean)
             if (result.responseCode == BillingClient.BillingResponseCode.OK) handle(purchases)
         }
     }
+
+    private fun phases(offer: ProductDetails.SubscriptionOfferDetails): List<PricePhase> =
+        offer.pricingPhases.pricingPhaseList.map { PricePhase(it.priceAmountMicros, it.billingPeriod, it.billingCycleCount) }
 
     fun launch(activity: Activity, offer: Offer) {
         val product = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(offer.details).setOfferToken(offer.token).build()

@@ -79,4 +79,6 @@
     <string name="feature_amount_search_message">Text search is free; amount search requires a subscription.</string>
     <string name="feature_photos_message">Without a subscription you get 20 MB for photos; with it, 300 MB.</string>
     <string name="feature_csv_message">Exporting transactions to a CSV table requires a subscription.</string>
+    <string name="plus_free_month">First month free</string>
+    <string name="plus_free_month_terms">The first month is free with every feature, then %1$s %2$s until you cancel. Cancel in Google Play before the month ends and you won\'t be charged, and Plus keeps working until the end of that month.</string>
 </resources>

@@ -10,6 +10,7 @@ import com.azizov.hamyon.logic.AppearanceMode
 import com.azizov.hamyon.logic.Language
 import com.azizov.hamyon.system.AppLocale
 import com.azizov.hamyon.logic.PeriodMode
+import com.azizov.hamyon.logic.ReviewMoment
 import com.azizov.hamyon.logic.ThemeColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +94,8 @@ data class Settings(
     val guideTips: List<String> = emptyList(),
     /** Версия, о которой пользователь уже знает (окно «Что нового»); пусто — окна ещё не было. */
     val lastVersion: String = "",
+    /** Когда просить оценку в Google Play. */
+    val review: ReviewMoment = ReviewMoment(),
 ) {
     /**
      * Первый запуск сборки с предложением уведомлений. Раньше платежи и кредиты напоминали сразу: у кого книга уже есть,
@@ -163,6 +166,9 @@ private object Keys {
     val frequentPlace = androidx.datastore.preferences.core.intPreferencesKey("frequentPlace")
     val guideTours = stringPreferencesKey("guideTours")
     val guideTips = stringPreferencesKey("guideTips")
+    val reviewRecords = androidx.datastore.preferences.core.intPreferencesKey("reviewRecords")
+    val reviewAsked = androidx.datastore.preferences.core.longPreferencesKey("reviewAsked")
+    val reviewVersion = stringPreferencesKey("reviewVersion")
 }
 
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
@@ -219,6 +225,9 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 frequentPlace = p[Keys.frequentPlace] ?: d.frequentPlace,
                 guideTours = p[Keys.guideTours]?.let(::list) ?: d.guideTours,
                 guideTips = p[Keys.guideTips]?.let(::list) ?: d.guideTips,
+                review = ReviewMoment(
+                    p[Keys.reviewRecords] ?: 0, p[Keys.reviewAsked]?.let(java.time.Instant::ofEpochMilli), p[Keys.reviewVersion].orEmpty(),
+                ),
             )
         }
     }
@@ -294,6 +303,9 @@ class SettingsRepository(private val context: Context, private val scope: Corout
                 p[Keys.frequentPlace] = next.frequentPlace
                 p[Keys.guideTours] = next.guideTours.joinToString(",")
                 p[Keys.guideTips] = next.guideTips.joinToString(",")
+                p[Keys.reviewRecords] = next.review.records
+                next.review.askedAt?.let { p[Keys.reviewAsked] = it.toEpochMilli() }
+                p[Keys.reviewVersion] = next.review.askedVersion
             }
         }
     }

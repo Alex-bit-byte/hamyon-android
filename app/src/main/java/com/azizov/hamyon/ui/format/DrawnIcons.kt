@@ -33,6 +33,8 @@ internal object DrawnIcons {
     }
 
     private fun shape(name: String): Shape? = when (name) {
+        // Настройки
+        "paperplane.fill" -> Shape("M21.2 3.2 C21.8 2.9 22.3 3.4 22.1 4 L17 20.2 C16.8 20.9 16 21 15.6 20.4 L11.9 14.6 L20 5.5 L9.6 13 L3.2 10.9 C2.5 10.7 2.4 9.9 3.1 9.6 Z")
         // Еда
         "carrot.fill", "carrot" -> Shape("M14.5 8 C16 9.5 16 11 15 12.5 L5 20.6 C4 21.3 2.7 20 3.4 19 L11.5 9 C13 8 13.5 7 14.5 8 Z", "M16 8 L19 3 M16 8 L21 5 M16 8 L21 9")
         "waterbottle.fill" -> Shape("M10 2 H14 V4 H10 Z M9.5 5 H14.5 C14.5 6.5 17 7.5 17 10 V20 C17 21.2 16.2 22 15 22 H9 C7.8 22 7 21.2 7 20 V10 C7 7.5 9.500 6.5 9.5 5 Z M7 12 H17 V16 H7 Z")

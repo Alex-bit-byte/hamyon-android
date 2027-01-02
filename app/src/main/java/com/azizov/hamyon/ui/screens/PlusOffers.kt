@@ -66,6 +66,9 @@ internal object LegalLinks {
     val terms: String? = page("terms")
     val privacy: String? = page("privacy")
     val support: String? = page("support")
+    /** Имя канала без «@»: вписать, когда он появится. До этого строки в настройках нет. */
+    private val channel: String? = null
+    val telegram: String? = channel?.let { "https://t.me/$it" }
     const val SUBSCRIPTIONS = "https://play.google.com/store/account/subscriptions"
 
     private fun page(name: String): String? = site?.let { "$it/$name" }
@@ -174,10 +177,18 @@ internal fun PlusOffers(onBought: () -> Unit) {
                     val saving = if (year != null && month != null) yearSaving(year.micros, month.micros) else null
                     val chosen = plans.firstOrNull { it.yearly == chosenYear } ?: plans.first()
                     plans.forEach { item -> PlanCard(item, item === chosen, saving) { chosenYear = item.yearly } }
-                    PrimaryButton(stringResource(R.string.plus_subscribe, chosen.offer.price, term(chosen.yearly))) {
+                    val free = chosen.offer.freeMonth
+                    // Цена крупнее слов о бесплатном месяце: так же, как на iPhone.
+                    PrimaryButton(
+                        stringResource(R.string.plus_subscribe, chosen.offer.price, term(chosen.yearly)),
+                        note = if (free) stringResource(R.string.plus_free_month) else null,
+                    ) {
                         (context as? Activity)?.let { container.billing.launch(it, chosen.offer) }
                     }
-                    Text(stringResource(R.string.plus_renewal), fontSize = HamyonType.Label, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (free) stringResource(R.string.plus_free_month_terms, chosen.offer.price, term(chosen.yearly)) else stringResource(R.string.plus_renewal),
+                        fontSize = HamyonType.Label, lineHeight = 18.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Links(restoring, ::restore, ::open)
             }

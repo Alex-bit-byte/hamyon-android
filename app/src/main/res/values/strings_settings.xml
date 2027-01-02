@@ -237,4 +237,7 @@
     <string name="data_pick_month_header">Месяц и число записей в нём</string>
     <string name="notifications_today">Сегодня, %1$s</string>
     <string name="notifications_tomorrow">Завтра, %1$s</string>
+    <string name="settings_telegram">Мы в Telegram</string>
+    <string name="settings_rate">Оценить нас</string>
+    <string name="settings_link_waiting">ждёт адреса</string>
 </resources>

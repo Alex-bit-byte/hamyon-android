@@ -69,6 +69,7 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.billing)
     implementation(libs.play.services.auth)
+    implementation(libs.play.review)
     implementation(libs.backdrop)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)

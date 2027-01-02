@@ -1,5 +1,7 @@
 package com.azizov.hamyon.ui.components
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.LocalContentColor
@@ -348,15 +350,14 @@ fun percentText(share: Double): String {
     return if (percent == 0 && share > 0) "<1\u00A0%" else "$percent\u00A0%"
 }
 
-/** Значок строки настроек: залитый, своего цвета и без подложки — кружки остались у категорий и счетов. */
+/** Значок строки настроек: белый на ярком скруглённом квадрате, как на iPhone. Цветные кружки остались у категорий и счетов. */
 @Composable
 fun SettingIcon(icon: String, tint: Color) = SettingIcon(IconCatalog.vector(icon), tint)
 
 @Composable
 fun SettingIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color) {
-    // Цветной значок в скруглённой плашке своего бледного тона.
-    val back = tint.copy(alpha = if (HamyonTheme.colors.dark) 0.22f else 0.12f)
-    Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(back), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+    val plate = Brush.verticalGradient(listOf(lerp(tint, Color.White, 0.16f), tint))
+    Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(plate), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
     }
 }

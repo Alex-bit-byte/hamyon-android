@@ -15,6 +15,7 @@ work = "2.11.2"
 billing = "8.3.0"
 playServicesAuth = "21.4.0"
 backdrop = "1.0.6"
+playReview = "2.0.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -42,6 +43,8 @@ androidx-billing = { group = "com.android.billingclient", name = "billing-ktx", 
 
 backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "backdrop" }
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
+
+play-review = { group = "com.google.android.play", name = "review", version.ref = "playReview" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
